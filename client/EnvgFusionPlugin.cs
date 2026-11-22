@@ -24,7 +24,7 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
 {
     public const string Guid = "justachae.ecotifusion";
     public const string Name = "Justachae's ECOTI Clip-on Thermal";
-    public const string Version = "0.1.11";
+    public const string Version = "0.1.12";
     private const string Section = "ECOTI 夹式热像";
     private const string Advanced = "ECOTI 夹式热像 · 高级";
 
@@ -398,7 +398,7 @@ internal static class EnvgFusion
         // (over the screen: 30 degrees of the main camera's own field, as the eyepieces give it)
         float m11 = _main != null ? _main.projectionMatrix.m11 : 2.1445f;
         float halfH = 0.5f * Mathf.Tan(15f * Mathf.Deg2Rad) * m11 * field, halfW = halfH * height / Mathf.Max(width, 1);
-        Material!.SetVector(FieldId, new Vector4(halfW, halfH, 0.12f * halfH, field > 0f ? 2f : 0f));
+        Material!.SetVector(FieldId, new Vector4(halfW, halfH, 2f / Mathf.Max(height, 1), field > 0f ? 2f : 0f));
         // (over the screen: at its centre, faded as the right pod swings up)
         float shown = EnvgPods.RightShown;
         Material.SetVector(FieldAtId, shown < 1f ? new Vector4(0.5f, 0.5f, shown, 1f) : Vector4.zero);
@@ -773,7 +773,7 @@ internal static class EnvgFusion
         float share = EnvgFusionPlugin.ThermalField?.Value ?? 1f;
         // the ECOTI's circle in the host tube: its 30 degrees of the tube's field (w 2: a circle)
         float circle = EyepieceLink.CircleShare * radius * share;
-        Material.SetVector(FieldId, new Vector4(circle / aspect, circle, 0.12f * circle, share > 0f ? 2f : 0f));
+        Material.SetVector(FieldId, new Vector4(circle / aspect, circle, 2f / Mathf.Max(dest.height, 1), share > 0f ? 2f : 0f));   // (a clean rim, a couple of pixels: the user's)
         // faded in as the device settles, and out as the right pod (with the thermal module) swings up
         float settled = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.85f, 1f, EyepieceLink.Deployed)) * EnvgPods.RightShown;
         Material.SetVector(FieldAtId, new Vector4(at.x, at.y, settled, 1f));
