@@ -13,7 +13,7 @@ using UnityEngine.Rendering.PostProcessing;
 
 namespace EcotiFusion;
 
-// F-PANO style thermal outlines over the whole screen. A camera of our own (the game's scope camera prefab, as a
+// The ECOTI's thermal picture (from the F-PANO client). A camera of our own (the game's scope camera prefab, as a
 // thermal scope does it) renders the scene in white-hot thermal at a low sensor resolution from the main camera's
 // place and view; a shader smooths it, finds its edges and a second camera of ours adds them in amber onto the
 // finished screen, after everything the main camera does (night vision, BRNVG, post-processing, upscaling), as the
@@ -57,11 +57,11 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
     {
         Log = Logger;
         // ---- what to use: a few settings ----
-        // the thermal channel works on its own whenever the F-PANO is worn and flipped down; this is for testing only
+        // the thermal channel works on its own whenever a goggle with an ECOTI is worn and flipped down; this is for testing only
         FromLens = Config.Bind(Advanced, "热像从物镜位置拍（真实画法）", true,
             new ConfigDescription("开：热像由热像物镜位置的一台摄像机拍（物镜比眼睛高，近处的枪和瞄具挡住的地方偏下，瞄具倍率不放大热像）。关：热像取自眼睛这台摄像机的画面。", null, new ConfigurationManagerAttributes { IsAdvanced = true }));
-        On = Config.Bind(Advanced, "调试：不戴 F-PANO 也开启", false,
-            new ConfigDescription("测试用：打开后，不戴 F-PANO 也在全屏叠加热像。正常使用不用打开：戴上 F-PANO 并放下就会工作。", null, new ConfigurationManagerAttributes { IsAdvanced = true }));
+        On = Config.Bind(Advanced, "调试：不夹 ECOTI 也开启", false,
+            new ConfigDescription("测试用：打开后，不夹 ECOTI 也在屏幕中间叠加热像。正常使用不用打开：在 PVS-14 或 PVS-31A 上夹好 ECOTI，戴上并放下夜视仪就会工作。", null, new ConfigurationManagerAttributes { IsAdvanced = true }));
         Show = Config.Bind(Section, "显示内容", ShowFullWhite,
             new ConfigDescription("ECOTI 的六种模式（游戏里用 ← → 切换）：全热像：圆里整幅热像，盖住夜视。巡逻：热像半透明叠在夜视上。轮廓：温差的边缘画成线。每种都有白热（热的亮）和黑热（热的暗）。",
                 new AcceptableValueList<string>(ShowFullWhite, ShowFullBlack, ShowPatrolWhite, ShowPatrolBlack, ShowOutlineWhite, ShowOutlineBlack), new ConfigurationManagerAttributes { Order = 9 }));
@@ -178,6 +178,8 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
         if (EnvgFusion.Active)
             EyepieceLink.SetGain(EnvgFusion.I2Gain);
         EnvgFusion.Update();
+        // the eyepieces told where the ECOTI hangs (its model on the worn goggle), or that none is fitted
+        EyepieceLink.Fit(EnvgFusion.FittedClipOn());
     }
 
     private void LateUpdate() => EnvgFusion.SetWhitePhosphor();
@@ -389,7 +391,9 @@ internal static class EnvgFusion
     {
         float field = EnvgFusionPlugin.ThermalField?.Value ?? 1f;
         // the ECOTI's circle: its 30 degrees of the tube's field (the screen's height), times the field setting (w 2: a circle)
-        float halfH = 0.5f * EyepieceLink.CircleShare * field, halfW = halfH * height / Mathf.Max(width, 1);
+        // (over the screen: 30 degrees of the main camera's own field, as the eyepieces give it)
+        float m11 = _main != null ? _main.projectionMatrix.m11 : 2.1445f;
+        float halfH = 0.5f * Mathf.Tan(15f * Mathf.Deg2Rad) * m11 * field, halfW = halfH * height / Mathf.Max(width, 1);
         Material!.SetVector(FieldId, new Vector4(halfW, halfH, 4f / Mathf.Max(height, 1), field > 0f ? 2f : 0f));
         // (over the screen: at its centre, faded as the right pod swings up)
         float shown = EnvgPods.RightShown;
@@ -527,6 +531,18 @@ internal static class EnvgFusion
         catch (System.Exception) { }
         float top = Mathf.Max(c.r, Mathf.Max(c.g, c.b));
         Shader.SetGlobalVector(TubeTintId, top > 0.05f ? new Vector4(c.r / top, c.g / top, c.b / top, 1f) : new Vector4(1f, 1f, 1f, 1f));
+    }
+
+    // the worn ECOTI's model (its clamp ring's root, ecoti_pas29b) on the goggle worn, down or up; null if none
+    internal static Transform? FittedClipOn()
+    {
+        if (WornDevice == null || EcotiSlot == null)
+            return null;
+        Transform? marker = LensNodeNear(Camera.main);
+        for (Transform? t = marker; t != null; t = t.parent)
+            if (t.name.StartsWith("ecoti_pas29b", System.StringComparison.Ordinal) && !t.name.Contains("LOD"))
+                return t;
+        return marker;
     }
 
     internal static void Update()
@@ -1664,12 +1680,12 @@ internal static class EnvgFusion
 
     // the window of the thermal objective on the worn goggle (found again only when the goggle changes, at most once a
     // second while it is not found)
-    // the objective's marker on the worn goggle: of the F-PANO models made or placed (FpanoRailink notes each), the one
+    // the objective's marker on the worn goggle: of the ECOTI models made or placed (EcotiSlots notes each), the one
     // nearest the eye, within half a metre (an icon's or the ground's are elsewhere)
     private static readonly List<Transform> _goneMarkers = new List<Transform>();
-    private static Transform? LensNode()
+    private static Transform? LensNode() => LensNodeNear(_main);
+    private static Transform? LensNodeNear(Camera? eye)
     {
-        Camera? eye = _main;
         if (eye == null)
             return null;
         Vector3 at = eye.transform.position;
@@ -1696,7 +1712,7 @@ internal static class EnvgFusion
             _goneMarkers.Clear();
         }
         if (best == null && _loggedLensSearch++ < 3)
-            EnvgFusionPlugin.Log?.LogInfo("ECOTI thermal lens camera: no objective marker within 0.5 m of the eye (" + EcotiSlots.LensMarkers.Count + " F-PANO models known)");
+            EnvgFusionPlugin.Log?.LogInfo("ECOTI thermal lens camera: no objective marker within 0.5 m of the eye (" + EcotiSlots.LensMarkers.Count + " ECOTI models known)");
         return best;
     }
 

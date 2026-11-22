@@ -4,51 +4,35 @@ using UnityEngine;
 
 namespace EcotiFusion;
 
-// K-3PS-C's eyepieces (EyepieceFusion v1, with devices told apart: Register / Configure / ClaimedDevice), found by name
-// so neither mod needs the other. The ECOTI's device node is registered with our handler; on a frame the eyepieces show
-// it (ClaimedFrame this frame and ClaimedDevice ours) they call it with the tubes' picture and lay ours into the right
-// inner tube, and we draw nothing over the screen. The old single Fuse / FusedRect / I2Gain belong to K-ENVG-B and are
-// left alone. An older K-3PS-C (no Register): the picture goes over the screen. Read once a frame through getters bound
-// at load, so nothing allocates.
+// K-3PS-C's eyepieces (EyepieceFusion, its clip-on interface from 1.9.1), found by name so neither mod needs the other.
+// The ECOTI is registered once as a clip-on ("ecoti", 30 degrees, our handler) and its model as it hangs on the goggle
+// handed over whenever that changes (FitClipOn). On a frame the eyepieces claim for it (ClaimedClipOn "ecoti") they call
+// the handler with the tube's picture, show what it lays into dest in the tube the ECOTI sits before, and give its
+// circle as FieldInMainUv (xy centre, z radius in uv of the height, w aspect). No rectangle, no gain. With an older
+// K-3PS-C (no RegisterClipOn) or none, the picture goes over the screen. Read once a frame through getters bound at
+// load, so nothing allocates.
 internal static class EyepieceLink
 {
     private const string TypeName = "EFTNewCamera.Interop.EyepieceFusion";
     private const string AssemblyName = "JustachaeThirdPersonCamera";
-    // the host goggles' device nodes in K-3PS-C (to be confirmed with the eyepiece session): the PVS-14, WTT's PVS-31A
-    internal static readonly string[] DeviceNodes = { "nvg_pvs_14", "nvg_l3_pvs31a" };
-    internal static string DeviceNode = DeviceNodes[0];   // the one claimed last (its gain, its rectangle)
-    // the ECOTI's 30 degree circle within the host tube's field (its half-field: 20 degrees for a 40 degree tube)
-    internal static float HostHalfField = 20f;
-    internal static float CircleShare => Mathf.Tan(15f * Mathf.Deg2Rad) / Mathf.Tan(HostHalfField * Mathf.Deg2Rad);
-    // the thermal rectangle within the right inner tube's circle (its share of the diameter, wide and high): the picture
-    // stays inside that tube's lens (its corners within the circle), not over the seam into the outer tube
-    internal static readonly Vector2 FusedRect = new Vector2(0.68f, 0.52f);
+    internal const string ClipOn = "ecoti";
+    internal const float FieldDegrees = 30f;
     private static Func<int>? _claimedFrame;
-    private static Func<string?>? _claimedDevice;
+    private static Func<string?>? _claimedClipOn;
     private static Func<Vector4>? _field;
     private static Func<float>? _deployed;
-    private static MethodInfo? _configure;
-    private static readonly object?[] _configureArgs = new object?[3];
-    internal static bool TakesGain => _configure != null;
-    private static float _sentGain = -1f;
-    private static int _ours = -10;   // the last frame the eyepieces showed our device
+    private static MethodInfo? _fitClipOn;
+    private static readonly object?[] _fitArgs = new object?[2];
+    private static Transform? _fitted;
+    private static bool _fittedSent;
+    private static int _ours = -10;   // the last frame the eyepieces showed our clip-on
     private static bool _loggedClaim;
 
-    // the tubes' gain the eyepieces apply to all four tubes (1 full, 0 dark), sent only when it changes
-    internal static void SetGain(float gain)
-    {
-        if (_configure == null || Mathf.Approximately(gain, _sentGain))
-            return;
-        _sentGain = gain;
-        // (each host: its tube's share for the ECOTI's circle, the tubes untouched)
-        foreach (string node in DeviceNodes)
-        {
-            _configureArgs[0] = node;
-            _configureArgs[1] = new Vector2(CircleShare, CircleShare);
-            _configureArgs[2] = gain;
-            try { _configure.Invoke(null, _configureArgs); } catch (Exception) { _configure = null; return; }
-        }
-    }
+    // (the F-PANO's rectangle and gain have no part here: dest is the tube's whole picture, the tubes untouched)
+    internal static bool TakesGain => false;
+    internal static void SetGain(float gain) { }
+    // the circle's share of the eyepieces' field: theirs is our circle already
+    internal static float CircleShare => 1f;
 
     internal static void Bind()
     {
@@ -66,44 +50,48 @@ internal static class EyepieceLink
                 EnvgFusionPlugin.Log?.LogInfo("ECOTI: no K-3PS-C eyepieces (EyepieceFusion), the picture goes over the screen");
                 return;
             }
-            // (K-3PS-C 1.8.167: IR-only geometry handed to the eyepieces' IR layer, seen only through the tubes)
-            MethodInfo? drawIr = type.GetMethod("DrawIr", BindingFlags.Public | BindingFlags.Static, null,
-                new[] { typeof(Mesh), typeof(Matrix4x4), typeof(Material), typeof(MaterialPropertyBlock) }, null);
-            if (drawIr != null && drawIr.ReturnType == typeof(bool))
-                _drawIr = (Func<Mesh, Matrix4x4, Material, MaterialPropertyBlock, bool>)Delegate.CreateDelegate(typeof(Func<Mesh, Matrix4x4, Material, MaterialPropertyBlock, bool>), drawIr);
-            EnvgFusionPlugin.Log?.LogInfo("ECOTI: " + (_drawIr != null ? "IR glows go through K-3PS-C's IR layer (DrawIr)" : "K-3PS-C has no DrawIr: IR glows drawn in the frame under the game's night vision"));
-            FieldInfo? version = type.GetField("Version", BindingFlags.Public | BindingFlags.Static);
-            int v = version != null ? (int)version.GetValue(null) : 0;
-            MethodInfo? register = type.GetMethod("Register", BindingFlags.Public | BindingFlags.Static, null,
-                new[] { typeof(string), typeof(Func<RenderTexture, RenderTexture, bool>) }, null);
-            if (v != 1 || register == null)
+            MethodInfo? register = type.GetMethod("RegisterClipOn", BindingFlags.Public | BindingFlags.Static, null,
+                new[] { typeof(string), typeof(float), typeof(Func<RenderTexture, RenderTexture, bool>) }, null);
+            _fitClipOn = type.GetMethod("FitClipOn", BindingFlags.Public | BindingFlags.Static, null, new[] { typeof(string), typeof(Transform) }, null);
+            if (register == null || _fitClipOn == null)
             {
-                EnvgFusionPlugin.Log?.LogInfo("ECOTI: K-3PS-C's EyepieceFusion " + (v != 1 ? "is version " + v : "has no Register (older K-3PS-C)") + ": the picture goes over the screen");
+                _fitClipOn = null;
+                EnvgFusionPlugin.Log?.LogInfo("ECOTI: K-3PS-C has no clip-on interface (before 1.9.1): the picture goes over the screen");
                 return;
             }
             _claimedFrame = Getter<int>(type, "ClaimedFrame");
-            _claimedDevice = Getter<string?>(type, "ClaimedDevice");
+            _claimedClipOn = Getter<string?>(type, "ClaimedClipOn");
             _field = Getter<Vector4>(type, "FieldInMainUv");
             _deployed = Getter<float>(type, "Deployed");
-            if (_claimedFrame == null || _claimedDevice == null || _field == null || _deployed == null)
+            if (_claimedFrame == null || _claimedClipOn == null || _field == null || _deployed == null)
             {
                 _claimedFrame = null;
+                _fitClipOn = null;
                 EnvgFusionPlugin.Log?.LogWarning("ECOTI: K-3PS-C's EyepieceFusion is missing a member: the picture goes over the screen");
                 return;
             }
-            foreach (string node in DeviceNodes)
-                register.Invoke(null, new object[] { node, new Func<RenderTexture, RenderTexture, bool>(EnvgFusion.FuseInto) });
-            _configure = type.GetMethod("Configure", BindingFlags.Public | BindingFlags.Static, null,
-                new[] { typeof(string), typeof(Vector2), typeof(float) }, null);
-            SetGain(1f);
-            EnvgFusionPlugin.Log?.LogInfo("ECOTI: registered with K-3PS-C's eyepieces as " + DeviceNode + "; the picture goes into the right inner tube when they show the device"
-                + (_configure != null ? ", with our rectangle and the tubes' gain" : ""));
+            register.Invoke(null, new object[] { ClipOn, FieldDegrees, new Func<RenderTexture, RenderTexture, bool>(EnvgFusion.FuseInto) });
+            EnvgFusionPlugin.Log?.LogInfo("ECOTI: registered with K-3PS-C's eyepieces as the clip-on '" + ClipOn + "' (" + FieldDegrees + " degrees): the picture goes into the tube it sits before");
         }
         catch (Exception e)
         {
             _claimedFrame = null;
+            _fitClipOn = null;
             EnvgFusionPlugin.Log?.LogWarning("ECOTI: binding K-3PS-C's EyepieceFusion failed, the picture goes over the screen: " + e.Message);
         }
+    }
+
+    // the ECOTI's model as it hangs on the worn goggle (null: none), handed over when it changes
+    internal static void Fit(Transform? fitted)
+    {
+        if (_fitClipOn == null || (_fittedSent && fitted == _fitted))
+            return;
+        _fitted = fitted;
+        _fittedSent = true;
+        _fitArgs[0] = ClipOn;
+        _fitArgs[1] = fitted;
+        try { _fitClipOn.Invoke(null, _fitArgs); } catch (Exception) { _fitClipOn = null; }
+        EnvgFusionPlugin.Log?.LogInfo("ECOTI: the eyepieces told the clip-on is " + (fitted != null ? fitted.name + " under " + (fitted.parent != null ? fitted.parent.name : "-") : "off"));
     }
 
     private static Func<T>? Getter<T>(Type type, string name)
@@ -112,25 +100,17 @@ internal static class EyepieceLink
         return get != null && get.ReturnType == typeof(T) ? (Func<T>)Delegate.CreateDelegate(typeof(Func<T>), get) : null;
     }
 
-    // the last frame the eyepieces showed our device (claimed this frame, and the device claimed is ours)
+    // the last frame the eyepieces showed our clip-on
     private static int Claimed
     {
         get
         {
-            if (_claimedFrame != null && _claimedDevice != null && _claimedFrame() == Time.frameCount)
-            {
-                string? device = _claimedDevice();
-                if (device != null && System.Array.IndexOf(DeviceNodes, device) >= 0)
-                {
-                    DeviceNode = device;
-                    _ours = Time.frameCount;
-                }
-            }
+            if (_claimedFrame != null && _claimedClipOn != null && _claimedFrame() == Time.frameCount && _claimedClipOn() == ClipOn)
+                _ours = Time.frameCount;
             return _ours;
         }
     }
 
-    // the eyepieces show our device this frame (they claim it at the main camera's pre-cull)
     internal static bool ClaimedNow
     {
         get
@@ -139,25 +119,14 @@ internal static class EyepieceLink
             if (now && !_loggedClaim)
             {
                 _loggedClaim = true;
-                EnvgFusionPlugin.Log?.LogInfo("ECOTI: K-3PS-C's eyepieces claimed the device, nothing drawn over the screen while they show it");
+                EnvgFusionPlugin.Log?.LogInfo("ECOTI: K-3PS-C's eyepieces claimed the clip-on, nothing drawn over the screen while they show it");
             }
             return now;
         }
     }
 
-    // this frame or the last: the tube's colour stays theirs between the claim and our late update
     internal static bool ClaimedRecently => Time.frameCount - Claimed <= 1;
-
     internal static Vector4 FieldInMainUv => _field != null ? _field() : new Vector4(0.5f, 0.5f, 0.5f, 16f / 9f);
     internal static float Deployed => _deployed != null ? _deployed() : 1f;
-
-    // an IR-only draw handed to K-3PS-C (true: taken, drawn into its IR layer or rightly not at all; false: not taken)
-    private static Func<Mesh, Matrix4x4, Material, MaterialPropertyBlock, bool>? _drawIr;
-    internal static bool DrawIr(Mesh mesh, Matrix4x4 matrix, Material material, MaterialPropertyBlock block)
-    {
-        if (_drawIr == null)
-            return false;
-        try { return _drawIr(mesh, matrix, material, block); }
-        catch (Exception) { _drawIr = null; return false; }
-    }
+    internal static bool DrawIr(Mesh mesh, Matrix4x4 matrix, Material material, MaterialPropertyBlock block) => false;
 }
