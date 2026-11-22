@@ -4,7 +4,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <OutputType>Library</OutputType>
-    <Version>0.1.2</Version>
+    <Version>0.1.5</Version>
     <AssemblyName>UstAchae.Ecoti</AssemblyName>
     <RootNamespace>UstAchae.Ecoti</RootNamespace>
     <EnableDynamicLoading>true</EnableDynamicLoading>
