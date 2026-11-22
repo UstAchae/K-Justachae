@@ -1,0 +1,11 @@
+{
+  "manifest": [
+    {
+      "key": "ustachae_ecoti/ecoti_blk.bundle",
+      "dependencyKeys": [
+        "shaders",
+        "cubemaps"
+      ]
+    }
+  ]
+}
