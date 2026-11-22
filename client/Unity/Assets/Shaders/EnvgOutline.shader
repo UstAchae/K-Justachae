@@ -341,9 +341,25 @@ Shader "Justachae/ECOTI/Outline"
     // when another mod's eyepieces show the picture (EyepieceFusion): xy the tubes' axis on the screen (uv), z how far
     // the device is down (the picture fades in as it settles), w 1; otherwise all 0, the field at the screen's centre
     float4 _EnvgFieldAt;
-    // the ECOTI's picture: white (the user's: "这个装备的热融合我觉得应该是白色的")
+    // the ECOTI's picture goes in through the host tube's objective and comes out in the tube's own colour (the real
+    // one's, in its maker's video: the same teal as the tube's picture). Read from the tube's own picture just outside
+    // the circle (twelve points round it, averaged, its brightest channel 1), whatever makes that picture (the game's
+    // night vision, BRNVG); the game's own night-vision colour (_EcotiTint) only where the tube is too dark to tell
     float4 _EcotiTint;
-    float3 tubeTint() { return float3(1, 1, 1); }
+    float3 tubeTint()
+    {
+        float2 centre = _EnvgFieldAt.w > 0.5 ? _EnvgFieldAt.xy : float2(0.5, 0.5);
+        float3 sum = 0;
+        [unroll] for (int k = 0; k < 12; k++)
+        {
+            float a = k * 0.5235988;
+            sum += tex2Dlod(_EnvgScene, float4(centre + float2(cos(a), sin(a)) * _EnvgField.xy * 1.04, 0, 0)).rgb;
+        }
+        float top = max(sum.r, max(sum.g, sum.b));
+        if (top > 0.06)
+            return sum / top;
+        return _EcotiTint.w > 0.5 ? _EcotiTint.rgb : float3(1, 1, 1);
+    }
     float thermalField(float2 uv)
     {
         float fade = _EnvgFieldAt.w > 0.5 ? _EnvgFieldAt.z : 1.0;
@@ -355,7 +371,8 @@ Shader "Justachae/ECOTI/Outline"
         {
             float2 q = (uv - centre) / max(_EnvgField.xy, 1e-4);
             float outside = (length(q) - 1.0) * _EnvgField.y;
-            return fade * saturate(1.0 - outside / max(_EnvgField.z, 1e-4));
+            // (faded in from the rim inward over z: the circle meets the tube's picture softly, as through the real one)
+            return fade * saturate(-outside / max(_EnvgField.z, 1e-4));
         }
         float2 d = abs(uv - centre) - _EnvgField.xy;
         float soft = max(_EnvgField.z, 1e-4);
