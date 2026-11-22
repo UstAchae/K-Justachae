@@ -92,7 +92,7 @@ internal static class EcotiText
         _mesh.MarkDynamic();
         _pos.Clear(); _uv.Clear(); _aux.Clear(); _tris.Clear(); _tint.Clear();
         float w = dest.width, h = dest.height;
-        float ts = Mathf.Max(12f, 0.16f * radiusUv * h);
+        float ts = Mathf.Max(10f, 0.09f * radiusUv * h);
         float cx = centreUv.x * w, cy = centreUv.y * h;
         string first = mode == EnvgFusionPlugin.ShowOutlineWhite || mode == EnvgFusionPlugin.ShowOutlineBlack ? "OUTLINE"
             : mode == EnvgFusionPlugin.ShowPatrolWhite || mode == EnvgFusionPlugin.ShowPatrolBlack ? "PATROL" : "FULL THERM";
