@@ -24,7 +24,7 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
 {
     public const string Guid = "justachae.ecotifusion";
     public const string Name = "Justachae's ECOTI Clip-on Thermal";
-    public const string Version = "0.1.1";
+    public const string Version = "0.1.2";
     private const string Section = "ECOTI 夹式热像";
     private const string Advanced = "ECOTI 夹式热像 · 高级";
 
@@ -534,15 +534,33 @@ internal static class EnvgFusion
     }
 
     // the worn ECOTI's model (its clamp ring's root, ecoti_pas29b) on the goggle worn, down or up; null if none
+    // (kept while it stands: looked for again only when it is gone or hidden, or the goggle changed; the eyepieces were
+    // told on and off a few times a second while the camera's distance to it wavered)
+    private static Transform? _fittedCache;
+    private static object? _fittedFor;
     internal static Transform? FittedClipOn()
     {
         if (WornDevice == null || EcotiSlot == null)
+        {
+            _fittedCache = null;
             return null;
+        }
+        if (_fittedCache != null && ReferenceEquals(_fittedFor, WornDevice) && _fittedCache.gameObject.activeInHierarchy)
+            return _fittedCache;
         Transform? marker = LensNodeNear(Camera.main);
+        Transform? found = marker;
         for (Transform? t = marker; t != null; t = t.parent)
             if (t.name.StartsWith("ecoti_pas29b", System.StringComparison.Ordinal) && !t.name.Contains("LOD"))
-                return t;
-        return marker;
+            {
+                found = t;
+                break;
+            }
+        if (found != null)
+        {
+            _fittedCache = found;
+            _fittedFor = WornDevice;
+        }
+        return found ?? (ReferenceEquals(_fittedFor, WornDevice) ? _fittedCache : null);
     }
 
     internal static void Update()
@@ -1118,7 +1136,7 @@ internal static class EnvgFusion
     // the shader bundle, loaded once (an asset bundle can be loaded only once), its shaders kept by name
     private static readonly Dictionary<string, Shader> _bundleShaders = new Dictionary<string, Shader>();
     private static bool _bundleLoaded;
-    private static string BundlePath => Path.Combine(Path.GetDirectoryName(typeof(EnvgFusion).Assembly.Location) ?? "", "fpanofusion.bundle");
+    private static string BundlePath => Path.Combine(Path.GetDirectoryName(typeof(EnvgFusion).Assembly.Location) ?? "", "ecotifusion.bundle");
     private static bool LoadBundle()
     {
         if (!_bundleLoaded)
