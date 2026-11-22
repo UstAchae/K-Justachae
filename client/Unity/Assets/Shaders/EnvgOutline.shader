@@ -2060,20 +2060,5 @@ Shader "Justachae/ECOTI/Outline"
             ENDCG
         }
 
-        // 44: the outline, black hot: the lines dark in the tube's picture (multiplied in), as the light ones are added
-        Pass
-        {
-            Blend DstColor Zero
-            CGPROGRAM
-            #pragma vertex vertScreen
-            #pragma fragment fragDarkLines
-            float4 fragDarkLines(v2f i) : SV_Target
-            {
-                float4 light = fragComposite(i);
-                float l = dot(light.rgb, float3(0.2126, 0.7152, 0.0722));
-                return float4(saturate(1.0 - 1.5 * l).xxx, 1);
-            }
-            ENDCG
-        }
     }
 }
