@@ -700,9 +700,12 @@ Shader "Justachae/ECOTI/Outline"
             sampler2D _EnvgAlbedoSoft; // the colour averaged over a few pixels (foliage is green)
             sampler2D _EnvgNormalsSoft; // normals and inverse depth averaged over several pixels
             float4 _EnvgFoliageStep;    // xy: the relative step in averaged distance that outlines a mass of foliage
+            float4 _EcotiEdgeSide;     // x: -1 for the outline black hot (the cold side of each edge), else the warm side
             float4 fragDog(v2f i) : SV_Target
             {
                 float r = (tex2D(_MainTex, i.uv).r - tex2D(_EnvgSurround, i.uv).r) * 3.0;
+                if (_EcotiEdgeSide.x < -0.5)
+                    r = -r;
                 // inside foliage the leaves' small differences are texture, not outlines: weaker there (a crown's own
                 // edge against the sky or the ground is a step in depth and stays a full line through the shapes)
                 float3 soft = tex2D(_EnvgAlbedoSoft, i.uv).rgb;

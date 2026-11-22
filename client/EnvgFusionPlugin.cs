@@ -24,7 +24,7 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
 {
     public const string Guid = "justachae.ecotifusion";
     public const string Name = "Justachae's ECOTI Clip-on Thermal";
-    public const string Version = "0.1.7";
+    public const string Version = "0.1.8";
     private const string Section = "ECOTI 夹式热像";
     private const string Advanced = "ECOTI 夹式热像 · 高级";
 
@@ -37,14 +37,15 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
     internal const string SourceModel = "物理模型", SourceNative = "原版方法";
     // the ECOTI's modes (its own three: full thermal, patrol, outline), each white hot or black hot (the user's: "合进模式
     // 里"), in the order the arrow keys step through them. (ShowI2 is none of them: the tubes alone never come up.)
-    // (no black-hot outline: the ECOTI adds light into the tube, it can't draw dark lines; the user's, "去掉，留五种")
+    // (the outline black hot is the real ECOTI's too (its maker's video, OUTLINE BLACK HOT): light lines, as every
+    // outline, drawn on the cold side of each edge)
     internal const string ShowFullWhite = "全热像·白热", ShowFullBlack = "全热像·黑热", ShowPatrolWhite = "巡逻·白热", ShowPatrolBlack = "巡逻·黑热",
-        ShowOutlineWhite = "轮廓", ShowI2 = "（无）";
-    internal static readonly string[] Modes = { ShowFullWhite, ShowFullBlack, ShowPatrolWhite, ShowPatrolBlack, ShowOutlineWhite };
-    internal static bool IsOutline(string? show) => show == ShowOutlineWhite;
-    internal static bool IsBlackHot(string? show) => show == ShowFullBlack || show == ShowPatrolBlack;
+        ShowOutlineWhite = "轮廓·白热", ShowOutlineBlack = "轮廓·黑热", ShowI2 = "（无）";
+    internal static readonly string[] Modes = { ShowFullWhite, ShowFullBlack, ShowPatrolWhite, ShowPatrolBlack, ShowOutlineWhite, ShowOutlineBlack };
+    internal static bool IsOutline(string? show) => show == ShowOutlineWhite || show == ShowOutlineBlack;
+    internal static bool IsBlackHot(string? show) => show == ShowFullBlack || show == ShowPatrolBlack || show == ShowOutlineBlack;
     // the composite's pass: the picture (21) for full thermal and patrol, the lines (3) for the outline
-    internal static int ModePass(string? show) => show == ShowOutlineWhite ? 3 : 21;
+    internal static int ModePass(string? show) => IsOutline(show) ? 3 : 21;
     // x: 1 white hot, -1 black hot; y: how much of the picture (full thermal covers the tube's, patrol lies over it)
     internal static Vector4 ModeFusion(string? show) => new Vector4(IsBlackHot(show) ? -1f : 1f, show == ShowPatrolWhite || show == ShowPatrolBlack ? 0.5f : 1f, 0f, 0f);
     internal static ConfigEntry<BepInEx.Configuration.KeyboardShortcut>? NextMode, PreviousMode, GainUp, GainDown, LeftLight, RightLight;
@@ -64,8 +65,8 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
         On = Config.Bind(Advanced, "调试：不夹 ECOTI 也开启", false,
             new ConfigDescription("测试用：打开后，不夹 ECOTI 也在屏幕中间叠加热像。正常使用不用打开：在 PVS-14 或 PVS-31A 上夹好 ECOTI，戴上并放下夜视仪就会工作。", null, new ConfigurationManagerAttributes { IsAdvanced = true }));
         Show = Config.Bind(Section, "显示内容", ShowFullWhite,
-            new ConfigDescription("ECOTI 的五种模式（游戏里用 ← → 切换）：全热像（白热 / 黑热）：圆里整幅热像，盖住夜视。巡逻（白热 / 黑热）：热像半透明叠在夜视上。轮廓：温差的边缘画成亮线。",
-                new AcceptableValueList<string>(ShowFullWhite, ShowFullBlack, ShowPatrolWhite, ShowPatrolBlack, ShowOutlineWhite), new ConfigurationManagerAttributes { Order = 9 }));
+            new ConfigDescription("ECOTI 的六种模式（游戏里用 ← → 切换）：全热像（白热 / 黑热）：圆里整幅热像，盖住夜视。巡逻（白热 / 黑热）：热像半透明叠在夜视上。轮廓（白热 / 黑热）：温差的边缘画成亮线，白热描热的一侧，黑热描冷的一侧。",
+                new AcceptableValueList<string>(ShowFullWhite, ShowFullBlack, ShowPatrolWhite, ShowPatrolBlack, ShowOutlineWhite, ShowOutlineBlack), new ConfigurationManagerAttributes { Order = 9 }));
         HeatSource = Config.Bind(Section, "热像来源", SourceNative,
             new ConfigDescription("物理模型：本模组按阳光、夜间散热、天空、植被、人体估算的温度。原版方法：照游戏原版热成像的做法，表面的热度取贴图颜色深浅，人按体温单独标热（用来对比）。三种热像模式都跟着变。",
                 new AcceptableValueList<string>(SourceModel, SourceNative), new ConfigurationManagerAttributes { Order = 8 }));
@@ -337,6 +338,7 @@ internal static class EnvgFusion
 
     private static readonly int ParamsId = Shader.PropertyToID("_EnvgParams");
     private static readonly int CoreId = Shader.PropertyToID("_EnvgCore");
+    private static readonly int EdgeSideId = Shader.PropertyToID("_EcotiEdgeSide");
     private static readonly int HaloId = Shader.PropertyToID("_EnvgHalo");
     private static readonly int BlurId = Shader.PropertyToID("_EnvgBlur");
     private static readonly int NormalsId = Shader.PropertyToID("_EnvgNormals");
@@ -1437,6 +1439,7 @@ internal static class EnvgFusion
         }
 
         EnvgChain.SetLook(Material!, ChainInput(width, height));
+        Shader.SetGlobalVector(EdgeSideId, new Vector4(EnvgFusionPlugin.Show?.Value == EnvgFusionPlugin.ShowOutlineBlack ? -1f : 1f, 0f, 0f, 0f));
         // (the ECOTI's lines are light in the host tube, in its own colour: white here, tinted by the tube in the shader)
         Material!.SetColor(CoreId, new Color(1f, 1f, 1f));
         Material.SetColor(HaloId, new Color(0.55f, 0.55f, 0.55f));
