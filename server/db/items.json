@@ -29,9 +29,80 @@
   "limit": 2
  },
  "hosts": [
-  {"name": "PVS-14", "id": "57235b6f24597759bf5a30f1", "slots": [["mod_ecoti", "6a4e0c0b0000000000000201"]]},
-  {"name": "PVS-31A (WTT-ContentBackport, when present)", "id": "689b889473ebd6871805edd6",
-   "slots": [["mod_ecoti_000", "6a4e0c0b0000000000000202"], ["mod_ecoti_001", "6a4e0c0b0000000000000203"]]}
+  {
+   "name": "PVS-14",
+   "id": "57235b6f24597759bf5a30f1",
+   "slots": [
+    [
+     "mod_ecoti",
+     "6a4e0c0b0000000000000201"
+    ]
+   ],
+   "nodes": {
+    "mod_ecoti": {
+     "parent": "nvg_pvs_14",
+     "pos": [
+      0.0155,
+      -0.0235,
+      0.0376
+     ],
+     "rot": [
+      -0.7053843,
+      -0.0493253,
+      0.0493253,
+      0.7053843
+     ]
+    }
+   }
+  },
+  {
+   "name": "PVS-31A (WTT-ContentBackport, when present)",
+   "id": "689b889473ebd6871805edd6",
+   "slots": [
+    [
+     "mod_ecoti_000",
+     "6a4e0c0b0000000000000202"
+    ],
+    [
+     "mod_ecoti_001",
+     "6a4e0c0b0000000000000203"
+    ]
+   ],
+   "nodes": {
+    "mod_ecoti_000": {
+     "parent": "nvg_l3_pvs31a_device_01_LOD0",
+     "pos": [
+      0.0348,
+      -0.0398,
+      -0.0723
+     ],
+     "rot": [
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    "mod_ecoti_001": {
+     "parent": "nvg_l3_pvs31a_device_02_LOD0",
+     "pos": [
+      -0.0348,
+      -0.0398,
+      -0.0723
+     ],
+     "rot": [
+      0,
+      0,
+      0,
+      1
+     ]
+    }
+   }
+  }
  ],
- "slotLocales": {"en": "CLIP-ON THERMAL", "ch": "夹式热像"}
+ "slotLocales": {
+  "en": "CLIP-ON THERMAL",
+  "ch": "夹式热像"
+ },
+ "nodesNote": "Slot nodes the client adds to the hosts (the game turns the attached root +90 deg about x under a slot; these poses cancel it). ECOTI root = its clamp ring: ring 24 mm behind the objective's front so its projector stands just in front of the objective (user's photo: '你做的离夜视仪有些远'); on the PVS-14 turned 8 deg about the tube, body toward +x, clear of the battery housing."
 }
