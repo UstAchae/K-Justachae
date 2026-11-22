@@ -24,7 +24,7 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
 {
     public const string Guid = "justachae.ecotifusion";
     public const string Name = "Justachae's ECOTI Clip-on Thermal";
-    public const string Version = "0.1.9";
+    public const string Version = "0.1.10";
     private const string Section = "ECOTI 夹式热像";
     private const string Advanced = "ECOTI 夹式热像 · 高级";
 
@@ -174,6 +174,7 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
                 at = at < 0 ? 0 : (at + step + Modes.Length) % Modes.Length;
                 Show.Value = Modes[at];
                 EnvgFusion.ModeChanged();
+                EcotiText.ModeChanged();
             }
         }
         // the eyepieces (when they take it) dim both tubes, in every mode, from the saved level on (sent only on a change)
@@ -798,6 +799,7 @@ internal static class EnvgFusion
         _fuseDraw.SetRenderTarget(dest);
         _fuseDraw.SetViewport(new Rect(0f, 0f, dest.width, dest.height));
         _fuseDraw.DrawMesh(_fuseQuad, Matrix4x4.identity, Material, 0, pass);
+        EcotiText.Draw(_fuseDraw, Material, dest, new Vector2(at.x, at.y), circle, show);
         Graphics.ExecuteCommandBuffer(_fuseDraw);
         // the screen's own draw keeps the field at the centre
         Material.SetVector(FieldAtId, Vector4.zero);

@@ -2080,5 +2080,37 @@ Shader "Justachae/ECOTI/Outline"
             ENDCG
         }
 
+        // 44: the ECOTI's mode label (EcotiText): glyphs from a TextMeshPro distance atlas, light added in the tube's own
+        // colour (tubeTint), a little glow falling off outside them
+        Pass
+        {
+            Blend One One
+            CGPROGRAM
+            #pragma vertex vertText
+            #pragma fragment fragText
+            sampler2D _EcotiTextFont;
+            float4 _EcotiTextSdf;     // x: atlas texels of distance per unit of alpha
+            float4 _EcotiTextStyle;   // x: strength, y: the glow's width (pixels)
+            struct textIn { float4 vertex : POSITION; float2 uv : TEXCOORD0; float2 aux : TEXCOORD1; };
+            struct textV { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float2 aux : TEXCOORD1; };
+            textV vertText(textIn v)
+            {
+                textV o;
+                o.pos = float4(v.vertex.xy, 0, 1);
+                o.uv = v.uv;
+                o.aux = v.aux;
+                return o;
+            }
+            float4 fragText(textV i) : SV_Target
+            {
+                float sd = (tex2D(_EcotiTextFont, i.uv).a - 0.5) * _EcotiTextSdf.x * i.aux.x;
+                float reach = 0.5 * _EcotiTextSdf.x * i.aux.x;
+                float core = saturate(sd + 0.5);
+                float beyond = saturate(-sd / max(reach, 0.5));
+                float glow = exp(-max(-sd, 0.0) / max(_EcotiTextStyle.y, 0.5)) * (1.0 - beyond) * (1.0 - beyond) * (1.0 - core) * 0.5;
+                return float4(tubeTint() * (core + glow) * _EcotiTextStyle.x, 1);
+            }
+            ENDCG
+        }
     }
 }
