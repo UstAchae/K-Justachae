@@ -24,7 +24,7 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
 {
     public const string Guid = "justachae.ecotifusion";
     public const string Name = "Justachae's ECOTI Clip-on Thermal";
-    public const string Version = "0.1.15";
+    public const string Version = "0.1.16";
     private const string Section = "ECOTI 夹式热像";
     private const string Advanced = "ECOTI 夹式热像 · 高级";
 
@@ -131,6 +131,7 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
         Camera.onPreRender += EnvgFusion.OnPreRender;
         CollimatorSight.OnCollimatorEnabled += EnvgFusion.SightEnabled;
         CollimatorSight.OnCollimatorDisabled += EnvgFusion.SightDisabled;
+        EnvgChain.Note = text => Log?.LogInfo(text);
         var harmony = new Harmony(Guid);
         MethodInfo? final = AccessTools.Method(typeof(SSAAImpl), "OnRenderImage");
         if (final != null)
@@ -672,7 +673,7 @@ internal static class EnvgFusion
             }
             if (EnvgFusionPlugin.Show?.Value == EnvgFusionPlugin.ShowI2 || EnvgPods.RightShown <= 0f)
                 return;
-            Graphics.ExecuteCommandBuffer(_overlayDraw);
+            Graphics.ExecuteCommandBuffer(_overlayDraw); EnvgChain.Ran = Time.frameCount;
             RequestHistogram();
             // Drawn the way SSAAImpl draws the frame: its target, the full output as the viewport (the camera's own is
             // still the smaller render size here) and its full-screen mesh, flipped as it flips it.
@@ -743,7 +744,7 @@ internal static class EnvgFusion
         {
             // the chain and the latency ring move on once a frame, however many times the eyepieces ask
             _fusedFrame = Time.frameCount;
-            Graphics.ExecuteCommandBuffer(_overlayDraw);
+            Graphics.ExecuteCommandBuffer(_overlayDraw); EnvgChain.Ran = Time.frameCount;
             RequestHistogram();
             DelayThermal(show);
         }
