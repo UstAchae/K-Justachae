@@ -12,12 +12,12 @@
    "en": {
     "name": "Safran DSI AN/PAS-29B ECOTI enhanced clip-on thermal imager",
     "shortName": "ECOTI",
-    "description": "Enhanced Clip-On Thermal Imager: a small 640x480, 60 Hz uncooled thermal camera with a 30 degree field of view that clamps onto the objective of an image intensifier (PVS-14, PVS-31) and lays its thermal picture into the goggle's own view. Full Thermal and Patrol modes in white hot or black hot, and Outline. Runs on its own battery."
+    "description": "Enhanced Clip-On Thermal Imager: a small 640x480, 60 Hz uncooled thermal camera with a 30 degree field of view that clamps onto the objective of an image intensifier (PVS-14, PVS-31) and lays its thermal picture into the goggle's own view. Full Thermal, Patrol and Outline modes, each in white hot or black hot. Runs on its own battery."
    },
    "ch": {
     "name": "Safran DSI AN/PAS-29B ECOTI 增强型夹式热像仪",
     "shortName": "ECOTI",
-    "description": "增强型夹式热像仪：640×480、60 Hz 的非制冷热像模块，视场 30°，卡在夜视仪（PVS-14、PVS-31）的物镜上，把热像叠进夜视仪自己的画面。有全热像、巡逻两种模式（白热或黑热）和轮廓模式。自带电池。"
+    "description": "增强型夹式热像仪：640×480、60 Hz 的非制冷热像模块，视场 30°，卡在夜视仪（PVS-14、PVS-31）的物镜上，把热像叠进夜视仪自己的画面。有全热像、巡逻、轮廓三种模式，各有白热和黑热。自带电池。"
    }
   }
  },

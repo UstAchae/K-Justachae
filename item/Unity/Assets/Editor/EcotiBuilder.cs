@@ -74,8 +74,10 @@ public static class EcotiBuilder {
   var b=all[0].bounds;foreach(var r in all)b.Encapsulate(r.bounds);
   var pivot=root.AddComponent<PreviewPivot>();
   pivot.pivotPosition=b.center;pivot.pivotRotation=new Quaternion(0f,1f,0f,-4.371139e-08f);pivot.scale=Vector3.one;
-  // a 1x1 item seen from the front left, its lens and ring both in view, all of it centred (IconFraming)
-  pivot.Icon=IconFraming.Fit(root,new PreviewPivot.IconSettings{rotation=new Quaternion(-0.08213679f,-0.9169861f,-0.29617643f,0.2543021f),perspective=15,orthographicSize=10},1f);
+  // a 1x1 item lying on its side as the maker's photos show it: the lens to the left and a little toward the eye, the
+  // ring up, seen a little from above (user: the first icon stood it on end), all of it centred (IconFraming)
+  var view=Quaternion.AngleAxis(15f,Vector3.right)*Quaternion.AngleAxis(-120f,Vector3.up);
+  pivot.Icon=IconFraming.Fit(root,new PreviewPivot.IconSettings{rotation=view,perspective=15,orthographicSize=10},1f);
   string prefab=Gen+"/"+info.root+".prefab";PrefabUtility.SaveAsPrefabAsset(root,prefab);UnityEngine.Object.DestroyImmediate(root);
   AssetDatabase.SaveAssets();
   var build=new AssetBundleBuild{assetBundleName=BundleKey,assetNames=new[]{prefab}};
