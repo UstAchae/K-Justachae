@@ -24,7 +24,7 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
 {
     public const string Guid = "justachae.ecotifusion";
     public const string Name = "Justachae's ECOTI Clip-on Thermal";
-    public const string Version = "0.1.13";
+    public const string Version = "0.1.15";
     private const string Section = "ECOTI 夹式热像";
     private const string Advanced = "ECOTI 夹式热像 · 高级";
 
@@ -153,6 +153,7 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
         }
         // the sights' glass: the red dots and holographic sights the game has enabled, as it announces them
         EcotiSlots.Patch(harmony);
+        EcotiSlotIcons.Patch(harmony);
         MethodInfo? nvPreCull = AccessTools.Method(typeof(BSG.CameraEffects.NightVision), "OnPreCull");
         if (nvPreCull != null)
             harmony.Patch(nvPreCull, postfix: new HarmonyMethod(typeof(EnvgFusion), nameof(EnvgFusion.AfterNightVisionPreCull)));
