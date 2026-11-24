@@ -153,28 +153,6 @@
       "barter": true
     },
     {
-      "id": "6a4f9a400000000000000022",
-      "name": "RAILINK battery black",
-      "price": 18000
-    },
-    {
-      "id": "6a4f9a400000000000000021",
-      "name": "RAILINK battery FDE",
-      "price": 18000,
-      "barter": true
-    },
-    {
-      "id": "6a4f9a400000000000000032",
-      "name": "F-PANO mount black",
-      "price": 30000
-    },
-    {
-      "id": "6a4f9a400000000000000031",
-      "name": "F-PANO mount FDE",
-      "price": 30000,
-      "barter": true
-    },
-    {
       "id": "6a4f9a400000000000000042",
       "name": "HL2-A black",
       "price": 38000

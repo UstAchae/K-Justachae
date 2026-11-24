@@ -4,7 +4,7 @@
 
 The trader Justachae for SPT 4.1.6. One download holds the trader and the item mods he sells: ENVG-B, F-PANO, ECOTI and the clip-on sights (AN/PVS-27, AN/PVS-30, UTC XII).
 
-## 0.4.1 beta 1：测试版
+## 0.4.2 beta 1：测试版
 
 这是测试版本，还在游戏里测试中，可能会有改动或问题，发现不对的地方欢迎反馈。
 
@@ -18,7 +18,7 @@ Close the game and the server, then extract the `BepInEx` and `SPT_Runtime` fold
 
 | 包含的模组 | 版本 |
 |---|---|
-| Justachae（商人） | 0.4.1 |
+| Justachae（商人） | 0.4.2 |
 | [K-ENVG-B](https://github.com/UstAchae/K-ENVG-B) | 0.73.5 |
 | [K-FPANO](https://github.com/UstAchae/K-FPANO) | 0.2.68 |
 | K-ECOTI | 0.1.18 |
@@ -39,7 +39,7 @@ Already have some of these installed? The folders have the same names; just over
 | UTC XII（沙色） | 炼乳 3 罐、香肠 5 根、塔可乐 3 罐、小罐牛肉罐头 12 个、私酒 3 瓶 |
 | AN/PVS-27（沙色） | 伏特加 5 瓶、工具套组 2 套、火柴 20 盒、大瓶 WD-40 1 个、女郎海报 1 张 |
 
-其他沙色小件（RAILINK、灯、电池、支架）换价值约为黑色价格 95% 的日用品。
+其他沙色小件（RAILINK、灯）换价值约为黑色价格 95% 的日用品。
 整套：黑色的价格是里面所有零件加起来（下表的价格加上原版零件的手册价）；有沙色物品或 ECOTI 的整套用以物易物，换的是上面各件的清单，再加上其余零件对应的日用品。
 除了整套，下表里每样东西也单独卖（ENVG-B 眼罩只随 ENVG-B 一起卖）。
 
@@ -56,8 +56,6 @@ Loyalty 1, unlimited stock. Black items for roubles; FDE items and ECOTI by bart
 | RAILINK | 83,000 |
 | HEL-STAR 频闪灯 | 50,000 |
 | HL2-A 头灯 | 38,000 |
-| F-PANO 支架 | 30,000 |
-| RAILINK 电池 | 18,000 |
 | MPLS 灯 | 16,000 |
 | ENVG-B 眼罩 | 3,000 |
 
