@@ -23,7 +23,7 @@ public record ModMetadata : IModMetadata
     public string Name { get; init; } = "Justachae (trader)";
     public string Author { get; init; } = "UstAchae";
     public List<string>? Contributors { get; init; }
-    public SemanticVersioning.Version Version { get; init; } = new("0.4.0");  // bump on every change
+    public SemanticVersioning.Version Version { get; init; } = new("0.4.1");  // bump on every change
     public SemanticVersioning.Range SptVersion { get; init; } = new("~4.1.6");
     public bool HasPrepatcher { get; init; }
     public List<string>? Incompatibilities { get; init; }
@@ -36,7 +36,7 @@ public record ModMetadata : IModMetadata
 // scripts/export_case.py), each as one assembled offer, plus each of the item mods' items (db/prices.json) on its own.
 // He is the only seller of those items: their listings elsewhere are removed and they are kept off the flea market.
 // Price: db/prices.json for those items, the handbook for the rest; black ones for roubles, FDE ones and ECOTI by
-// barter (goods worth barterShare of the price). Loyalty 1, unlimited stock. An offer with a part whose mod is not
+// barter: the item's own list (the user's, deliberately not value-matched) or everyday goods worth barterShare of it. Loyalty 1, unlimited stock. An offer with a part whose mod is not
 // installed is skipped, never sold half-built.
 // Runs after the item mods (Preload + 50000) and the trader registration, before the trader/flea callbacks.
 [Injectable(InjectionType.Transient, TypePriority = OnLoadOrder.TraderRegistration + 99980)]
@@ -58,12 +58,16 @@ public class JustachaeTrader(
 
         var prices = new Dictionary<MongoId, double>();
         foreach (var h in templates.Handbook.Items) prices[h.Id] = h.Price ?? 0;
-        // His own items (db/prices.json): his price, and whether it is bartered; only those whose mod is installed.
-        var own = new Dictionary<MongoId, (double Price, bool Barter)>();
+        // His own items (db/prices.json): his price, whether it is bartered, its fixed barter list if it has one, and
+        // whether it is also sold on its own; only those whose mod is installed.
+        var own = new Dictionary<MongoId, Own>();
         foreach (var e in priceTable["items"]!.AsArray())
         {
             var tplId = new MongoId(e!["id"]!.GetValue<string>());
-            if (templates.Items.ContainsKey(tplId)) own[tplId] = (e["price"]!.GetValue<double>(), e["barter"]?.GetValue<bool>() ?? false);
+            if (!templates.Items.ContainsKey(tplId)) continue;
+            List<(MongoId, int)>? recipe = e["recipe"]?.AsArray()
+                .Select(r => (new MongoId(r![0]!.GetValue<string>()), r[1]!.GetValue<int>())).ToList();
+            own[tplId] = new Own(e["price"]!.GetValue<double>(), e["barter"]?.GetValue<bool>() ?? false, recipe, e["single"]?.GetValue<bool>() ?? true);
         }
         double share = priceTable["barterShare"]!.GetValue<double>();
         var barterGoods = priceTable["barterGoods"]!.AsArray().Select(x => new MongoId(x!.GetValue<string>()))
@@ -83,14 +87,25 @@ public class JustachaeTrader(
                 skipped.Add($"{root} (missing {string.Join(", ", missing)})");
                 continue;
             }
-            double price = 0;
+            double price = 0, rest = 0;   // rest: the parts with no barter list of their own
             bool barter = false;
+            var recipes = new List<(MongoId, int)>();
             var rootId = new MongoId(tree[0]!["_id"]!.GetValue<string>());
             foreach (var node in tree)
             {
                 var item = JsonSerializer.Deserialize<Item>(node, options)!;
-                if (own.TryGetValue(item.Template, out var o)) { price += o.Price; barter |= o.Barter; }
-                else price += prices.GetValueOrDefault(item.Template);
+                if (own.TryGetValue(item.Template, out var o))
+                {
+                    price += o.Price;
+                    barter |= o.Barter;
+                    if (o.Recipe is { } r) recipes.AddRange(r);
+                    else rest += o.Price;
+                }
+                else
+                {
+                    price += prices.GetValueOrDefault(item.Template);
+                    rest += prices.GetValueOrDefault(item.Template);
+                }
                 if (item.Id == rootId)
                 {
                     item.ParentId = "hideout";
@@ -103,21 +118,22 @@ public class JustachaeTrader(
             }
             presetRoots.Add(new MongoId(root));
             if (barter) bartered++;
-            assort.BarterScheme[rootId] = Payment(price, barter, share, barterGoods, prices);
+            assort.BarterScheme[rootId] = barter ? Barter(recipes, rest * share, barterGoods, prices) : Roubles_(price);
             assort.LoyalLevelItems[rootId] = 1;
         }
-        // Each of his items that is not already the base of a preset is also sold on its own.
+        // Each of his items that is not already the base of a preset is also sold on its own (unless marked not to be).
         int singles = 0;
         foreach (var (tpl, o) in own)
         {
-            if (presetRoots.Contains(tpl)) continue;
+            if (presetRoots.Contains(tpl) || !o.Single) continue;
             var offerId = new MongoId(Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("justachae:single:" + tpl))).ToLowerInvariant()[..24]);
             assort.Items.Add(new Item
             {
                 Id = offerId, Template = tpl, ParentId = "hideout", SlotId = "hideout",
                 Upd = new Upd { UnlimitedCount = true, StackObjectsCount = 999999 }
             });
-            assort.BarterScheme[offerId] = Payment(o.Price, o.Barter, share, barterGoods, prices);
+            assort.BarterScheme[offerId] = !o.Barter ? Roubles_(o.Price)
+                : o.Recipe is { } r ? Barter(r, 0, barterGoods, prices) : Barter([], o.Price * share, barterGoods, prices);
             assort.LoyalLevelItems[offerId] = 1;
             singles++;
             if (o.Barter) bartered++;
@@ -197,14 +213,26 @@ public class JustachaeTrader(
         return Task.CompletedTask;
     }
 
-    // Roubles, or for a barter goods (at most three kinds, at most 30 of each) worth no more than share x price:
-    // of the picks within 3% under that, the one with the fewest items; failing that, the dearest pick.
-    const int MaxEach = 30;
-    static List<List<BarterScheme>> Payment(double price, bool barter, double share, List<MongoId> goods, Dictionary<MongoId, double> prices)
+    record Own(double Price, bool Barter, List<(MongoId, int)>? Recipe, bool Single);
+
+    static List<List<BarterScheme>> Roubles_(double price) =>
+        [[new BarterScheme { Count = Math.Max(1, Math.Round(price)), Template = new MongoId(Roubles) }]];
+
+    // The fixed barter lists, plus goods worth up to fillValue for the rest (Fill); the same goods merged into one count.
+    static List<List<BarterScheme>> Barter(List<(MongoId, int)> fixedGoods, double fillValue, List<MongoId> goods, Dictionary<MongoId, double> prices)
     {
-        if (!barter || goods.Count == 0)
-            return [[new BarterScheme { Count = Math.Max(1, Math.Round(price)), Template = new MongoId(Roubles) }]];
-        double target = price * share, best = -1;
+        var all = new List<(MongoId, int)>(fixedGoods);
+        if (fillValue >= (goods.Count > 0 ? prices[goods[^1]] : double.MaxValue)) all.AddRange(Fill(fillValue, goods, prices));
+        if (all.Count == 0 && goods.Count > 0) all.Add((goods[^1], 1));
+        return [all.GroupBy(g => g.Item1).Select(g => new BarterScheme { Count = g.Sum(x => x.Item2), Template = g.Key }).ToList()];
+    }
+
+    // Goods (at most three kinds, at most 30 of each) worth no more than target: of the picks within 3% under it,
+    // the one with the fewest items; failing that, the dearest pick.
+    const int MaxEach = 30;
+    static List<(MongoId, int)> Fill(double target, List<MongoId> goods, Dictionary<MongoId, double> prices)
+    {
+        double best = -1;
         int bestItems = int.MaxValue;
         (int, int)[] bestPick = [];
         var v = goods.Select(g => prices[g]).ToArray();
@@ -235,9 +263,6 @@ public class JustachaeTrader(
                 }
             }
         }
-        var scheme = bestPick.Where(p => p.Item2 > 0).GroupBy(p => p.Item1)
-            .Select(g => new BarterScheme { Count = g.Sum(p => p.Item2), Template = goods[g.Key] }).ToList();
-        if (scheme.Count == 0) scheme.Add(new BarterScheme { Count = 1, Template = goods[^1] });
-        return [scheme];
+        return bestPick.Where(p => p.Item2 > 0).Select(p => (goods[p.Item1], p.Item2)).ToList();
     }
 }

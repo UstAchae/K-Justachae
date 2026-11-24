@@ -4,7 +4,7 @@
 
 The trader Justachae for SPT 4.1.6. One download holds the trader and the item mods he sells: ENVG-B, F-PANO, ECOTI and the clip-on sights (AN/PVS-27, AN/PVS-30, UTC XII).
 
-## 0.4.0 beta 1：测试版
+## 0.4.1 beta 1：测试版
 
 这是测试版本，还在游戏里测试中，可能会有改动或问题，发现不对的地方欢迎反馈。
 
@@ -18,7 +18,7 @@ Close the game and the server, then extract the `BepInEx` and `SPT_Runtime` fold
 
 | 包含的模组 | 版本 |
 |---|---|
-| Justachae（商人） | 0.4.0 |
+| Justachae（商人） | 0.4.1 |
 | [K-ENVG-B](https://github.com/UstAchae/K-ENVG-B) | 0.73.5 |
 | [K-FPANO](https://github.com/UstAchae/K-FPANO) | 0.2.68 |
 | K-ECOTI | 0.1.18 |
@@ -29,12 +29,21 @@ Already have some of these installed? The folders have the same names; just over
 
 ## 商人卖什么 / What he sells
 
-一级就能买，库存无限。黑色的物品用卢布买；沙色的物品和 ECOTI 用以物易物（比特币、LEDX 等），换的东西总值约为同款黑色价格的 92%–95%（几千卢布的小件会更低一些）。
-整套的价格是里面所有零件加起来（下表的价格加上原版零件的手册价）；整套里有沙色物品或 ECOTI 就用以物易物。
-除了整套，下表里每样东西也单独卖。
+一级就能买，库存无限。黑色的物品用卢布买；沙色的物品和 ECOTI 用以物易物，换的是吃的、喝的和日用品：
 
-Loyalty 1, unlimited stock. Black items for roubles; FDE items and ECOTI by barter (bitcoins, LEDX, ...) worth about 92–95% of the black price (less for the very cheapest items).
-A set costs the sum of its parts (the prices below plus base-game parts at handbook price) and is bartered when it holds an FDE item or ECOTI. Every item below is also sold on its own.
+| 物品 | 换什么 |
+|---|---|
+| ECOTI | 四种香烟各 5 包、打火机 1 个、卫生纸 10 卷、Tetriz 游戏机 1 台 |
+| ENVG-B（沙色） | 四种香烟各 5 包、打火机 1 个、Iskra 和 MRE 口粮各 10 包、大罐牛肉罐头 10 个、威士忌 10 瓶、洗发水 10 瓶 |
+| F-PANO（沙色） | LEDX 1 个、GPNVG-18 1 个、T-7 1 个、可充电电池 6 个、工具套组 1 个、私酒 5 瓶、香肠 5 根、纯净水 5 桶、糖 8 包 |
+| UTC XII（沙色） | 炼乳 3 罐、香肠 5 根、塔可乐 3 罐、小罐牛肉罐头 12 个、私酒 3 瓶 |
+| AN/PVS-27（沙色） | 伏特加 5 瓶、工具套组 2 套、火柴 20 盒、大瓶 WD-40 1 个、女郎海报 1 张 |
+
+其他沙色小件（RAILINK、灯、电池、支架）换价值约为黑色价格 95% 的日用品。
+整套：黑色的价格是里面所有零件加起来（下表的价格加上原版零件的手册价）；有沙色物品或 ECOTI 的整套用以物易物，换的是上面各件的清单，再加上其余零件对应的日用品。
+除了整套，下表里每样东西也单独卖（ENVG-B 眼罩只随 ENVG-B 一起卖）。
+
+Loyalty 1, unlimited stock. Black items for roubles; FDE items and ECOTI by barter for food, drink and everyday goods (lists above). Other FDE parts are bartered for everyday goods worth about 95% of the black price. Sets cost the sum of their parts; a set with an FDE item or ECOTI is bartered for those items' lists plus everyday goods for the other parts. Every item below is also sold on its own, except the ENVG-B eyecup.
 
 | 物品 | 价格（卢布，黑色） |
 |---|---|
