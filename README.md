@@ -4,7 +4,7 @@
 
 The trader Justachae for SPT 4.1.6. One download holds the trader and the item mods he sells: ENVG-B, F-PANO, ECOTI and the clip-on sights (AN/PVS-27, AN/PVS-30, UTC XII).
 
-## 0.3.0 beta 1：测试版
+## 0.3.1 beta 1：测试版
 
 这是测试版本，还在游戏里测试中，可能会有改动或问题，发现不对的地方欢迎反馈。
 
@@ -18,7 +18,7 @@ Close the game and the server, then extract the `BepInEx` and `SPT_Runtime` fold
 
 | 包含的模组 | 版本 |
 |---|---|
-| Justachae（商人） | 0.3.0 |
+| Justachae（商人） | 0.3.1 |
 | [K-ENVG-B](https://github.com/UstAchae/K-ENVG-B) | 0.73.5 |
 | [K-FPANO](https://github.com/UstAchae/K-FPANO) | 0.2.68 |
 | K-ECOTI | 0.1.18 |
@@ -45,13 +45,17 @@ Only assembled sets: loyalty 1, unlimited stock, roubles, priced at the sum of a
 - **Clip-on sights**: AN/PVS-27 (black, FDE), AN/PVS-30, UTC XII (black, FDE).
 - **PVS-14**: Norotos mount + dual dovetail + PVS-14.
 
-### 需要其他作者模组的整套 / Sets that need other authors' mods
+### 需要 WTT-ContentBackport 的整套 / Sets that need WTT-ContentBackport
 
-还有 6 套用到了其他作者模组里的零件（不包含在本压缩包里）。没装这些模组时，这几套自动不上架，其他照常。
-Six more sets use parts from other authors' mods (not in this download). Without those mods they are simply not listed.
+还有 3 套用到了 WTT-ContentBackport 里的零件（不包含在本压缩包里）。装了它就卖，没装就自动不上架，其他照常。
+Three more sets use parts from WTT-ContentBackport (not in this download). They are listed only when it is installed.
 
-- EXFIL 头盔（黑色）+ F-PANO 整套、EXFIL 头盔（黑色）+ PVS-31A + ECOTI：需要 WTT-ContentBackport
-- RSASS、SR-25、DVL-10、HK 步枪整套：需要 WTT-ContentBackport、TGC-NG 等
+- EXFIL 头盔（黑色）+ RAILINK + F-PANO（护颚、头盔罩）
+- EXFIL 头盔（黑色）+ PVS-31A + ECOTI（L4G24 支架、PVS-31A）
+- HK 416A5（RAL 8000）整枪
+
+另外还卖三把原版枪的整套：RSASS、SR-25、DVL-10，各装一个夹式瞄具。
+Also three assembled rifles built from base-game parts: RSASS, SR-25 and DVL-10, each with a clip-on sight.
 
 ## 改货单 / Changing the goods
 

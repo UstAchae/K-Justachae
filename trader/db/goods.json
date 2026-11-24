@@ -434,70 +434,22 @@
      "slotId": "mod_barrel"
     },
     {
-     "_id": "942a8b0bcbde8d85c4ce9517",
-     "_tpl": "5a34fd2bc4a282329a73b4c5",
-     "parentId": "1e4a1a8880f48d3ce997bbaa",
-     "slotId": "mod_muzzle"
-    },
-    {
-     "_id": "ee5044894ca4096d80640df9",
-     "_tpl": "684ae9d928526b5c284aacb6",
-     "parentId": "942a8b0bcbde8d85c4ce9517",
-     "slotId": "mod_muzzle"
-    },
-    {
      "_id": "f76004d7cad29c3163b56023",
      "_tpl": "6065dc8a132d4d12c81fd8e3",
      "parentId": "1e4a1a8880f48d3ce997bbaa",
      "slotId": "mod_gas_block"
     },
     {
+     "_id": "ef5a14cad53ce87b09c2a5ac",
+     "_tpl": "5fbe7618d6fa9c00c571bb6c",
+     "parentId": "1e4a1a8880f48d3ce997bbaa",
+     "slotId": "mod_muzzle"
+    },
+    {
      "_id": "5766e7fcbfda683917c316ad",
      "_tpl": "5a3501acc4a282000d72293a",
      "parentId": "b823345da066f8b401f87eca",
      "slotId": "mod_magazine"
-    },
-    {
-     "_id": "5fcaea223464bd4d6bf57ac6",
-     "_tpl": "6936bd6f4737190b66053ba6",
-     "parentId": "b823345da066f8b401f87eca",
-     "slotId": "mod_handguard"
-    },
-    {
-     "_id": "b3464cbdb3c4b2e272e3bcae",
-     "_tpl": "5d124c1ad7ad1a12227c53a7",
-     "parentId": "5fcaea223464bd4d6bf57ac6",
-     "slotId": "mod_foregrip"
-    },
-    {
-     "_id": "8c5e9ec32be033b8e32455f7",
-     "_tpl": "6644920d49817dc7d505ca71",
-     "parentId": "5fcaea223464bd4d6bf57ac6",
-     "slotId": "mod_tactical_003"
-    },
-    {
-     "_id": "aaafd319e35cd8f14e77bd51",
-     "_tpl": "67a0c0de5056532700000001",
-     "parentId": "5fcaea223464bd4d6bf57ac6",
-     "slotId": "mod_tactical_000"
-    },
-    {
-     "_id": "4f5c9726700d3e3bead4aad2",
-     "_tpl": "5d124c0ed7ad1a10d168dd9b",
-     "parentId": "5fcaea223464bd4d6bf57ac6",
-     "slotId": "mod_mount_000"
-    },
-    {
-     "_id": "f957f9148a5a4fbb87e28fb9",
-     "_tpl": "5d124c0ed7ad1a10d168dd9b",
-     "parentId": "5fcaea223464bd4d6bf57ac6",
-     "slotId": "mod_mount_001"
-    },
-    {
-     "_id": "c1c8a60d9d3fb9171a0427bc",
-     "_tpl": "626becf9582c3e319310b837",
-     "parentId": "5fcaea223464bd4d6bf57ac6",
-     "slotId": "mod_tactical_002"
     },
     {
      "_id": "7c103cbd3dcd857a21246c6b",
@@ -528,6 +480,36 @@
      "_tpl": "5fce16961f152d4312622bc9",
      "parentId": "d1a657c56fbdfb20809e1d54",
      "slotId": "mod_stock_000"
+    },
+    {
+     "_id": "1bfd7d5929895ef3509b7442",
+     "_tpl": "5a329052c4a28200741e22d3",
+     "parentId": "b823345da066f8b401f87eca",
+     "slotId": "mod_handguard"
+    },
+    {
+     "_id": "aaafd319e35cd8f14e77bd51",
+     "_tpl": "67a0c0de5056532700000001",
+     "parentId": "1bfd7d5929895ef3509b7442",
+     "slotId": "mod_tactical"
+    },
+    {
+     "_id": "0ee11af12cc5f1844ceb02d6",
+     "_tpl": "57cffcd624597763133760c5",
+     "parentId": "1bfd7d5929895ef3509b7442",
+     "slotId": "mod_foregrip"
+    },
+    {
+     "_id": "99462cf9df596adad607c537",
+     "_tpl": "5c0102aa0db834001b734ba1",
+     "parentId": "1bfd7d5929895ef3509b7442",
+     "slotId": "mod_mount_004"
+    },
+    {
+     "_id": "f9f62d51974a3e9bdb935e44",
+     "_tpl": "5a5f1ce64f39f90b401987bc",
+     "parentId": "99462cf9df596adad607c537",
+     "slotId": "mod_tactical"
     }
    ]
   },
@@ -628,8 +610,8 @@
      "slotId": "mod_mount_002"
     },
     {
-     "_id": "b40f4dda033e202cb788a7f2",
-     "_tpl": "68bedc0365e7dcf94f0cb0fc",
+     "_id": "4d4261eba9f9a1dfe33815fc",
+     "_tpl": "5c5952732e2216398b5abda2",
      "parentId": "1e78ea846660c771defafbe7",
      "slotId": "mod_tactical"
     },
@@ -759,12 +741,6 @@
      "slotId": "mod_stock"
     },
     {
-     "_id": "987a228a6217cff2c80bb7ea",
-     "_tpl": "045045ab50ab504500000000",
-     "parentId": "ba694a66e0b38d8f274518fc",
-     "slotId": "mod_pistol_grip"
-    },
-    {
      "_id": "f7bd0f56327dcf9cf6cdc5d6",
      "_tpl": "5888956924597752983e182d",
      "parentId": "ba694a66e0b38d8f274518fc",
@@ -829,6 +805,12 @@
      "_tpl": "5888988e24597752fe43a6fa",
      "parentId": "ba694a66e0b38d8f274518fc",
      "slotId": "mod_magazine"
+    },
+    {
+     "_id": "e1e6391e8db3c67d46f2679e",
+     "_tpl": "57c55efc2459772d2c6271e7",
+     "parentId": "ba694a66e0b38d8f274518fc",
+     "slotId": "mod_pistol_grip"
     }
    ]
   },
