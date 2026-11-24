@@ -47,7 +47,7 @@ def main():
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         t = f"{SERVER}/UstAchae-Justachae"
         z.write(dll, f"{t}/UstAchae.Justachae.dll")
-        for f in ("goods.json", "trader-base.json"):
+        for f in ("goods.json", "trader-base.json", "prices.json"):
             z.write(os.path.join(trader, "db", f), f"{t}/db/{f}")
         z.write(os.path.join(trader, "res", "avatar.jpg"), f"{t}/res/avatar.jpg")
         for m in ITEM_MODS:

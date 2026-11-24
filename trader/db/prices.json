@@ -1,0 +1,38 @@
+{
+  "_comment": "Justachae is the only seller of these items. price = roubles for the black version; FDE items and ECOTI are bartered for goods worth barterShare of it. Presets: the sum of their parts (these prices, handbook for the rest); bartered when any part here is bartered.",
+  "barterShare": 0.95,
+  "barterGoods": [
+    "59faff1d86f7746c51718c9c", "5c0530ee86f774697952d952", "5c052e6986f7746b207bc3c9", "57347ca924597744596b4e71",
+    "5c12620d86f7743f8b198b72", "5d0377ce86f774186372f689", "590a3efd86f77437d351a25b", "590a3b0486f7743954552bdb",
+    "57347c5b245977448d35f6e1", "5c06779c86f77426e00dd782", "5734779624597737e04bf329", "5c06782b86f77426df5407d2"
+  ],
+  "items": [
+    { "id": "6a3e9e4b0000000000000001", "name": "ENVG-B black", "price": 28000000 },
+    { "id": "6a3e9e4b0000000000000002", "name": "ENVG-B FDE", "price": 28000000, "barter": true },
+    { "id": "6a3e9e4b0000000000000003", "name": "ENVG-B eyecup black", "price": 3000 },
+    { "id": "6a3e9e4b0000000000000004", "name": "ENVG-B eyecup FDE", "price": 3000, "barter": true },
+
+    { "id": "6a4f9a400000000000000002", "name": "F-PANO black", "price": 40000000 },
+    { "id": "6a4f9a400000000000000001", "name": "F-PANO FDE", "price": 40000000, "barter": true },
+    { "id": "6a4f9a400000000000000012", "name": "RAILINK black", "price": 83000 },
+    { "id": "6a4f9a400000000000000011", "name": "RAILINK FDE", "price": 83000, "barter": true },
+    { "id": "6a4f9a400000000000000022", "name": "RAILINK battery black", "price": 18000 },
+    { "id": "6a4f9a400000000000000021", "name": "RAILINK battery FDE", "price": 18000, "barter": true },
+    { "id": "6a4f9a400000000000000032", "name": "F-PANO mount black", "price": 30000 },
+    { "id": "6a4f9a400000000000000031", "name": "F-PANO mount FDE", "price": 30000, "barter": true },
+    { "id": "6a4f9a400000000000000042", "name": "HL2-A black", "price": 38000 },
+    { "id": "6a4f9a400000000000000041", "name": "HL2-A FDE", "price": 38000, "barter": true },
+    { "id": "6a4f9a400000000000000052", "name": "MPLS black", "price": 16000 },
+    { "id": "6a4f9a400000000000000051", "name": "MPLS FDE", "price": 16000, "barter": true },
+    { "id": "6a4f9a400000000000000062", "name": "HEL-STAR black", "price": 50000 },
+    { "id": "6a4f9a400000000000000061", "name": "HEL-STAR FDE", "price": 50000, "barter": true },
+
+    { "id": "6a4e0c0b0000000000000001", "name": "ECOTI", "price": 16000000, "barter": true },
+
+    { "id": "67a0c0de5056532700000001", "name": "AN/PVS-27 black", "price": 900000 },
+    { "id": "67a0c0de5056532700000003", "name": "AN/PVS-27 FDE", "price": 900000, "barter": true },
+    { "id": "67a0c0de5056533000000001", "name": "AN/PVS-30", "price": 950000 },
+    { "id": "67a0c0de50565c1200000001", "name": "UTC XII black", "price": 1800000 },
+    { "id": "67a0c0de50565c1200000003", "name": "UTC XII FDE", "price": 1800000, "barter": true }
+  ]
+}

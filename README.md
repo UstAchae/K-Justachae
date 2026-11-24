@@ -4,7 +4,7 @@
 
 The trader Justachae for SPT 4.1.6. One download holds the trader and the item mods he sells: ENVG-B, F-PANO, ECOTI and the clip-on sights (AN/PVS-27, AN/PVS-30, UTC XII).
 
-## 0.3.1 beta 1：测试版
+## 0.4.0 beta 1：测试版
 
 这是测试版本，还在游戏里测试中，可能会有改动或问题，发现不对的地方欢迎反馈。
 
@@ -18,20 +18,41 @@ Close the game and the server, then extract the `BepInEx` and `SPT_Runtime` fold
 
 | 包含的模组 | 版本 |
 |---|---|
-| Justachae（商人） | 0.3.1 |
+| Justachae（商人） | 0.4.0 |
 | [K-ENVG-B](https://github.com/UstAchae/K-ENVG-B) | 0.73.5 |
 | [K-FPANO](https://github.com/UstAchae/K-FPANO) | 0.2.68 |
 | K-ECOTI | 0.1.18 |
 | [K-ClipOnSight](https://github.com/UstAchae/K-ClipOnSight) | 0.2.0 |
 
-单独装过这些模组也没关系，文件夹同名，直接覆盖。这些物品原来在维和部队的售卖不变。
-Already have some of these installed? The folders have the same names; just overwrite. Their Peacekeeper listings stay as they are.
+单独装过这些模组也没关系，文件夹同名，直接覆盖。装了 Justachae 以后，这些物品只有他卖：维和部队不再卖，也不能在跳蚤市场上架。
+Already have some of these installed? The folders have the same names; just overwrite. With Justachae installed he is their only seller: Peacekeeper no longer sells them and they cannot be listed on the flea market.
 
 ## 商人卖什么 / What he sells
 
-只卖装好的整套，一级就能买，库存无限，用卢布付款，价格是这一套所有零件的手册价相加。不上跳蚤市场。
+一级就能买，库存无限。黑色的物品用卢布买；沙色的物品和 ECOTI 用以物易物（比特币、LEDX 等），换的东西总值约为同款黑色价格的 92%–95%（几千卢布的小件会更低一些）。
+整套的价格是里面所有零件加起来（下表的价格加上原版零件的手册价）；整套里有沙色物品或 ECOTI 就用以物易物。
+除了整套，下表里每样东西也单独卖。
 
-Only assembled sets: loyalty 1, unlimited stock, roubles, priced at the sum of all parts' handbook prices. Not on the flea market.
+Loyalty 1, unlimited stock. Black items for roubles; FDE items and ECOTI by barter (bitcoins, LEDX, ...) worth about 92–95% of the black price (less for the very cheapest items).
+A set costs the sum of its parts (the prices below plus base-game parts at handbook price) and is bartered when it holds an FDE item or ECOTI. Every item below is also sold on its own.
+
+| 物品 | 价格（卢布，黑色） |
+|---|---|
+| F-PANO | 40,000,000 |
+| ENVG-B | 28,000,000 |
+| ECOTI（只能以物易物） | 16,000,000 |
+| UTC XII | 1,800,000 |
+| AN/PVS-30 | 950,000 |
+| AN/PVS-27 | 900,000 |
+| RAILINK | 83,000 |
+| HEL-STAR 频闪灯 | 50,000 |
+| HL2-A 头灯 | 38,000 |
+| F-PANO 支架 | 30,000 |
+| RAILINK 电池 | 18,000 |
+| MPLS 灯 | 16,000 |
+| ENVG-B 眼罩 | 3,000 |
+
+作为参照：游戏里 T-7 热成像目镜卖 17,388,000 卢布，最贵的热成像瞄具 FLIR RS-32 卖 676,550 卢布。
 
 - **夜视仪**：ENVG-B（黑色、沙色，带眼罩）；F-PANO 装在 RAILINK 上（黑色、沙色，带灯和频闪灯）；单独的 RAILINK。
 - **头盔整套**：凯门鳄头盔 + RAILINK + F-PANO；EXFIL 头盔（狼棕色）+ RAILINK + PVS-14 + ECOTI。

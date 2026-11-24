@@ -23,7 +23,7 @@ public record ModMetadata : IModMetadata
     public string Name { get; init; } = "Justachae (trader)";
     public string Author { get; init; } = "UstAchae";
     public List<string>? Contributors { get; init; }
-    public SemanticVersioning.Version Version { get; init; } = new("0.3.1");  // bump on every change
+    public SemanticVersioning.Version Version { get; init; } = new("0.4.0");  // bump on every change
     public SemanticVersioning.Range SptVersion { get; init; } = new("~4.1.6");
     public bool HasPrepatcher { get; init; }
     public List<string>? Incompatibilities { get; init; }
@@ -33,8 +33,11 @@ public record ModMetadata : IModMetadata
 }
 
 // The trader Justachae. Sells only the presets in db/goods.json (exported from the THICC case by
-// scripts/export_case.py), each as one assembled offer: roubles, the sum of its parts' handbook prices,
-// loyalty 1, unlimited stock. An offer with a part whose mod is not installed is skipped, never sold half-built.
+// scripts/export_case.py), each as one assembled offer, plus each of the item mods' items (db/prices.json) on its own.
+// He is the only seller of those items: their listings elsewhere are removed and they are kept off the flea market.
+// Price: db/prices.json for those items, the handbook for the rest; black ones for roubles, FDE ones and ECOTI by
+// barter (goods worth barterShare of the price). Loyalty 1, unlimited stock. An offer with a part whose mod is not
+// installed is skipped, never sold half-built.
 // Runs after the item mods (Preload + 50000) and the trader registration, before the trader/flea callbacks.
 [Injectable(InjectionType.Transient, TypePriority = OnLoadOrder.TraderRegistration + 99980)]
 public class JustachaeTrader(
@@ -51,11 +54,25 @@ public class JustachaeTrader(
         var baseJson = JsonNode.Parse(File.ReadAllText(Path.Combine(modPath, "db", "trader-base.json")))!.AsObject();
         var goods = JsonNode.Parse(File.ReadAllText(Path.Combine(modPath, "db", "goods.json")))!["offers"]!.AsArray();
 
+        var priceTable = JsonNode.Parse(File.ReadAllText(Path.Combine(modPath, "db", "prices.json")))!.AsObject();
+
         var prices = new Dictionary<MongoId, double>();
         foreach (var h in templates.Handbook.Items) prices[h.Id] = h.Price ?? 0;
+        // His own items (db/prices.json): his price, and whether it is bartered; only those whose mod is installed.
+        var own = new Dictionary<MongoId, (double Price, bool Barter)>();
+        foreach (var e in priceTable["items"]!.AsArray())
+        {
+            var tplId = new MongoId(e!["id"]!.GetValue<string>());
+            if (templates.Items.ContainsKey(tplId)) own[tplId] = (e["price"]!.GetValue<double>(), e["barter"]?.GetValue<bool>() ?? false);
+        }
+        double share = priceTable["barterShare"]!.GetValue<double>();
+        var barterGoods = priceTable["barterGoods"]!.AsArray().Select(x => new MongoId(x!.GetValue<string>()))
+            .Where(g => prices.GetValueOrDefault(g) > 0).OrderByDescending(g => prices[g]).ToList();
 
         var assort = new TraderAssort { NextResupply = 0, Items = [], BarterScheme = [], LoyalLevelItems = [] };
         var skipped = new List<string>();
+        var presetRoots = new HashSet<MongoId>();
+        int bartered = 0;
         foreach (var offer in goods)
         {
             var tree = offer!["items"]!.AsArray();
@@ -67,11 +84,13 @@ public class JustachaeTrader(
                 continue;
             }
             double price = 0;
+            bool barter = false;
             var rootId = new MongoId(tree[0]!["_id"]!.GetValue<string>());
             foreach (var node in tree)
             {
                 var item = JsonSerializer.Deserialize<Item>(node, options)!;
-                price += prices.TryGetValue(item.Template, out var p) ? p : 0;
+                if (own.TryGetValue(item.Template, out var o)) { price += o.Price; barter |= o.Barter; }
+                else price += prices.GetValueOrDefault(item.Template);
                 if (item.Id == rootId)
                 {
                     item.ParentId = "hideout";
@@ -82,9 +101,53 @@ public class JustachaeTrader(
                 }
                 assort.Items.Add(item);
             }
-            assort.BarterScheme[rootId] = [[new BarterScheme { Count = Math.Max(1, Math.Round(price)), Template = new MongoId(Roubles) }]];
+            presetRoots.Add(new MongoId(root));
+            if (barter) bartered++;
+            assort.BarterScheme[rootId] = Payment(price, barter, share, barterGoods, prices);
             assort.LoyalLevelItems[rootId] = 1;
         }
+        // Each of his items that is not already the base of a preset is also sold on its own.
+        int singles = 0;
+        foreach (var (tpl, o) in own)
+        {
+            if (presetRoots.Contains(tpl)) continue;
+            var offerId = new MongoId(Convert.ToHexString(SHA256.HashData(System.Text.Encoding.UTF8.GetBytes("justachae:single:" + tpl))).ToLowerInvariant()[..24]);
+            assort.Items.Add(new Item
+            {
+                Id = offerId, Template = tpl, ParentId = "hideout", SlotId = "hideout",
+                Upd = new Upd { UnlimitedCount = true, StackObjectsCount = 999999 }
+            });
+            assort.BarterScheme[offerId] = Payment(o.Price, o.Barter, share, barterGoods, prices);
+            assort.LoyalLevelItems[offerId] = 1;
+            singles++;
+            if (o.Barter) bartered++;
+        }
+
+        // Only he sells them: their listings at every other trader go, and they stay off the flea market.
+        int removed = 0;
+        foreach (var (tid, other) in traders)
+        {
+            if (other.Assort?.Items is null) continue;
+            var drop = other.Assort.Items.Where(i => i.ParentId == "hideout" && own.ContainsKey(i.Template)).Select(i => i.Id).ToHashSet();
+            if (drop.Count == 0) continue;
+            var dropText = drop.Select(d => d.ToString()).ToHashSet();
+            bool grew = true;
+            while (grew)
+            {
+                grew = false;
+                foreach (var i in other.Assort.Items)
+                    if (i.ParentId is { } p && !drop.Contains(i.Id) && dropText.Contains(p)) { drop.Add(i.Id); dropText.Add(i.Id.ToString()); grew = true; }
+            }
+            removed += other.Assort.Items.Count(i => i.ParentId == "hideout" && drop.Contains(i.Id));
+            other.Assort.Items.RemoveAll(i => drop.Contains(i.Id));
+            foreach (var d in drop) { other.Assort.BarterScheme.Remove(d); other.Assort.LoyalLevelItems.Remove(d); }
+        }
+        foreach (var tpl in own.Keys)
+        {
+            ragfairConfig.Dynamic.Blacklist.Custom.Add(tpl);
+            if (templates.Items[tpl].Properties is { } props) props.CanSellOnRagfair = false;
+        }
+        logger.Info($"Justachae: {singles} single items, {bartered} offers by barter; removed {removed} listings of his items from other traders");
 
         // The portrait, under a name that carries its hash so the game's image cache picks up a new one.
         string avatarFile = Path.Combine(modPath, "res", "avatar.jpg");
@@ -121,8 +184,60 @@ public class JustachaeTrader(
         }
 
         int sold = assort.LoyalLevelItems.Count;
-        logger.Success($"Justachae loaded: {sold} of {goods.Count} presets on sale");
+        // What he sells and for what, for checking (written each start; not read back).
+        var report = assort.Items.Where(i => i.ParentId == "hideout").Select(i =>
+        {
+            var pay = assort.BarterScheme[i.Id][0];
+            double worth = pay.Sum(b => (b.Count ?? 0) * (b.Template == new MongoId(Roubles) ? 1 : prices.GetValueOrDefault(b.Template)));
+            return $"{i.Template} parts={assort.Items.Count(x => x.ParentId == i.Id.ToString()) + 1} worth={worth:0} pay={string.Join(" + ", pay.Select(b => $"{b.Count}x{b.Template}"))}";
+        });
+        File.WriteAllLines(Path.Combine(modPath, "last-offers.txt"), report);
+        logger.Success($"Justachae loaded: {sold} offers ({sold - singles} of {goods.Count} presets)");
         foreach (var s in skipped) logger.Warning($"Justachae: skipped {s}");
         return Task.CompletedTask;
+    }
+
+    // Roubles, or for a barter goods (at most three kinds, at most 30 of each) worth no more than share x price:
+    // of the picks within 3% under that, the one with the fewest items; failing that, the dearest pick.
+    const int MaxEach = 30;
+    static List<List<BarterScheme>> Payment(double price, bool barter, double share, List<MongoId> goods, Dictionary<MongoId, double> prices)
+    {
+        if (!barter || goods.Count == 0)
+            return [[new BarterScheme { Count = Math.Max(1, Math.Round(price)), Template = new MongoId(Roubles) }]];
+        double target = price * share, best = -1;
+        int bestItems = int.MaxValue;
+        (int, int)[] bestPick = [];
+        var v = goods.Select(g => prices[g]).ToArray();
+        int k = v.Length;
+        // a <= b <= c index the goods (dearest first); counts of the first two are searched, the third fills the rest.
+        for (int a = 0; a < k; a++)
+        for (int b = a; b < k; b++)
+        for (int c = b; c < k; c++)
+        {
+            int maxA = (int)Math.Min(MaxEach, Math.Floor(target / v[a]));
+            for (int na = 1; na <= maxA; na++)
+            {
+                double ra = target - na * v[a];
+                int maxB = b == a ? 0 : (int)Math.Min(MaxEach, Math.Floor(ra / v[b]));
+                for (int nb = 0; nb <= maxB; nb++)
+                {
+                    double rb = ra - nb * v[b];
+                    int nc = c == b || c == a ? 0 : (int)Math.Min(MaxEach, Math.Floor(rb / v[c]));
+                    double total = target - rb + nc * v[c];
+                    int items = na + nb + nc;
+                    bool close = total >= target * 0.97, bestClose = best >= target * 0.97;
+                    if (close ? !bestClose || items < bestItems || (items == bestItems && total > best) : !bestClose && total > best)
+                    {
+                        best = total;
+                        bestItems = items;
+                        bestPick = [(a, na), (b, nb), (c, nc)];
+                    }
+                }
+            }
+        }
+        var scheme = bestPick.Where(p => p.Item2 > 0).GroupBy(p => p.Item1)
+            .Select(g => new BarterScheme { Count = g.Sum(p => p.Item2), Template = goods[g.Key] }).ToList();
+        if (scheme.Count == 0) scheme.Add(new BarterScheme { Count = 1, Template = goods[^1] });
+        return [scheme];
     }
 }
