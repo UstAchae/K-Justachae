@@ -23,7 +23,7 @@ public record ModMetadata : IModMetadata
     public string Name { get; init; } = "Justachae (trader)";
     public string Author { get; init; } = "UstAchae";
     public List<string>? Contributors { get; init; }
-    public SemanticVersioning.Version Version { get; init; } = new("0.4.3");  // bump on every change
+    public SemanticVersioning.Version Version { get; init; } = new("0.4.4");  // bump on every change
     public SemanticVersioning.Range SptVersion { get; init; } = new("~4.1.6");
     public bool HasPrepatcher { get; init; }
     public List<string>? Incompatibilities { get; init; }
@@ -73,6 +73,12 @@ public class JustachaeTrader(
         var barterGoods = priceTable["barterGoods"]!.AsArray().Select(x => new MongoId(x!.GetValue<string>()))
             .Where(g => prices.GetValueOrDefault(g) > 0).OrderByDescending(g => prices[g]).ToList();
 
+        // Presets with a barter list of their own (by the root item's id in goods.json): exactly that, whatever the colour.
+        var presetRecipes = new Dictionary<MongoId, List<(MongoId, int)>>();
+        if (priceTable["presetRecipes"] is JsonObject pr)
+            foreach (var (rid, v) in pr)
+                presetRecipes[new MongoId(rid)] = v!["recipe"]!.AsArray().Select(r => (new MongoId(r![0]!.GetValue<string>()), r[1]!.GetValue<int>())).ToList();
+
         var assort = new TraderAssort { NextResupply = 0, Items = [], BarterScheme = [], LoyalLevelItems = [] };
         var skipped = new List<string>();
         var presetRoots = new HashSet<MongoId>();
@@ -117,6 +123,7 @@ public class JustachaeTrader(
                 assort.Items.Add(item);
             }
             presetRoots.Add(new MongoId(root));
+            if (presetRecipes.TryGetValue(rootId, out var own_)) { barter = true; recipes = own_; rest = 0; }
             if (barter) bartered++;
             assort.BarterScheme[rootId] = barter ? Barter(recipes, rest * share, barterGoods, prices) : Roubles_(price);
             assort.LoyalLevelItems[rootId] = 1;

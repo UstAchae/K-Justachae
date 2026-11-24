@@ -1,5 +1,5 @@
 {
-  "_comment": "Justachae is the only seller of these items. price = roubles for the black version. FDE items and ECOTI are bartered: for their 'recipe' list when they have one (the user's lists, not value-matched), otherwise for everyday barterGoods worth up to barterShare of the price. Presets: roubles = sum of parts (these prices, handbook for the rest); bartered when any part here is bartered = the parts' recipes + barterGoods for the other parts. single=false: only sold inside presets. An empty recipe: nothing extra when inside a bartered preset.",
+  "_comment": "Justachae is the only seller of these items. price = roubles for the black version. FDE items and ECOTI are bartered: for their 'recipe' list when they have one (the user's lists, not value-matched), otherwise for everyday barterGoods worth up to barterShare of the price. Presets: roubles = sum of parts (these prices, handbook for the rest); bartered when any part here is bartered = the parts' recipes + barterGoods for the other parts. single=false: only sold inside presets. An empty recipe: nothing extra when inside a bartered preset. presetRecipes: a preset (by its root item id in goods.json) bartered for exactly this list, whatever its colour.",
   "barterShare": 0.95,
   "barterGoods": [
     "5d1b376e86f774252519444e",
@@ -117,7 +117,7 @@
           1
         ],
         [
-          "590a358486f77429692b2790",
+          "5672cb124bdc2d1a0f8b4568",
           6
         ],
         [
@@ -294,5 +294,219 @@
         ]
       ]
     }
-  ]
+  ],
+  "presetRecipes": {
+    "af75dfceaf398bee9f6c0af1": {
+      "name": "EXFIL black + L4G24 + PVS-31A + ECOTI",
+      "recipe": [
+        [
+          "6759e19a8367ee2b0c0f4b92",
+          1
+        ],
+        [
+          "6759e61067c8eb5cd10352f1",
+          1
+        ],
+        [
+          "6759e6c39422e1708e0e9b81",
+          1
+        ],
+        [
+          "6759e7a44ff23436160d7ff5",
+          1
+        ],
+        [
+          "6759e8b1c3102563bd01c985",
+          1
+        ]
+      ]
+    },
+    "7dc0d136fc4b5705a7eeac8c": {
+      "name": "EXFIL coyote + RAILINK + PVS-14 + ECOTI",
+      "recipe": [
+        [
+          "62a0a043cf4a99369e2624a5",
+          5
+        ],
+        [
+          "5d1b371186f774253763a656",
+          2
+        ],
+        [
+          "5d1b2fa286f77425227d1674",
+          2
+        ],
+        [
+          "5d40412b86f7743cb332ac3a",
+          5
+        ],
+        [
+          "57347c93245977448d35f6e3",
+          5
+        ]
+      ]
+    },
+    "ab361123ec4c447dcc1a7e50": {
+      "name": "Caiman + RAILINK + F-PANO",
+      "recipe": [
+        [
+          "57347ca924597744596b4e71",
+          10
+        ],
+        [
+          "57347baf24597738002c6178",
+          10
+        ],
+        [
+          "5c05308086f7746b2101e90b",
+          1
+        ],
+        [
+          "5d1b304286f774253763a528",
+          1
+        ],
+        [
+          "57347c2e24597744902c94a1",
+          1
+        ],
+        [
+          "5c0558060db834001b735271",
+          1
+        ],
+        [
+          "5c110624d174af029e69734c",
+          1
+        ],
+        [
+          "5672cb124bdc2d1a0f8b4568",
+          6
+        ]
+      ]
+    },
+    "58636e04e72832eb6c5bc254": {
+      "name": "RAILINK FDE",
+      "recipe": [
+        [
+          "577e1c9d2459773cd707c525",
+          5
+        ],
+        [
+          "57347c93245977448d35f6e3",
+          1
+        ],
+        [
+          "5d40412b86f7743cb332ac3a",
+          1
+        ],
+        [
+          "5c13cef886f774072e618e82",
+          1
+        ],
+        [
+          "5c13cd2486f774072c757944",
+          1
+        ]
+      ]
+    },
+    "b823345da066f8b401f87eca": {
+      "name": "RSASS + PVS-27 (the user's 'electric stove' is not an item in this game version: left out)",
+      "recipe": [
+        [
+          "656df4fec921ad01000481a2",
+          50
+        ],
+        [
+          "60098b1705871270cd5352a1",
+          50
+        ],
+        [
+          "590a373286f774287540368b",
+          5
+        ]
+      ]
+    },
+    "7f1d35798322f1e214d80a7b": {
+      "name": "SR-25 + UTC XII",
+      "recipe": [
+        [
+          "56742c324bdc2d150f8b456d",
+          1
+        ],
+        [
+          "5af0561e86f7745f5f3ad6ac",
+          3
+        ],
+        [
+          "59e36c6f86f774176c10a2a7",
+          3
+        ],
+        [
+          "575146b724597720a27126d5",
+          10
+        ],
+        [
+          "57347d90245977448f7b7f65",
+          10
+        ]
+      ]
+    },
+    "ba694a66e0b38d8f274518fc": {
+      "name": "DVL-10 + PVS-30 (the user's 'electric stove' is not an item in this game version: left out)",
+      "recipe": [
+        [
+          "5c012ffc0db834001d23f03f",
+          1
+        ],
+        [
+          "5d6d2ef3a4b93618084f58bd",
+          1
+        ],
+        [
+          "59e7708286f7742cbd762753",
+          1
+        ],
+        [
+          "56e33634d2720bd8058b456b",
+          1
+        ],
+        [
+          "590a373286f774287540368b",
+          5
+        ],
+        [
+          "635a758bfefc88a93f021b8a",
+          2
+        ],
+        [
+          "5d40407c86f774318526545a",
+          1
+        ]
+      ]
+    },
+    "5d92c6c96027ab5d4d3f172e": {
+      "name": "HK 416A5 + UTC XII FDE",
+      "recipe": [
+        [
+          "5448ff904bdc2d6f028b456e",
+          10
+        ],
+        [
+          "57505f6224597709a92585a9",
+          10
+        ],
+        [
+          "5448fee04bdc2dbc018b4567",
+          10
+        ],
+        [
+          "573476d324597737da2adc13",
+          10
+        ],
+        [
+          "5e2af37686f774755a234b65",
+          1
+        ]
+      ]
+    }
+  }
 }

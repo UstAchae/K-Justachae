@@ -4,7 +4,7 @@
 
 The trader Justachae for SPT 4.1.6. One download holds the trader and the item mods he sells: ENVG-B, F-PANO, ECOTI and the clip-on sights (AN/PVS-27, AN/PVS-30, UTC XII).
 
-## 0.4.3 beta 1：测试版
+## 0.4.4 beta 1：测试版
 
 这是测试版本，还在游戏里测试中，可能会有改动或问题，发现不对的地方欢迎反馈。
 
@@ -18,7 +18,7 @@ Close the game and the server, then extract the `BepInEx` and `SPT_Runtime` fold
 
 | 包含的模组 | 版本 |
 |---|---|
-| Justachae（商人） | 0.4.3 |
+| Justachae（商人） | 0.4.4 |
 | [K-ENVG-B](https://github.com/UstAchae/K-ENVG-B) | 0.73.5 |
 | [K-FPANO](https://github.com/UstAchae/K-FPANO) | 0.2.69（服务端） |
 | K-ECOTI | 0.1.18 |
@@ -35,9 +35,22 @@ Already have some of these installed? The folders have the same names; just over
 |---|---|
 | ECOTI | 四种香烟各 5 包、打火机 1 个、卫生纸 10 卷、Tetriz 游戏机 1 台 |
 | ENVG-B（沙色） | 四种香烟各 5 包、打火机 1 个、Iskra 和 MRE 口粮各 10 包、大罐牛肉罐头 10 个、威士忌 10 瓶、洗发水 10 瓶 |
-| F-PANO（沙色） | LEDX 1 个、GPNVG-18 1 个、T-7 1 个、可充电电池 6 个、工具套组 1 个、私酒 5 瓶、香肠 5 根、纯净水 5 桶、糖 8 包 |
+| F-PANO（沙色） | LEDX 1 个、GPNVG-18 1 个、T-7 1 个、5 号电池 6 个、工具套组 1 个、私酒 5 瓶、香肠 5 根、纯净水 5 桶、糖 8 包 |
 | UTC XII（沙色） | 炼乳 3 罐、香肠 5 根、塔可乐 3 罐、小罐牛肉罐头 12 个、私酒 3 瓶 |
 | AN/PVS-27（沙色） | 伏特加 5 瓶、工具套组 2 套、火柴 20 盒、大瓶 WD-40 1 个、女郎海报 1 张 |
+
+这些整套有自己的清单：
+
+| 整套 | 换什么 |
+|---|---|
+| EXFIL 头盔（黑色）+ L4G24 + PVS-31A + ECOTI | 五种女郎海报各 1 张 |
+| EXFIL 头盔（狼棕色）+ RAILINK + PVS-14 + ECOTI | 维生素 5 瓶、野营燃料桶 2 个、电动马达 2 个、洗发水 5 瓶、牙膏 5 个 |
+| 凯门鳄头盔 + RAILINK + F-PANO | 显卡 10 张、内存条 10 根、Virtex 处理器 1 个、完好的液晶显示屏 1 个、供电单元 1 个、GPNVG-18 1 个、T-7 1 个、5 号电池 6 个 |
+| RAILINK（沙色） | 打印纸 5 份、牙膏 1 个、洗发水 1 瓶、卫生纸 1 卷、肥皂 1 块 |
+| RSASS 整枪 | 方便面 50 包、应急用水 50 袋、固体燃料 5 个 |
+| SR-25 整枪 | 损坏的 GPhone 1 部、充电宝 3 个、电源线 3 根、牛奶 10 盒、燕麦片 10 盒 |
+| DVL-10 整枪 | 野营斧 1 把、飞行员墨镜 1 副、苏联毛帽 1 顶、旅行包 1 个、固体燃料 5 个、香肠 2 根、伏特加 1 瓶 |
+| HK 416A5 整枪 | 军用饼干 10 包、Alyonka 巧克力 10 块、0.6 升瓶装水 10 瓶、马宝路香烟 10 包、SurvL 打火机 1 个 |
 
 其他沙色小件（RAILINK、灯）换价值约为黑色价格 95% 的日用品。
 整套：黑色的价格是里面所有零件加起来（下表的价格加上原版零件的手册价）；有沙色物品或 ECOTI 的整套用以物易物，换的是上面各件的清单，再加上其余零件对应的日用品。
