@@ -4,7 +4,7 @@
 
 The trader Justachae for SPT 4.1.6. One download holds the trader and the item mods he sells: ENVG-B, F-PANO, ECOTI and the clip-on sights (AN/PVS-27, AN/PVS-30, UTC XII).
 
-## 0.4.5 beta 1：测试版
+## 0.4.6 beta 1：测试版
 
 这是测试版本，还在游戏里测试中，可能会有改动或问题，发现不对的地方欢迎反馈。
 
@@ -18,7 +18,7 @@ Close the game and the server, then extract the `BepInEx` and `SPT_Runtime` fold
 
 | 包含的模组 | 版本 |
 |---|---|
-| Justachae（商人） | 0.4.5 |
+| Justachae（商人） | 0.4.6 |
 | [K-ENVG-B](https://github.com/UstAchae/K-ENVG-B) | 0.73.5 |
 | [K-FPANO](https://github.com/UstAchae/K-FPANO) | 0.2.69（服务端） |
 | K-ECOTI | 0.1.18 |
@@ -40,11 +40,11 @@ Already have some of these installed? The folders have the same names; just over
 | UTC XII（沙色） | 特殊女郎海报 1 张 |
 | ECOTI | 一个用卢布买；另一个换方便面 12 包、应急用水 12 袋、固体燃料 3 个、火柴 2 盒、罐装咖啡豆 1 罐 |
 | 凯门鳄头盔 + RAILINK + F-PANO（沙色） | 显卡 3 张、电脑 CPU 3 个、CPU 风扇 6 个、内存条 3 根、损坏的硬盘 2 个、电路板 2 块、电线 5 捆、供电单元 2 个、电源线 2 根、完好的液晶显示屏 1 个、工具套组 2 套 |
-| EXFIL 头盔（狼棕色）+ RAILINK + PVS-14 + ECOTI | 野营燃料桶 2 个、电动马达 2 个、电线 2 捆 |
+| EXFIL 头盔（狼棕色）+ RAILINK + PVS-14 + ECOTI | 便携式除颤器 1 个、LEDX 1 个 |
 | EXFIL 头盔（黑色）+ L4G24 + PVS-31A + ECOTI | 五种女郎海报各 1 张 |
-| RSASS 整枪 | 洗发水 3 瓶、牙膏 3 个、肥皂 5 块、卫生纸 6 卷 |
-| SR-25 整枪 | 金色 1GPhone 1 部、充电宝 1 个、电线 2 捆 |
-| DVL-10 整枪 | DVD 光驱 1 个、完好的液晶显示屏 1 个、伏特加 1 瓶、香肠 2 根 |
+| RSASS 整枪 | Viibiin 运动鞋 2 只、飞行员墨镜（绿色镜片）1 副、UX PRO 无檐小便帽 1 顶、战术羊绒帽 1 顶 |
+| SR-25 整枪 | 糖 10 包、Majaica 咖啡豆 10 罐、牛奶 5 盒、燕麦片 5 盒、罐装蔬菜泥 5 罐、豌豆罐头 5 罐、黑麦面包块 5 袋 |
+| DVL-10 整枪 | 野营斧 1 把、MPL-50 挖掘工具 1 把、旅行包 1 个、苏联毛帽 1 顶、野营燃料桶 1 个 |
 | HK 416A5 整枪 | Iskra 和 MRE 口粮各 10 包、0.6 升瓶装水 10 瓶、马宝路香烟 10 包、SurvL 打火机 1 个 |
 | PVS-14（左眼） | 马宝路香烟 5 包、打火机 1 个 |
 | PVS-14（右眼） | 维生素 1 瓶、布洛芬 1 瓶、0.6 升瓶装水 1 瓶 |
