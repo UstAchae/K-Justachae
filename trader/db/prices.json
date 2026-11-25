@@ -1,5 +1,5 @@
 {
-  "_comment": "Justachae is the only seller of these items. price = roubles for the black version. FDE items and ECOTI are bartered: for their 'recipe' list when they have one (the user's lists, not value-matched), otherwise for everyday barterGoods worth up to barterShare of the price. Presets: roubles = sum of parts (these prices, handbook for the rest); bartered when any part here is bartered = the parts' recipes + barterGoods for the other parts. single=false: only sold inside presets. An empty recipe: nothing extra when inside a bartered preset. presetRecipes: a preset (by its root item id in goods.json) bartered for exactly this list, whatever its colour.",
+  "_comment": "Justachae is the only seller of these items. price = roubles for the black version. FDE items and ECOTI are bartered: for their 'recipe' list when they have one (the user's lists, not value-matched), otherwise for everyday barterGoods worth up to barterShare of the price. Presets: roubles = sum of parts (these prices, handbook for the rest); bartered when any part here is bartered = the parts' recipes + barterGoods for the other parts. single=false: only sold inside presets. An empty recipe: nothing extra when inside a bartered preset. presetRecipes: a preset (by its root item id in goods.json) bartered for exactly this list, whatever its colour. presetRecipes may say roubles=true instead (that preset sold for roubles). flea=true: not kept off the flea market.",
   "barterShare": 0.95,
   "barterGoods": [
     "5d1b376e86f774252519444e",
@@ -37,43 +37,23 @@
       "recipe": [
         [
           "573475fb24597737fb1379e1",
-          5
+          10
         ],
         [
           "573476d324597737da2adc13",
-          5
+          10
         ],
         [
           "573476f124597737e04bf328",
-          5
+          10
         ],
         [
           "5734770f24597738025ee254",
-          5
+          10
         ],
         [
-          "56742c284bdc2d98058b456d",
+          "5e2af37686f774755a234b65",
           1
-        ],
-        [
-          "590c5d4b86f774784e1b9c45",
-          10
-        ],
-        [
-          "590c5f0d86f77413997acfab",
-          10
-        ],
-        [
-          "57347da92459774491567cf5",
-          10
-        ],
-        [
-          "5d403f9186f7743cac3f229b",
-          10
-        ],
-        [
-          "5d40412b86f7743cb332ac3a",
-          10
         ]
       ]
     },
@@ -157,35 +137,47 @@
     {
       "id": "6a4f9a400000000000000042",
       "name": "HL2-A black",
-      "price": 38000
+      "price": 38000,
+      "single": false,
+      "flea": true
     },
     {
       "id": "6a4f9a400000000000000041",
       "name": "HL2-A FDE",
       "price": 38000,
-      "barter": true
+      "barter": true,
+      "single": false,
+      "flea": true
     },
     {
       "id": "6a4f9a400000000000000052",
       "name": "MPLS black",
-      "price": 16000
+      "price": 16000,
+      "single": false,
+      "flea": true
     },
     {
       "id": "6a4f9a400000000000000051",
       "name": "MPLS FDE",
       "price": 16000,
-      "barter": true
+      "barter": true,
+      "single": false,
+      "flea": true
     },
     {
       "id": "6a4f9a400000000000000062",
       "name": "HEL-STAR black",
-      "price": 50000
+      "price": 50000,
+      "single": false,
+      "flea": true
     },
     {
       "id": "6a4f9a400000000000000061",
       "name": "HEL-STAR FDE",
       "price": 50000,
-      "barter": true
+      "barter": true,
+      "single": false,
+      "flea": true
     },
     {
       "id": "6a4e0c0b0000000000000001",
@@ -235,23 +227,7 @@
       "barter": true,
       "recipe": [
         [
-          "5d40407c86f774318526545a",
-          5
-        ],
-        [
-          "590c2e1186f77425357b6124",
-          2
-        ],
-        [
-          "57347b8b24597737dd42e192",
-          20
-        ],
-        [
-          "590c5c9f86f77477c91c36e7",
-          1
-        ],
-        [
-          "6759e19a8367ee2b0c0f4b92",
+          "5c12620d86f7743f8b198b72",
           1
         ]
       ]
@@ -273,24 +249,8 @@
       "barter": true,
       "recipe": [
         [
-          "5734773724597737fd047c14",
-          3
-        ],
-        [
-          "635a758bfefc88a93f021b8a",
-          5
-        ],
-        [
-          "57514643245977207f2c2d09",
-          3
-        ],
-        [
-          "57347d7224597744596b4e72",
-          12
-        ],
-        [
-          "5d1b376e86f774252519444e",
-          3
+          "6759e91d8367ee2b0c0f4b94",
+          1
         ]
       ]
     }
@@ -325,10 +285,6 @@
       "name": "EXFIL coyote + RAILINK + PVS-14 + ECOTI",
       "recipe": [
         [
-          "62a0a043cf4a99369e2624a5",
-          5
-        ],
-        [
           "5d1b371186f774253763a656",
           2
         ],
@@ -337,12 +293,8 @@
           2
         ],
         [
-          "5d40412b86f7743cb332ac3a",
-          5
-        ],
-        [
-          "57347c93245977448d35f6e3",
-          5
+          "5c06779c86f77426e00dd782",
+          2
         ]
       ]
     },
@@ -351,45 +303,53 @@
       "recipe": [
         [
           "57347ca924597744596b4e71",
-          10
+          3
+        ],
+        [
+          "573477e124597737dd42e191",
+          3
+        ],
+        [
+          "5734779624597737e04bf329",
+          6
         ],
         [
           "57347baf24597738002c6178",
-          10
+          3
         ],
         [
-          "5c05308086f7746b2101e90b",
-          1
+          "590a386e86f77429692b27ab",
+          2
+        ],
+        [
+          "590a3b0486f7743954552bdb",
+          2
+        ],
+        [
+          "5c06779c86f77426e00dd782",
+          5
+        ],
+        [
+          "57347c2e24597744902c94a1",
+          2
+        ],
+        [
+          "59e36c6f86f774176c10a2a7",
+          2
         ],
         [
           "5d1b304286f774253763a528",
           1
         ],
         [
-          "57347c2e24597744902c94a1",
-          1
-        ],
-        [
-          "5c0558060db834001b735271",
-          1
-        ],
-        [
-          "5c110624d174af029e69734c",
-          1
-        ],
-        [
-          "5672cb124bdc2d1a0f8b4568",
-          6
+          "590c2e1186f77425357b6124",
+          2
         ]
       ]
     },
     "58636e04e72832eb6c5bc254": {
       "name": "RAILINK FDE",
       "recipe": [
-        [
-          "577e1c9d2459773cd707c525",
-          5
-        ],
         [
           "57347c93245977448d35f6e3",
           1
@@ -409,19 +369,23 @@
       ]
     },
     "b823345da066f8b401f87eca": {
-      "name": "RSASS + PVS-27 (the user's 'electric stove' is not an item in this game version: left out)",
+      "name": "RSASS + PVS-27",
       "recipe": [
         [
-          "656df4fec921ad01000481a2",
-          50
+          "5d40412b86f7743cb332ac3a",
+          3
         ],
         [
-          "60098b1705871270cd5352a1",
-          50
+          "57347c93245977448d35f6e3",
+          3
         ],
         [
-          "590a373286f774287540368b",
+          "5c13cd2486f774072c757944",
           5
+        ],
+        [
+          "5c13cef886f774072e618e82",
+          6
         ]
       ]
     },
@@ -429,57 +393,37 @@
       "name": "SR-25 + UTC XII",
       "recipe": [
         [
-          "56742c324bdc2d150f8b456d",
+          "5bc9b720d4351e450201234b",
           1
         ],
         [
           "5af0561e86f7745f5f3ad6ac",
-          3
+          1
         ],
         [
-          "59e36c6f86f774176c10a2a7",
-          3
-        ],
-        [
-          "575146b724597720a27126d5",
-          10
-        ],
-        [
-          "57347d90245977448f7b7f65",
-          10
+          "5c06779c86f77426e00dd782",
+          2
         ]
       ]
     },
     "ba694a66e0b38d8f274518fc": {
-      "name": "DVL-10 + PVS-30 (the user's 'electric stove' is not an item in this game version: left out)",
+      "name": "DVL-10 + PVS-30",
       "recipe": [
         [
-          "5c012ffc0db834001d23f03f",
+          "5734781f24597737e04bf32a",
           1
         ],
         [
-          "5d6d2ef3a4b93618084f58bd",
+          "5d1b304286f774253763a528",
           1
-        ],
-        [
-          "59e7708286f7742cbd762753",
-          1
-        ],
-        [
-          "56e33634d2720bd8058b456b",
-          1
-        ],
-        [
-          "590a373286f774287540368b",
-          5
-        ],
-        [
-          "635a758bfefc88a93f021b8a",
-          2
         ],
         [
           "5d40407c86f774318526545a",
           1
+        ],
+        [
+          "635a758bfefc88a93f021b8a",
+          2
         ]
       ]
     },
@@ -487,11 +431,11 @@
       "name": "HK 416A5 + UTC XII FDE",
       "recipe": [
         [
-          "5448ff904bdc2d6f028b456e",
+          "590c5d4b86f774784e1b9c45",
           10
         ],
         [
-          "57505f6224597709a92585a9",
+          "590c5f0d86f77413997acfab",
           10
         ],
         [
@@ -504,6 +448,86 @@
         ],
         [
           "5e2af37686f774755a234b65",
+          1
+        ]
+      ]
+    },
+    "ea3d8632124089ce23d2e9d5": {
+      "name": "RAILINK FDE + F-PANO FDE + lights",
+      "recipe": [
+        [
+          "5c0558060db834001b735271",
+          1
+        ],
+        [
+          "5c110624d174af029e69734c",
+          1
+        ],
+        [
+          "5672cb124bdc2d1a0f8b4568",
+          6
+        ],
+        [
+          "590c2e1186f77425357b6124",
+          1
+        ]
+      ]
+    },
+    "ab02c513d470ee11da5bbda8": {
+      "name": "ECOTI (the one for roubles)",
+      "roubles": true
+    },
+    "7da290d9cf38cfaf31ebc2e2": {
+      "name": "ECOTI (the bartered one)",
+      "recipe": [
+        [
+          "656df4fec921ad01000481a2",
+          12
+        ],
+        [
+          "60098b1705871270cd5352a1",
+          12
+        ],
+        [
+          "590a373286f774287540368b",
+          3
+        ],
+        [
+          "57347b8b24597737dd42e192",
+          2
+        ],
+        [
+          "5af0484c86f7740f02001f7f",
+          1
+        ]
+      ]
+    },
+    "d7499ff69c4acfa761245547": {
+      "name": "Norotos + dual dovetail + PVS-14, left eye (mod_nvg_left)",
+      "recipe": [
+        [
+          "573476d324597737da2adc13",
+          5
+        ],
+        [
+          "56742c284bdc2d98058b456d",
+          1
+        ]
+      ]
+    },
+    "52f461a978216bd8f36c703d": {
+      "name": "Norotos + dual dovetail + PVS-14, right eye (mod_nvg)",
+      "recipe": [
+        [
+          "62a0a043cf4a99369e2624a5",
+          1
+        ],
+        [
+          "5af0548586f7743a532b7e99",
+          1
+        ],
+        [
+          "5448fee04bdc2dbc018b4567",
           1
         ]
       ]

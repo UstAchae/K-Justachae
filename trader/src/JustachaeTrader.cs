@@ -23,7 +23,7 @@ public record ModMetadata : IModMetadata
     public string Name { get; init; } = "Justachae (trader)";
     public string Author { get; init; } = "UstAchae";
     public List<string>? Contributors { get; init; }
-    public SemanticVersioning.Version Version { get; init; } = new("0.4.4");  // bump on every change
+    public SemanticVersioning.Version Version { get; init; } = new("0.4.5");  // bump on every change
     public SemanticVersioning.Range SptVersion { get; init; } = new("~4.1.6");
     public bool HasPrepatcher { get; init; }
     public List<string>? Incompatibilities { get; init; }
@@ -67,17 +67,18 @@ public class JustachaeTrader(
             if (!templates.Items.ContainsKey(tplId)) continue;
             List<(MongoId, int)>? recipe = e["recipe"]?.AsArray()
                 .Select(r => (new MongoId(r![0]!.GetValue<string>()), r[1]!.GetValue<int>())).ToList();
-            own[tplId] = new Own(e["price"]!.GetValue<double>(), e["barter"]?.GetValue<bool>() ?? false, recipe, e["single"]?.GetValue<bool>() ?? true);
+            own[tplId] = new Own(e["price"]!.GetValue<double>(), e["barter"]?.GetValue<bool>() ?? false, recipe, e["single"]?.GetValue<bool>() ?? true, e["flea"]?.GetValue<bool>() ?? false);
         }
         double share = priceTable["barterShare"]!.GetValue<double>();
         var barterGoods = priceTable["barterGoods"]!.AsArray().Select(x => new MongoId(x!.GetValue<string>()))
             .Where(g => prices.GetValueOrDefault(g) > 0).OrderByDescending(g => prices[g]).ToList();
 
         // Presets with a barter list of their own (by the root item's id in goods.json): exactly that, whatever the colour.
-        var presetRecipes = new Dictionary<MongoId, List<(MongoId, int)>>();
+        var presetRecipes = new Dictionary<MongoId, List<(MongoId, int)>?>();   // null: for roubles
         if (priceTable["presetRecipes"] is JsonObject pr)
             foreach (var (rid, v) in pr)
-                presetRecipes[new MongoId(rid)] = v!["recipe"]!.AsArray().Select(r => (new MongoId(r![0]!.GetValue<string>()), r[1]!.GetValue<int>())).ToList();
+                presetRecipes[new MongoId(rid)] = v!["roubles"]?.GetValue<bool>() == true ? null
+                    : v["recipe"]!.AsArray().Select(r => (new MongoId(r![0]!.GetValue<string>()), r[1]!.GetValue<int>())).ToList();
 
         var assort = new TraderAssort { NextResupply = 0, Items = [], BarterScheme = [], LoyalLevelItems = [] };
         var skipped = new List<string>();
@@ -123,7 +124,11 @@ public class JustachaeTrader(
                 assort.Items.Add(item);
             }
             presetRoots.Add(new MongoId(root));
-            if (presetRecipes.TryGetValue(rootId, out var own_)) { barter = true; recipes = own_; rest = 0; }
+            if (presetRecipes.TryGetValue(rootId, out var own_))
+            {
+                if (own_ is null) barter = false;
+                else { barter = true; recipes = own_; rest = 0; }
+            }
             if (barter) bartered++;
             assort.BarterScheme[rootId] = barter ? Barter(recipes, rest * share, barterGoods, prices) : Roubles_(price);
             assort.LoyalLevelItems[rootId] = 1;
@@ -165,8 +170,9 @@ public class JustachaeTrader(
             other.Assort.Items.RemoveAll(i => drop.Contains(i.Id));
             foreach (var d in drop) { other.Assort.BarterScheme.Remove(d); other.Assort.LoyalLevelItems.Remove(d); }
         }
-        foreach (var tpl in own.Keys)
+        foreach (var (tpl, o) in own)
         {
+            if (o.Flea) continue;   // these the players may still trade on the flea market
             ragfairConfig.Dynamic.Blacklist.Custom.Add(tpl);
             if (templates.Items[tpl].Properties is { } props) props.CanSellOnRagfair = false;
         }
@@ -220,7 +226,7 @@ public class JustachaeTrader(
         return Task.CompletedTask;
     }
 
-    record Own(double Price, bool Barter, List<(MongoId, int)>? Recipe, bool Single);
+    record Own(double Price, bool Barter, List<(MongoId, int)>? Recipe, bool Single, bool Flea);
 
     static List<List<BarterScheme>> Roubles_(double price) =>
         [[new BarterScheme { Count = Math.Max(1, Math.Round(price)), Template = new MongoId(Roubles) }]];
