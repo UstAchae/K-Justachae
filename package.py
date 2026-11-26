@@ -30,6 +30,8 @@ ITEM_MODS = [
 # built pvs27/utc bundles ship. Logs of the players' build scripts are never shipped.
 PLAYER_BUILT: set[str] = set()
 SKIP_SUFFIX = (".log",)
+# The built bundles ship, so K-ClipOnSight's model-free templates and the scripts that fill them are left out.
+SKIP_PREFIX = (f"{SERVER}/UstAchae-ClipOnSight/templates/", f"{SERVER}/UstAchae-ClipOnSight/build_")
 
 
 def add_tree(z, src, dest):
@@ -38,7 +40,7 @@ def add_tree(z, src, dest):
         for f in sorted(files):
             path = os.path.join(root, f)
             name = dest + "/" + os.path.relpath(path, src).replace(os.sep, "/")
-            if name in PLAYER_BUILT or f.endswith(SKIP_SUFFIX):
+            if name in PLAYER_BUILT or f.endswith(SKIP_SUFFIX) or name.startswith(SKIP_PREFIX):
                 continue
             if f == "bundles.json":
                 manifest = json.load(open(path, encoding="utf-8"))
