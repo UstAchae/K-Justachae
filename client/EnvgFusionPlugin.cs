@@ -24,7 +24,7 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
 {
     public const string Guid = "justachae.ecotifusion";
     public const string Name = "Justachae's ECOTI Clip-on Thermal";
-    public const string Version = "0.1.30";
+    public const string Version = "0.1.31";
     private const string Section = "ECOTI 夹式热像";
     private const string Advanced = "ECOTI 夹式热像 · 高级";
 
@@ -667,6 +667,7 @@ internal static class EnvgFusion
     private static int _fusedFrame = -1;
     private static Mesh? _fuseQuad;
     private static readonly int FieldAtId = Shader.PropertyToID("_EnvgFieldAt");
+    private static readonly int TubeGainId = Shader.PropertyToID("_EcotiTubeGain"), TubeGainOnId = Shader.PropertyToID("_EcotiTubeGainOn");
     internal static bool FuseInto(RenderTexture i2, RenderTexture dest)
     {
         if (!Active || _main == null || _overlayDraw == null || Material == null || Edges == null || Picture == null || Ridge == null)
@@ -719,6 +720,11 @@ internal static class EnvgFusion
         int pass = EnvgFusionPlugin.ModePass(show);
         Material.SetVector(FusionId, EnvgFusionPlugin.ModeFusion(show));
         SetTubeTint();
+        // the ECOTI's picture goes in through the host tube's objective: the tube's own gain (K-3PS-C turns its tubes
+        // down in bright light, auto-gating) dims it as it dims the scene; i2 has it already
+        Texture? tubeGain = EyepieceLink.TubeGain;
+        Material.SetTexture(TubeGainId, tubeGain != null ? tubeGain : Texture2D.whiteTexture);
+        Material.SetVector(TubeGainOnId, new Vector4(tubeGain != null ? 1f : 0f, 0f, 0f, 0f));
         Material.SetVector(ScreenTexelId, new Vector4(1f / Mathf.Max(dest.width, 1) / _crop.z, 1f / Mathf.Max(dest.height, 1) / _crop.w, EnvgFusionPlugin.LineWidth?.Value ?? 1.5f, 0f));
         _fuseDraw ??= new CommandBuffer { name = "Justachae ECOTI into the eyepieces" };
         _fuseDraw.Clear();
@@ -738,6 +744,7 @@ internal static class EnvgFusion
         _fuseDraw.DrawMesh(_fuseQuad, Matrix4x4.identity, Material, 0, pass);
         EcotiText.Draw(_fuseDraw, Material, dest, new Vector2(at.x, at.y), circle, show);
         Graphics.ExecuteCommandBuffer(_fuseDraw);
+        Material.SetVector(TubeGainOnId, Vector4.zero);
         // the screen's own draw keeps the field at the centre
         Material.SetVector(FieldAtId, Vector4.zero);
         if (!_loggedFuse)

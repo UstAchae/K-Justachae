@@ -21,6 +21,10 @@ internal static class EyepieceLink
     private static Func<string?>? _claimedClipOn;
     private static Func<Vector4>? _field;
     private static Func<float>? _deployed;
+    // the tubes' own gain (K-3PS-C 1.9.30: a 1x1 texture, red 1 at full gain, less as the tubes turn themselves
+    // down; optional: none before 1.9.30, taken as full gain)
+    private static Func<Texture>? _tubeGain;
+    internal static Texture? TubeGain => _tubeGain?.Invoke();
     private static MethodInfo? _fitClipOn;
     private static readonly object?[] _fitArgs = new object?[2];
     private static Transform? _fitted;
@@ -63,6 +67,7 @@ internal static class EyepieceLink
             _claimedClipOn = Getter<string?>(type, "ClaimedClipOn");
             _field = Getter<Vector4>(type, "FieldInMainUv");
             _deployed = Getter<float>(type, "Deployed");
+            _tubeGain = Getter<Texture>(type, "TubeGain");
             if (_claimedFrame == null || _claimedClipOn == null || _field == null || _deployed == null)
             {
                 _claimedFrame = null;

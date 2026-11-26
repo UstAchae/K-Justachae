@@ -346,6 +346,14 @@ Shader "Justachae/ECOTI/Outline"
     // the circle (twelve points round it, averaged, its brightest channel 1), whatever makes that picture (the game's
     // night vision, BRNVG); the game's own night-vision colour (_EcotiTint) only where the tube is too dark to tell
     float4 _EcotiTint;
+    // the host tube's own gain (K-3PS-C's auto-gating; x of _EcotiTubeGainOn 1 while it is given): the ECOTI's
+    // picture goes in through the tube's objective and is dimmed with the scene
+    sampler2D _EcotiTubeGain;
+    float4 _EcotiTubeGainOn;
+    float tubeGain()
+    {
+        return _EcotiTubeGainOn.x > 0.5 ? saturate(tex2Dlod(_EcotiTubeGain, float4(0.5, 0.5, 0, 0)).r) : 1.0;
+    }
     float3 tubeTint()
     {
         float2 centre = _EnvgFieldAt.w > 0.5 ? _EnvgFieldAt.xy : float2(0.5, 0.5);
@@ -357,8 +365,8 @@ Shader "Justachae/ECOTI/Outline"
         }
         float top = max(sum.r, max(sum.g, sum.b));
         if (top > 0.06)
-            return sum / top;
-        return _EcotiTint.w > 0.5 ? _EcotiTint.rgb : float3(1, 1, 1);
+            return sum / top * tubeGain();
+        return (_EcotiTint.w > 0.5 ? _EcotiTint.rgb : float3(1, 1, 1)) * tubeGain();
     }
     float thermalField(float2 uv)
     {
