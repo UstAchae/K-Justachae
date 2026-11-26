@@ -24,7 +24,7 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
 {
     public const string Guid = "justachae.ecotifusion";
     public const string Name = "Justachae's ECOTI Clip-on Thermal";
-    public const string Version = "0.1.31";
+    public const string Version = "0.1.32";
     private const string Section = "ECOTI 夹式热像";
     private const string Advanced = "ECOTI 夹式热像 · 高级";
 
@@ -334,12 +334,18 @@ internal static class EnvgFusion
     }
 
     // the thermal picture's rectangle within the tubes' field, and the thermal lens's height over the tubes
+    private static float _wideM11;   // the main camera's widest field seen (its projection's m11, smallest)
     private static void SetFieldAndParallax(int width, int height)
     {
         float field = EnvgFusionPlugin.ThermalField?.Value ?? 1f;
         // the ECOTI's circle: its 30 degrees of the tube's field (the screen's height), times the field setting (w 2: a circle)
-        // (over the screen: 30 degrees of the main camera's own field, as the eyepieces give it)
+        // (over the screen: 30 degrees of the main camera's widest field, the one it has when not aiming: aiming
+        // narrows the camera's field, and sized by it the circle grew to the whole of the tube's mask, which stays as it
+        // is (the user's, without K-3PS-C); the tube's field does not change when its wearer aims)
         float m11 = _main != null ? _main.projectionMatrix.m11 : 2.1445f;
+        if (m11 > 0f && (_wideM11 <= 0f || m11 < _wideM11))
+            _wideM11 = m11;
+        m11 = _wideM11 > 0f ? _wideM11 : m11;
         float halfH = 0.5f * Mathf.Tan(15f * Mathf.Deg2Rad) * m11 * field, halfW = halfH * height / Mathf.Max(width, 1);
         Material!.SetVector(FieldId, new Vector4(halfW, halfH, 2f / Mathf.Max(height, 1), field > 0f ? 2f : 0f));
         // (over the screen: at its centre, faded as the right pod swings up)
