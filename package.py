@@ -7,6 +7,7 @@ Usage: python package.py <version> [game folder]
 The trader comes from this repo (build it first: dotnet build trader -c Release). ENVG-B, F-PANO, ECOTI and
 the clip-on sights are copied as they are installed in that game folder (their own repos build them).
 """
+import json
 import os
 import sys
 import zipfile
@@ -24,12 +25,28 @@ ITEM_MODS = [
 ]
 
 
+# Never shipped: bundles a player builds on their own machine from a model they bought (K-ClipOnSight's AN/PVS-27
+# and UTC XII, CGTrader licence: the model may not be shared), and the logs of those builds. bundles.json is written
+# without them, as K-ClipOnSight's own release has it.
+PLAYER_BUILT = {f"{SERVER}/UstAchae-ClipOnSight/bundles/ustachae_clipons/{b}.bundle" for b in ("pvs27", "pvs27_fde", "utc", "utc_fde")}
+SKIP_SUFFIX = (".log",)
+
+
 def add_tree(z, src, dest):
     n = 0
     for root, _, files in os.walk(src):
         for f in sorted(files):
             path = os.path.join(root, f)
-            z.write(path, dest + "/" + os.path.relpath(path, src).replace(os.sep, "/"))
+            name = dest + "/" + os.path.relpath(path, src).replace(os.sep, "/")
+            if name in PLAYER_BUILT or f.endswith(SKIP_SUFFIX):
+                continue
+            if f == "bundles.json":
+                manifest = json.load(open(path, encoding="utf-8"))
+                keys = {b.split("/bundles/", 1)[1] for b in PLAYER_BUILT if b.startswith(dest + "/")}
+                manifest["manifest"] = [m for m in manifest["manifest"] if m["key"] not in keys]
+                z.writestr(name, json.dumps(manifest, indent=2))
+            else:
+                z.write(path, name)
             n += 1
     return n
 

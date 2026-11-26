@@ -27,6 +27,12 @@ Close the game and the server, then extract the `BepInEx` and `SPT_Runtime` fold
 单独装过这些模组也没关系，文件夹同名，直接覆盖。装了 Justachae 以后，这些物品只有他卖：维和部队不再卖，也不能在跳蚤市场上架（头灯、MPLS、频闪灯除外：Justachae 不单独卖，可以去跳蚤市场找）。
 Already have some of these installed? The folders have the same names; just overwrite. With Justachae installed he is their only seller: Peacekeeper no longer sells them and they cannot be listed on the flea market (except the HL2-A, MPLS and HEL-STAR lights: he does not sell them alone; look on the flea market).
 
+### AN/PVS-27 和 UTC XII 要自己生成 / AN/PVS-27 and UTC XII are built by each player
+
+这两个模型来自 CGTrader，授权不允许转发，所以压缩包里只有模板和生成脚本，没有模型。买了模型、按 [K-ClipOnSight 的说明](https://github.com/UstAchae/K-ClipOnSight) 运行 `build_pvs27.py` / `build_utc.py` 生成之后，这两种瞄具和带它们的整套才会出现在 Justachae 的货架上。AN/PVS-30 直接可用。
+
+These two models come from CGTrader and may not be shared, so this download holds only their templates and build scripts. Buy the model and run `build_pvs27.py` / `build_utc.py` as K-ClipOnSight describes; until then those sights, and the sets that hold them, are not on Justachae's shelves. The AN/PVS-30 works as is.
+
 ## 商人卖什么 / What he sells
 
 一级就能买，库存无限。他只卖整套（下表）。黑色的用卢布买，价格是里面所有零件加起来；沙色的和带 ECOTI 的用以物易物，换吃的、喝的、日用品和零件：
