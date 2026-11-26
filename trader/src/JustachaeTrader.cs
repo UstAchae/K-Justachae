@@ -23,7 +23,7 @@ public record ModMetadata : IModMetadata
     public string Name { get; init; } = "Justachae (trader)";
     public string Author { get; init; } = "UstAchae";
     public List<string>? Contributors { get; init; }
-    public SemanticVersioning.Version Version { get; init; } = new("0.4.6");  // bump on every change
+    public SemanticVersioning.Version Version { get; init; } = new("0.4.7");  // bump on every change
     public SemanticVersioning.Range SptVersion { get; init; } = new("~4.1.6");
     public bool HasPrepatcher { get; init; }
     public List<string>? Incompatibilities { get; init; }

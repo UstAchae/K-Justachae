@@ -25,10 +25,10 @@ ITEM_MODS = [
 ]
 
 
-# Never shipped: bundles a player builds on their own machine from a model they bought (K-ClipOnSight's AN/PVS-27
-# and UTC XII, CGTrader licence: the model may not be shared), and the logs of those builds. bundles.json is written
-# without them, as K-ClipOnSight's own release has it.
-PLAYER_BUILT = {f"{SERVER}/UstAchae-ClipOnSight/bundles/ustachae_clipons/{b}.bundle" for b in ("pvs27", "pvs27_fde", "utc", "utc_fde")}
+# Bundles never shipped (with their bundles.json entries). Empty since 2026-11-26: the CGTrader author of the AN/PVS-27
+# and UTCx models allowed them in mods as game bundles ("as far as they dont share original files"), so K-ClipOnSight's
+# built pvs27/utc bundles ship. Logs of the players' build scripts are never shipped.
+PLAYER_BUILT: set[str] = set()
 SKIP_SUFFIX = (".log",)
 
 
