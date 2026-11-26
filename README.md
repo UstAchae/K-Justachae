@@ -22,7 +22,7 @@ Close the game and the server, then extract the `BepInEx` and `SPT_Runtime` fold
 | [K-ENVG-B](https://github.com/UstAchae/K-ENVG-B) | 0.73.5 |
 | [K-FPANO](https://github.com/UstAchae/K-FPANO) | 0.2.69（服务端） |
 | K-ECOTI | 0.1.18 |
-| [K-ClipOnSight](https://github.com/UstAchae/K-ClipOnSight) | 0.2.0 |
+| [K-ClipOnSight](https://github.com/UstAchae/K-ClipOnSight) | 0.2.1 |
 
 单独装过这些模组也没关系，文件夹同名，直接覆盖。装了 Justachae 以后，这些物品只有他卖：维和部队不再卖，也不能在跳蚤市场上架（头灯、MPLS、频闪灯除外：Justachae 不单独卖，可以去跳蚤市场找）。
 Already have some of these installed? The folders have the same names; just overwrite. With Justachae installed he is their only seller: Peacekeeper no longer sells them and they cannot be listed on the flea market (except the HL2-A, MPLS and HEL-STAR lights: he does not sell them alone; look on the flea market).
