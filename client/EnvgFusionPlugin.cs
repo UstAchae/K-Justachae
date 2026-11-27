@@ -24,7 +24,7 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
 {
     public const string Guid = "justachae.ecotifusion";
     public const string Name = "Justachae's ECOTI Clip-on Thermal";
-    public const string Version = "0.1.42";
+    public const string Version = "0.1.43";
     private const string Section = "ECOTI 夹式热像";
     private const string Advanced = "ECOTI 夹式热像 · 高级";
 
@@ -1787,8 +1787,21 @@ internal static class EnvgFusion
         // (held to the eye as the goggle is: the objective's place from the eye, followed only slowly, so the head
         // model's own small swaying with the breath and the stance does not shake the thermal picture against the
         // tubes'; a real change (the mount adjusted, the goggle flipped, another model) of more than 2 cm taken at once)
+        // Without K-3PS-C's eyepieces the game's first-person camera is not where the head model's eyes are (the body is
+        // drawn apart from it, and sways and bobs against it while running): the objective's marker on the head model
+        // shook the thermal picture left and right while running (the user's, K-3PS-C off). There the objective keeps the
+        // place the eyepieces last measured from the eye, or the device's own until they have.
         Vector3 local = eye.InverseTransformPoint(node.position);
-        if (!_lensOffsetSet || (local - _lensOffset).sqrMagnitude > 0.02f * 0.02f)
+        bool eyepieces = EyepieceLink.ClaimedRecently;
+        if (!eyepieces)
+        {
+            if (!_lensOffsetSet)
+            {
+                _lensOffset = new Vector3(0f, 0f, 0.13f);   // (in front of the tube the picture is laid over, at the screen's centre)
+                _lensOffsetSet = true;
+            }
+        }
+        else if (!_lensOffsetSet || (local - _lensOffset).sqrMagnitude > 0.02f * 0.02f)
         {
             _lensOffset = local;
             _lensOffsetSet = true;
