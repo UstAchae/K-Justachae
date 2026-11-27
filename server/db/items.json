@@ -78,9 +78,9 @@
      ],
      "rot": [
       0,
-      0.3420201,
+      -0.7071068,
       0,
-      0.9396926
+      0.7071068
      ]
     },
     "mod_ecoti_001": {
@@ -104,5 +104,5 @@
   "en": "CLIP-ON THERMAL",
   "ch": "夹式热像"
  },
- "nodesNote": "Slot nodes the client adds to the hosts (the game turns the attached root +90 deg about x under a slot; these poses cancel it). ECOTI root = its clamp ring: ring 24 mm behind the objective's front so its projector stands just in front of the objective (user's photo: '你做的离夜视仪有些远'); on the PVS-14 turned 8 deg about the tube, body toward +x, clear of the battery housing. On the PVS-31A each turned 40 deg about its objective axis, the body leaning toward the middle (user: '让它像中键倾斜一些', then '再多倾斜一些'), mirrored per side, clear of the housings."
+ "nodesNote": "Slot nodes the client adds to the hosts (the game turns the attached root +90 deg about x under a slot; these poses cancel it). ECOTI root = its clamp ring: ring 24 mm behind the objective's front so its projector stands just in front of the objective (user's photo: '你做的离夜视仪有些远'); on the PVS-14 turned 8 deg about the tube, body toward +x, clear of the battery housing. On the PVS-31A the left pod's (device_02, mod_ecoti_001) turned 40 deg about its objective axis, the body leaning toward the middle (user: '让它像中键倾斜一些', then '再多倾斜一些'); the right pod's (device_01, mod_ecoti_000) turned 90 deg the other way, the body level and pointing outward, away from the nose (user, 2026-11-27, with a photo: 'ECOTI 夹在右眼的位置改一下，改成这样夹在水平朝外的方向。现在的位置瞄准的时候热像把画面都挡住了')."
 }
