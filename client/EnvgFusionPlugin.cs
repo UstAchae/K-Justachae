@@ -24,7 +24,7 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
 {
     public const string Guid = "justachae.ecotifusion";
     public const string Name = "Justachae's ECOTI Clip-on Thermal";
-    public const string Version = "0.1.43";
+    public const string Version = "0.1.44";
     private const string Section = "ECOTI 夹式热像";
     private const string Advanced = "ECOTI 夹式热像 · 高级";
 
@@ -1848,7 +1848,7 @@ internal static class EnvgFusion
         float keep = QualitySettings.shadowDistance;
         QualitySettings.shadowDistance = 0f;
         // (the decals left out for this camera alone: paint on a wall is the wall's temperature)
-        int hidden = ThermalScene.HideDecals();
+        int hidden = ThermalScene.HideDecals(cam);
         try
         {
             cam.Render();
