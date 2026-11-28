@@ -24,7 +24,7 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
 {
     public const string Guid = "justachae.ecotifusion";
     public const string Name = "Justachae's ECOTI Clip-on Thermal";
-    public const string Version = "0.1.45";
+    public const string Version = "0.1.52";
     private const string Section = "ECOTI 夹式热像";
     private const string Advanced = "ECOTI 夹式热像 · 高级";
 
@@ -152,6 +152,7 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
 
     private void Update()
     {
+        ThermalScene.Tick();
         bool alt = Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt)
             || Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);   // (Ctrl + ← →: the rails' lights)
         _ = EnvgFusion.EnvgbDown;   // (read first: it notes the worn device this frame)
@@ -1866,7 +1867,7 @@ internal static class EnvgFusion
         {
             _glassLoggedMax = _worldGlassDrawn;
             _glassLogs++;
-            EnvgFusionPlugin.Log?.LogInfo("ECOTI thermal lens camera: " + hidden + " decal(s) in view left out of its render, " + _worldGlassDrawn + " window glass part(s) in view drawn solid");
+            EnvgFusionPlugin.Log?.LogInfo("ECOTI thermal lens camera: " + hidden + " decal(s) in view left out of its render, " + _worldGlassDrawn + " window glass draw(s) in view (merged blocks, single panes, broken pieces)");
         }
         if (!_loggedLensGrass && _lensGrassDraws > 0)
         {
