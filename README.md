@@ -4,7 +4,7 @@
 
 The trader Justachae for SPT 4.1.6. One download holds the trader and the item mods he sells: ENVG-B, F-PANO, ECOTI and the clip-on sights (AN/PVS-27, AN/PVS-30, UTC XII).
 
-## 0.4.7 beta 1：测试版
+## 0.4.8 beta 1：测试版
 
 这是测试版本，还在游戏里测试中，可能会有改动或问题，发现不对的地方欢迎反馈。
 
@@ -18,10 +18,10 @@ Close the game and the server, then extract the `BepInEx` and `SPT_Runtime` fold
 
 | 包含的模组 | 版本 |
 |---|---|
-| Justachae（商人） | 0.4.7 |
-| [K-ENVG-B](https://github.com/UstAchae/K-ENVG-B) | 0.73.5 |
-| [K-FPANO](https://github.com/UstAchae/K-FPANO) | 0.2.69（服务端） |
-| K-ECOTI | 0.1.18 |
+| Justachae（商人） | 0.4.8 |
+| [K-ENVG-B](https://github.com/UstAchae/K-ENVG-B) | 0.73.46 |
+| [K-FPANO](https://github.com/UstAchae/K-FPANO) | 0.2.95 |
+| K-ECOTI | 0.1.55 |
 | [K-ClipOnSight](https://github.com/UstAchae/K-ClipOnSight) | 0.2.1 |
 
 单独装过这些模组也没关系，文件夹同名，直接覆盖。装了 Justachae 以后，这些物品只有他卖：维和部队不再卖，也不能在跳蚤市场上架（头灯、MPLS、频闪灯除外：Justachae 不单独卖，可以去跳蚤市场找）。
