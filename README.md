@@ -4,12 +4,6 @@
 
 The trader Justachae for SPT 4.1.6. One download holds the trader and the item mods he sells: ENVG-B, F-PANO, ECOTI and the clip-on sights (AN/PVS-27, AN/PVS-30, UTC XII).
 
-## 0.4.8 beta 1：测试版
-
-这是测试版本，还在游戏里测试中，可能会有改动或问题，发现不对的地方欢迎反馈。
-
-This is a test version: things may change or break. Please report what looks wrong.
-
 ## 安装 / Install
 
 关掉游戏和服务端，把压缩包里的 `BepInEx` 和 `SPT_Runtime` 两个文件夹解压到游戏根目录（和 `EscapeFromTarkov.exe` 同一层），覆盖同名文件。
