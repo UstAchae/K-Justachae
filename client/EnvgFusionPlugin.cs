@@ -24,7 +24,7 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
 {
     public const string Guid = "justachae.ecotifusion";
     public const string Name = "Justachae's ECOTI Clip-on Thermal";
-    public const string Version = "0.1.55";
+    public const string Version = "0.1.56";
     private const string Section = "ECOTI 夹式热像";
     private const string Advanced = "ECOTI 夹式热像 · 高级";
 
@@ -59,8 +59,8 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
         Log = Logger;
         // ---- what to use: a few settings ----
         // the thermal channel works on its own whenever a goggle with an ECOTI is worn and flipped down; this is for testing only
-        FromLens = Config.Bind(Advanced, "热像从物镜位置拍（真实画法）", true,
-            new ConfigDescription("开：热像由热像物镜位置的一台摄像机拍（物镜比眼睛高，近处的枪和瞄具挡住的地方偏下，瞄具倍率不放大热像）。关：热像取自眼睛这台摄像机的画面。", null, new ConfigurationManagerAttributes { IsAdvanced = true }));
+        FromLens = Config.Bind(Advanced, "热像从物镜位置拍（真实画法）", false,
+            new ConfigDescription("开：热像由热像物镜位置的一台摄像机再画一遍场景（最准，但很吃显卡）。关：热像取自眼睛这台摄像机的画面，按每处的远近平移到物镜看到的位置，近处的枪和手最后盖上去，枪移开后露出的地方用它后面的景物补上（不多画一遍）。", null, new ConfigurationManagerAttributes { IsAdvanced = true }));
         On = Config.Bind(Advanced, "调试：不夹 ECOTI 也开启", false,
             new ConfigDescription("测试用：打开后，不夹 ECOTI 也在屏幕中间叠加热像。正常使用不用打开：在 PVS-14 或 PVS-31A 上夹好 ECOTI，戴上并放下夜视仪就会工作。", null, new ConfigurationManagerAttributes { IsAdvanced = true }));
         Show = Config.Bind(Section, "显示内容", ShowFullWhite,
@@ -377,9 +377,43 @@ internal static class EnvgFusion
         // (over the screen: at its centre, faded as the right pod swings up)
         float shown = EnvgPods.RightShown;
         Material.SetVector(FieldAtId, shown < 1f ? new Vector4(0.5f, 0.5f, shown, 1f) : Vector4.zero);
-        // (no shift for the lens's place: the thermal picture lies exactly over the tube's; a shift by a fixed offset
-        // doubled near things, the gun, where the per-pixel distance was guessed wrong)
-        Material.SetVector(ParallaxId, Vector4.zero);
+        // (the lens's place: shifted in layers when the lens's own camera does not draw it, ShiftForLens)
+        ShiftForLens();
+    }
+
+    // The thermal lens's place without its own camera (0.1.56, the user's way): the eye's thermal picture shifted to
+    // where the lens sees each part, by that part's distance, the near layer (the gun, the hands) laid over last (the
+    // shader's thermalUv). The objective's place from the eye, followed slowly as the lens camera's is.
+    private const float ShiftNearSplit = 1.2f;   // m: nearer than this is the near layer
+    private static readonly int ShiftLayersId = Shader.PropertyToID("_EnvgShiftLayers");
+    private static Vector3 _shiftOffset;
+    private static bool _shiftSet, _shiftLogged;
+    private static void ShiftForLens()
+    {
+        Vector4 parallax = Vector4.zero, layers = Vector4.zero;
+        Transform? node = EnvgFusionPlugin.FromLens?.Value == true || _main == null ? null : LensNode();
+        if (node != null && _main != null)
+        {
+            Vector3 local = _main.transform.InverseTransformPoint(node.position);
+            if (!_shiftSet || (local - _shiftOffset).sqrMagnitude > 0.02f * 0.02f)
+            {
+                _shiftOffset = local;
+                _shiftSet = true;
+            }
+            else
+                _shiftOffset = Vector3.Lerp(_shiftOffset, local, 1f - Mathf.Exp(-Time.unscaledDeltaTime / 0.5f));
+            Matrix4x4 projection = _main.nonJitteredProjectionMatrix;
+            parallax = new Vector4(_shiftOffset.y, 0.5f * projection.m11, _shiftOffset.x, 0.5f * projection.m00);
+            layers = new Vector4(Mathf.Max(_shiftOffset.z, 0f), ShiftNearSplit, 1f, 0f);
+            if (!_shiftLogged)
+            {
+                _shiftLogged = true;
+                EnvgFusionPlugin.Log?.LogInfo("ECOTI thermal shifted to the lens's place in layers (no camera of its own): the lens " + (_shiftOffset.x * 100f).ToString("F1")
+                    + " cm right, " + (_shiftOffset.y * 100f).ToString("F1") + " up, " + (_shiftOffset.z * 100f).ToString("F1") + " ahead of the eye; nearer than " + ShiftNearSplit + " m laid over last");
+            }
+        }
+        Material!.SetVector(ParallaxId, parallax);
+        Material.SetVector(ShiftLayersId, layers);
     }
 
     // The thermal channel's latency: the lines, their glow and the heat shown from a few frames back (as many as the
@@ -747,8 +781,8 @@ internal static class EnvgFusion
         // faded in as the device settles, and out as the right pod (with the thermal module) swings up
         float settled = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.85f, 1f, EyepieceLink.Deployed)) * EnvgPods.RightShown;
         Material.SetVector(FieldAtId, new Vector4(at.x, at.y, settled, 1f));
-        // (no shift for the lens's place, as on the screen)
-        Material.SetVector(ParallaxId, Vector4.zero);
+        // (the lens's place, as on the screen)
+        ShiftForLens();
         int pass = EnvgFusionPlugin.ModePass(show);
         Material.SetVector(FusionId, EnvgFusionPlugin.ModeFusion(show));
         SetTubeTint();

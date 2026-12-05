@@ -324,13 +324,51 @@ Shader "Justachae/ECOTI/Outline"
     // the thermal lens sits above the tubes, its axis aligned with theirs at infinity: something near is seen by it a
     // little lower than by the tubes, by the lens's height over the distance. What shows at a point of the eyepiece is
     // what the thermal lens sees there: the scene that far above it.
+    // The shift in layers (0.1.56, the user's way, in place of the lens's own camera drawing the scene again): x the
+    // lens ahead of the eye (m), y nearer than this (m) is the near layer (the gun, the hands), z 1 on. What lies beyond
+    // is shifted by its own distance; the near layer, shifted by its own, is laid over it last; where the near layer
+    // stood in the eye's view and has moved off in the lens's, what lies behind it is taken from just past it, along
+    // the shift.
+    float4 _EnvgShiftLayers;
+    float depthAt(float2 suv) { return tex2Dlod(_EnvgDepth, float4(saturate(toChain(suv)), 0, 0)).r; }
     float2 thermalUv(float2 uv)
     {
         // (uv on the screen; the result in the thermal textures' own uv)
-        if (_EnvgParallax.x <= 0.0 && _EnvgParallax.z == 0.0)
+        if (_EnvgParallax.x == 0.0 && _EnvgParallax.z == 0.0)
             return toChain(uv);
         // seen from the lens, a thing at distance d sits off by the lens's offset over d against the tube's view
         float2 slope = float2(_EnvgParallax.z * _EnvgParallax.w, _EnvgParallax.x * _EnvgParallax.y);
+        if (_EnvgShiftLayers.z > 0.5)
+        {
+            float ahead = _EnvgShiftLayers.x, split = _EnvgShiftLayers.y;
+            const float held = 0.003;   // (uv: where the near layer's own shift lands back on itself)
+            // the near layer, on top: the point whose own shift brings it here
+            float2 s = uv;
+            float dn = 0;
+            [unroll] for (int k = 0; k < 4; k++)
+            {
+                dn = depthAt(s);
+                s = uv + slope / max(dn - ahead, 0.05);
+            }
+            dn = depthAt(s);
+            if (dn < split && length(uv + slope / max(dn - ahead, 0.05) - s) < held)
+                return toChain(s);
+            // what lies beyond, shifted by its own distance (the near layer taken as no nearer than the split)
+            float2 b = uv;
+            [unroll] for (int m = 0; m < 3; m++)
+                b = uv + slope / max(max(depthAt(b), split) - ahead, 0.05);
+            if (depthAt(b) >= split)
+                return toChain(b);
+            // there the near layer in the eye's view: what lies behind it, the nearest beyond along the shift
+            float2 step = normalize(slope + 1e-6) * 0.003;
+            [loop] for (int n = 0; n < 64; n++)
+            {
+                b += step;
+                if (depthAt(b) >= split)
+                    break;
+            }
+            return toChain(b);
+        }
         float d = tex2Dlod(_EnvgDepth, float4(toChain(uv), 0, 0)).r;
         float2 s = slope / max(d, 0.25);
         d = tex2Dlod(_EnvgDepth, float4(toChain(uv + s), 0, 0)).r;
