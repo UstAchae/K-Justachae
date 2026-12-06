@@ -24,7 +24,7 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
 {
     public const string Guid = "justachae.ecotifusion";
     public const string Name = "Justachae's ECOTI Clip-on Thermal";
-    public const string Version = "0.1.57";
+    public const string Version = "0.1.58";
     private const string Section = "ECOTI 夹式热像";
     private const string Advanced = "ECOTI 夹式热像 · 高级";
 
@@ -391,7 +391,7 @@ internal static class EnvgFusion
     private static void ShiftForLens()
     {
         Vector4 parallax = Vector4.zero, gun = Vector4.zero;
-        Transform? node = !GunShiftOn || _main == null || GunMask == null ? null : LensNode();
+        Transform? node = !GunShiftOn || _main == null || GunMask == null || GunRemap == null ? null : LensNode();
         if (node != null && _main != null)
         {
             Vector3 local = _main.transform.InverseTransformPoint(node.position);
@@ -402,14 +402,13 @@ internal static class EnvgFusion
             }
             else
                 _shiftOffset = Vector3.Lerp(_shiftOffset, local, 1f - Mathf.Exp(-Time.unscaledDeltaTime / 0.5f));
-            Matrix4x4 projection = _main.nonJitteredProjectionMatrix;
-            parallax = new Vector4(_shiftOffset.y, 0.5f * projection.m11, _shiftOffset.x, 0.5f * projection.m00);
             gun = new Vector4(Mathf.Max(_shiftOffset.z, 0f), 0f, 1f, 0f);
             Material!.SetTexture(GunId, GunMask);
+            Material.SetTexture(GunRemapId, GunRemap);
             if (!_shiftLogged)
             {
                 _shiftLogged = true;
-                EnvgFusionPlugin.Log?.LogInfo("ECOTI thermal: the gun and the hands shifted to where the lens sees them (no camera of its own), the rest as the eye sees it; the lens "
+                EnvgFusionPlugin.Log?.LogInfo("ECOTI thermal: the gun and the hands drawn from the lens's place (no camera of its own), behind them the background around, the rest as the eye sees it; the lens "
                     + (_shiftOffset.x * 100f).ToString("F1") + " cm right, " + (_shiftOffset.y * 100f).ToString("F1") + " up, " + (_shiftOffset.z * 100f).ToString("F1") + " ahead of the eye");
             }
         }
@@ -443,6 +442,8 @@ internal static class EnvgFusion
         cb.SetRenderTarget(GunTempId, BuiltinRenderTextureType.CameraTarget);
         cb.ClearRenderTarget(false, true, Color.clear);
         cb.SetGlobalFloat(BodyCoolId, 0f);
+        List<(Renderer renderer, int sub)> drawn = _gunDrawn;
+        drawn.Clear();
         foreach (Renderer renderer in _gunRenderers)
         {
             if (renderer == null || !renderer.enabled || !renderer.gameObject.activeInHierarchy
@@ -450,10 +451,48 @@ internal static class EnvgFusion
                 continue;
             int subs = renderer.sharedMaterials.Length;
             for (int sub = 0; sub < subs; sub++)
+            {
                 cb.DrawRenderer(renderer, _bodyMaterial, sub, 0);
+                drawn.Add((renderer, sub));
+            }
         }
         cb.Blit(GunTempId, GunMask, Material, 25);
         cb.ReleaseTemporaryRT(GunTempId);
+        DrawGunFromLens(cb, drawn);
+    }
+
+    // 0.1.58 (the user's: the gun's thermal picture as the lens sees it, nothing missing): the same renderers drawn
+    // again from the lens's place, over the crop of the eye's field the thermal picture covers, each point giving
+    // where the eye sees it; then the remap (pass 45): there the gun's picture read from where the eye saw that point,
+    // where the eye's gun no longer is, the background around it
+    internal static RenderTexture? GunRemap;
+    private static readonly int GunLensId = Shader.PropertyToID("_EnvgGunLens"), GunRemapId = Shader.PropertyToID("_EnvgGunRemap"),
+        LensVPId = Shader.PropertyToID("_EnvgLensVP"), EyeVPId = Shader.PropertyToID("_EnvgEyeVP");
+    private static readonly List<(Renderer renderer, int sub)> _gunDrawn = new List<(Renderer, int)>();
+    private static void DrawGunFromLens(CommandBuffer cb, List<(Renderer renderer, int sub)> drawn)
+    {
+        if (GunRemap == null || _main == null || !_shiftSet)
+            return;
+        Transform eye = _main.transform;
+        Vector3 at = eye.TransformPoint(_shiftOffset);
+        Matrix4x4 view = Matrix4x4.Scale(new Vector3(1f, 1f, -1f)) * Matrix4x4.TRS(at, eye.rotation, Vector3.one).inverse;
+        Matrix4x4 full = _main.nonJitteredProjectionMatrix;
+        // the crop of the full field (as the lens camera's, PlaceLens)
+        Vector4 c = _crop.z > 0f ? _crop : new Vector4(0f, 0f, 1f, 1f);
+        float ox = 2f * c.x + c.z - 1f, oy = 2f * c.y + c.w - 1f;
+        Matrix4x4 p = full;
+        p.m00 = full.m00 / c.z; p.m02 = (full.m02 + ox) / c.z;
+        p.m11 = full.m11 / c.w; p.m12 = (full.m12 + oy) / c.w;
+        cb.SetGlobalMatrix(LensVPId, GL.GetGPUProjectionMatrix(p, true) * view);
+        cb.SetGlobalMatrix(EyeVPId, full * _main.worldToCameraMatrix);
+        cb.GetTemporaryRT(GunLensId, GunRemap.width, GunRemap.height, 24, FilterMode.Point, RenderTextureFormat.ARGBHalf);
+        cb.SetRenderTarget(GunLensId);
+        cb.ClearRenderTarget(true, true, Color.clear);
+        foreach ((Renderer renderer, int sub) in drawn)
+            cb.DrawRenderer(renderer, _bodyMaterial, sub, 1);
+        cb.SetGlobalTexture(GunLensId, GunLensId);
+        cb.Blit(GunMask, GunRemap, Material, 45);
+        cb.ReleaseTemporaryRT(GunLensId);
     }
 
     // The thermal channel's latency: the lines, their glow and the heat shown from a few frames back (as many as the
@@ -1320,6 +1359,7 @@ internal static class EnvgFusion
         _grassMaskCamera = null;
         Free(ref BodyMask);
         Free(ref GunMask);
+        Free(ref GunRemap);
         _bodyRenderers.Clear();
         Free(ref EdgeHistA);
         Free(ref EdgeHistB);
@@ -1438,6 +1478,7 @@ internal static class EnvgFusion
         Ensure(ref GrassMask, fineWidth, fineHeight, 0, RenderTextureFormat.RHalf, "Justachae ECOTI grass mask");
         Ensure(ref BodyMask, fineWidth, fineHeight, 0, RenderTextureFormat.RHalf, "Justachae ECOTI body heat");
         Ensure(ref GunMask, fineWidth, fineHeight, 0, RenderTextureFormat.R8, "Justachae ECOTI gun in hand");
+        Ensure(ref GunRemap, fineWidth, fineHeight, 0, RenderTextureFormat.RGHalf, "Justachae ECOTI gun from the lens").filterMode = FilterMode.Point;
         if (EdgeHistA == null || EdgeHistA.width != width * Oversample || EdgeHistA.height != height * Oversample)
             EnvgChain.ResetHistory();
         Ensure(ref EdgeHistA, width * Oversample, height * Oversample, 0, RenderTextureFormat.RHalf, "Justachae ECOTI edges, followed A");

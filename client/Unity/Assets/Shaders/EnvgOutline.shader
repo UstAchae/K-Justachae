@@ -333,25 +333,18 @@ Shader "Justachae/ECOTI/Outline"
     float4 _EnvgGunShift;
     float2 thermalUv(float2 uv);
     float gunAt(float2 suv) { return tex2Dlod(_EnvgGun, float4(saturate(toChain(suv)), 0, 0)).r; }
-    // gap: 1 where the gun stood in the eye's view and has moved off in the lens's: no thermal picture there (what lies
-    // behind the gun was never seen)
+    // 0.1.58: the gun and the hands drawn from the lens's place (pass 1 of the body mask, then pass 45 here) into
+    // _EnvgGunRemap: for each thermal pixel, how far off (chain uv) its picture is read. Where the lens sees the gun,
+    // the point of the gun the eye sees there; where the eye saw the gun and the lens does not, the nearest
+    // background around it (what lay behind the gun was never seen); elsewhere 0, the scene as the eye sees it.
+    sampler2D _EnvgGunRemap;
     float2 thermalUvGap(float2 uv, out float gap)
     {
         gap = 0;
-        if (_EnvgGunShift.z < 0.5 || (_EnvgParallax.x == 0.0 && _EnvgParallax.z == 0.0))
+        if (_EnvgGunShift.z < 0.5)
             return thermalUv(uv);
-        float2 slope = float2(_EnvgParallax.z * _EnvgParallax.w, _EnvgParallax.x * _EnvgParallax.y);
-        float ahead = _EnvgGunShift.x;
-        // the gun's point whose own shift brings it here
-        float2 s = uv;
-        [unroll] for (int k = 0; k < 4; k++)
-            s = uv + slope / max(tex2Dlod(_EnvgDepth, float4(saturate(toChain(s)), 0, 0)).r - ahead, 0.05);
-        float d = tex2Dlod(_EnvgDepth, float4(saturate(toChain(s)), 0, 0)).r;
-        bool held = length(uv + slope / max(d - ahead, 0.05) - s) < 0.004;
-        if (held && gunAt(s) > 0.5)
-            return toChain(s);
-        gap = gunAt(uv) > 0.5 ? 1 : 0;
-        return toChain(uv);
+        float2 c = toChain(uv);
+        return c + tex2Dlod(_EnvgGunRemap, float4(saturate(c), 0, 0)).rg;
     }
     float2 thermalUv(float2 uv)
     {
@@ -2109,6 +2102,55 @@ Shader "Justachae/ECOTI/Outline"
                 float beyond = saturate(-sd / max(reach, 0.5));
                 float glow = exp(-max(-sd, 0.0) / max(_EcotiTextStyle.y, 0.5)) * (1.0 - beyond) * (1.0 - beyond) * (1.0 - core) * 0.5;
                 return float4(tubeTint() * (core + glow) * _EcotiTextStyle.x, 1);
+            }
+            ENDCG
+        }
+        // 45: the gun seen from the lens (0.1.58), into the remap the composite reads (_EnvgGunRemap): rg how far off
+        // in chain uv each thermal pixel's picture is taken
+        Pass
+        {
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment fragGunRemap
+            #pragma target 3.0
+            sampler2D _EnvgGunLens;      // the lens's view of the gun: rg the eye's screen uv of that point, b 1 on the gun
+            float eyeGun(float2 cuv) { return tex2Dlod(_MainTex, float4(cuv, 0, 0)).r; }
+            float4 fragGunRemap(v2f i) : SV_Target
+            {
+                float2 cuv = i.uv;
+                float4 g = tex2Dlod(_EnvgGunLens, float4(cuv, 0, 0));
+                if (g.b > 0.5)
+                    return float4(toChain(g.rg) - cuv, 0, 1);
+                // the eye's gun, two texels wider all round (its outline in the eye's picture goes with it)
+                float2 t = _MainTex_TexelSize.xy;
+                float m = 0;
+                [unroll] for (int y = -2; y <= 2; y += 2)
+                    [unroll] for (int x = -2; x <= 2; x += 2)
+                        m = max(m, eyeGun(cuv + float2(x, y) * t));
+                if (m < 0.1)
+                    return float4(0, 0, 0, 1);
+                // behind it: the nearest background the eye saw, looked for in eight directions, three texels past
+                // the gun's edge (its outline left behind)
+                float best = 1e9;
+                float2 bestUv = cuv;
+                [unroll] for (int k = 0; k < 8; k++)
+                {
+                    float a = k * 0.78539816;
+                    float2 dir = float2(cos(a), sin(a));
+                    [loop] for (int n = 1; n <= 64; n++)
+                    {
+                        float2 p = cuv + dir * t * (2.0 * n);
+                        if (any(p < 0.0) || any(p > 1.0) || 2.0 * n >= best)
+                            break;
+                        if (eyeGun(p) < 0.05)
+                        {
+                            best = 2.0 * n;
+                            bestUv = p + dir * t * 3.0;
+                            break;
+                        }
+                    }
+                }
+                return float4(bestUv - cuv, 0, 1);
             }
             ENDCG
         }
