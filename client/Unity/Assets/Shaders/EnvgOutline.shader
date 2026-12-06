@@ -324,51 +324,42 @@ Shader "Justachae/ECOTI/Outline"
     // the thermal lens sits above the tubes, its axis aligned with theirs at infinity: something near is seen by it a
     // little lower than by the tubes, by the lens's height over the distance. What shows at a point of the eyepiece is
     // what the thermal lens sees there: the scene that far above it.
-    // The shift in layers (0.1.56, the user's way, in place of the lens's own camera drawing the scene again): x the
-    // lens ahead of the eye (m), y nearer than this (m) is the near layer (the gun, the hands), z 1 on. What lies beyond
-    // is shifted by its own distance; the near layer, shifted by its own, is laid over it last; where the near layer
-    // stood in the eye's view and has moved off in the lens's, what lies behind it is taken from just past it, along
-    // the shift.
-    float4 _EnvgShiftLayers;
-    float depthAt(float2 suv) { return tex2Dlod(_EnvgDepth, float4(saturate(toChain(suv)), 0, 0)).r; }
+    // Only the gun and the hands shifted (0.1.57, the user's: "只在热融合里面平移枪，其他的不变"): seen from the thermal
+    // lens, above and beside the eye, a thing that near sits off by the lens's offset over its distance; the rest of the
+    // scene, far off, by next to nothing, and is left as the eye sees it. _EnvgGun: the gun and the hands as the eye
+    // sees them (drawn from their own renderers, not guessed by distance), at the thermal picture's pixels.
+    // _EnvgGunShift: x the lens ahead of the eye (m), z 1 on.
+    sampler2D _EnvgGun;
+    float4 _EnvgGunShift;
+    float2 thermalUv(float2 uv);
+    float gunAt(float2 suv) { return tex2Dlod(_EnvgGun, float4(saturate(toChain(suv)), 0, 0)).r; }
+    // gap: 1 where the gun stood in the eye's view and has moved off in the lens's: no thermal picture there (what lies
+    // behind the gun was never seen)
+    float2 thermalUvGap(float2 uv, out float gap)
+    {
+        gap = 0;
+        if (_EnvgGunShift.z < 0.5 || (_EnvgParallax.x == 0.0 && _EnvgParallax.z == 0.0))
+            return thermalUv(uv);
+        float2 slope = float2(_EnvgParallax.z * _EnvgParallax.w, _EnvgParallax.x * _EnvgParallax.y);
+        float ahead = _EnvgGunShift.x;
+        // the gun's point whose own shift brings it here
+        float2 s = uv;
+        [unroll] for (int k = 0; k < 4; k++)
+            s = uv + slope / max(tex2Dlod(_EnvgDepth, float4(saturate(toChain(s)), 0, 0)).r - ahead, 0.05);
+        float d = tex2Dlod(_EnvgDepth, float4(saturate(toChain(s)), 0, 0)).r;
+        bool held = length(uv + slope / max(d - ahead, 0.05) - s) < 0.004;
+        if (held && gunAt(s) > 0.5)
+            return toChain(s);
+        gap = gunAt(uv) > 0.5 ? 1 : 0;
+        return toChain(uv);
+    }
     float2 thermalUv(float2 uv)
     {
-        // (uv on the screen; the result in the thermal textures' own uv)
-        if (_EnvgParallax.x == 0.0 && _EnvgParallax.z == 0.0)
+        // (uv on the screen; the result in the thermal textures' own uv; with the gun alone shifted, the rest as it is)
+        if (_EnvgGunShift.z > 0.5 || _EnvgParallax.x <= 0.0 && _EnvgParallax.z == 0.0)
             return toChain(uv);
         // seen from the lens, a thing at distance d sits off by the lens's offset over d against the tube's view
         float2 slope = float2(_EnvgParallax.z * _EnvgParallax.w, _EnvgParallax.x * _EnvgParallax.y);
-        if (_EnvgShiftLayers.z > 0.5)
-        {
-            float ahead = _EnvgShiftLayers.x, split = _EnvgShiftLayers.y;
-            const float held = 0.003;   // (uv: where the near layer's own shift lands back on itself)
-            // the near layer, on top: the point whose own shift brings it here
-            float2 s = uv;
-            float dn = 0;
-            [unroll] for (int k = 0; k < 4; k++)
-            {
-                dn = depthAt(s);
-                s = uv + slope / max(dn - ahead, 0.05);
-            }
-            dn = depthAt(s);
-            if (dn < split && length(uv + slope / max(dn - ahead, 0.05) - s) < held)
-                return toChain(s);
-            // what lies beyond, shifted by its own distance (the near layer taken as no nearer than the split)
-            float2 b = uv;
-            [unroll] for (int m = 0; m < 3; m++)
-                b = uv + slope / max(max(depthAt(b), split) - ahead, 0.05);
-            if (depthAt(b) >= split)
-                return toChain(b);
-            // there the near layer in the eye's view: what lies behind it, the nearest beyond along the shift
-            float2 step = normalize(slope + 1e-6) * 0.003;
-            [loop] for (int n = 0; n < 64; n++)
-            {
-                b += step;
-                if (depthAt(b) >= split)
-                    break;
-            }
-            return toChain(b);
-        }
         float d = tex2Dlod(_EnvgDepth, float4(toChain(uv), 0, 0)).r;
         float2 s = slope / max(d, 0.25);
         d = tex2Dlod(_EnvgDepth, float4(toChain(uv + s), 0, 0)).r;
@@ -504,8 +495,9 @@ Shader "Justachae/ECOTI/Outline"
         float field = thermalField(i.uv);
         if (field <= 0.0)
             return float4(0, 0, 0, 1);
-        float2 tuv = thermalUv(i.uv);
-        field *= beyondLens(tuv) * (1.0 - scopeLens(i.uv));
+        float gunGap;
+        float2 tuv = thermalUvGap(i.uv, gunGap);
+        field *= beyondLens(tuv) * (1.0 - scopeLens(i.uv)) * (1.0 - gunGap);
         if (field <= 0.0)
             return float4(0, 0, 0, 1);
         float core = edgeAt(tuv);
@@ -1253,8 +1245,9 @@ Shader "Justachae/ECOTI/Outline"
                 float field = thermalField(i.uv);
                 if (field <= 0.0)
                     return float4(0, 0, 0, 0);
-                float2 tuv = thermalUv(i.uv);
-                field *= beyondLens(tuv) * (1.0 - scopeLens(i.uv));
+                float gunGap;
+                float2 tuv = thermalUvGap(i.uv, gunGap);
+                field *= beyondLens(tuv) * (1.0 - scopeLens(i.uv)) * (1.0 - gunGap);
                 // the picture in two layers, as a thermal core's detail enhancement makes it: the base (the heat averaged
                 // over one surface only, so no halo crosses an edge), equalized over the display; the detail (the heat
                 // less its base: a face, the gear, the bark), added on top
