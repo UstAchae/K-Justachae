@@ -30,34 +30,5 @@ Shader "Justachae/ECOTI/BodyMask"
             }
             ENDCG
         }
-
-        // 1: the gun in hand and the hands as the ECOTI's thermal lens sees them (0.1.58): drawn from the lens's place
-        // (_EnvgLensVP, the crop of the eye's field), each point giving where the eye sees that same point (screen uv,
-        // _EnvgEyeVP); its own depth buffer keeps the nearest
-        Pass
-        {
-            ZWrite On
-            ZTest LEqual
-            Cull Off
-            CGPROGRAM
-            #pragma vertex vertLens
-            #pragma fragment fragLens
-            #include "UnityCG.cginc"
-            float4x4 _EnvgLensVP, _EnvgEyeVP;
-            struct lensV { float4 pos : SV_POSITION; float4 eye : TEXCOORD0; };
-            lensV vertLens(float4 vertex : POSITION)
-            {
-                lensV o;
-                float4 world = mul(unity_ObjectToWorld, float4(vertex.xyz, 1.0));
-                o.pos = mul(_EnvgLensVP, world);
-                o.eye = mul(_EnvgEyeVP, world);
-                return o;
-            }
-            float4 fragLens(lensV i) : SV_Target
-            {
-                return float4(i.eye.xy / i.eye.w * 0.5 + 0.5, 1, 1);
-            }
-            ENDCG
-        }
     }
 }

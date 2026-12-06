@@ -324,34 +324,10 @@ Shader "Justachae/ECOTI/Outline"
     // the thermal lens sits above the tubes, its axis aligned with theirs at infinity: something near is seen by it a
     // little lower than by the tubes, by the lens's height over the distance. What shows at a point of the eyepiece is
     // what the thermal lens sees there: the scene that far above it.
-    // Only the gun and the hands shifted (0.1.57, the user's: "只在热融合里面平移枪，其他的不变"): seen from the thermal
-    // lens, above and beside the eye, a thing that near sits off by the lens's offset over its distance; the rest of the
-    // scene, far off, by next to nothing, and is left as the eye sees it. _EnvgGun: the gun and the hands as the eye
-    // sees them (drawn from their own renderers, not guessed by distance), at the thermal picture's pixels.
-    // _EnvgGunShift: x the lens ahead of the eye (m), z 1 on.
-    sampler2D _EnvgGun;
-    float4 _EnvgGunShift;
-    float2 thermalUv(float2 uv);
-    float gunAt(float2 suv) { return tex2Dlod(_EnvgGun, float4(saturate(toChain(suv)), 0, 0)).r; }
-    // 0.1.58: the gun and the hands drawn from the lens's place (pass 1 of the body mask, then pass 45 here) into
-    // _EnvgGunRemap: for each thermal pixel, how far off (chain uv) its picture is read. Where the lens sees the gun,
-    // the point of the gun the eye sees there (rg); where the eye saw the gun and the lens does not, nothing (b 1:
-    // the overlay moved off, the tube's own picture shows, the user's); elsewhere 0, the scene as the eye sees it.
-    sampler2D _EnvgGunRemap;
-    float2 thermalUvGap(float2 uv, out float gap)
-    {
-        gap = 0;
-        if (_EnvgGunShift.z < 0.5)
-            return thermalUv(uv);
-        float2 c = toChain(uv);
-        float4 r = tex2Dlod(_EnvgGunRemap, float4(saturate(c), 0, 0));
-        gap = r.b;
-        return c + r.rg;
-    }
     float2 thermalUv(float2 uv)
     {
-        // (uv on the screen; the result in the thermal textures' own uv; with the gun alone shifted, the rest as it is)
-        if (_EnvgGunShift.z > 0.5 || _EnvgParallax.x <= 0.0 && _EnvgParallax.z == 0.0)
+        // (uv on the screen; the result in the thermal textures' own uv)
+        if (_EnvgParallax.x <= 0.0 && _EnvgParallax.z == 0.0)
             return toChain(uv);
         // seen from the lens, a thing at distance d sits off by the lens's offset over d against the tube's view
         float2 slope = float2(_EnvgParallax.z * _EnvgParallax.w, _EnvgParallax.x * _EnvgParallax.y);
@@ -490,9 +466,8 @@ Shader "Justachae/ECOTI/Outline"
         float field = thermalField(i.uv);
         if (field <= 0.0)
             return float4(0, 0, 0, 1);
-        float gunGap;
-        float2 tuv = thermalUvGap(i.uv, gunGap);
-        field *= beyondLens(tuv) * (1.0 - scopeLens(i.uv)) * (1.0 - gunGap);
+        float2 tuv = thermalUv(i.uv);
+        field *= beyondLens(tuv) * (1.0 - scopeLens(i.uv));
         if (field <= 0.0)
             return float4(0, 0, 0, 1);
         float core = edgeAt(tuv);
@@ -1240,9 +1215,8 @@ Shader "Justachae/ECOTI/Outline"
                 float field = thermalField(i.uv);
                 if (field <= 0.0)
                     return float4(0, 0, 0, 0);
-                float gunGap;
-                float2 tuv = thermalUvGap(i.uv, gunGap);
-                field *= beyondLens(tuv) * (1.0 - scopeLens(i.uv)) * (1.0 - gunGap);
+                float2 tuv = thermalUv(i.uv);
+                field *= beyondLens(tuv) * (1.0 - scopeLens(i.uv));
                 // the picture in two layers, as a thermal core's detail enhancement makes it: the base (the heat averaged
                 // over one surface only, so no halo crosses an edge), equalized over the display; the detail (the heat
                 // less its base: a face, the gear, the bark), added on top
@@ -2104,36 +2078,6 @@ Shader "Justachae/ECOTI/Outline"
                 float beyond = saturate(-sd / max(reach, 0.5));
                 float glow = exp(-max(-sd, 0.0) / max(_EcotiTextStyle.y, 0.5)) * (1.0 - beyond) * (1.0 - beyond) * (1.0 - core) * 0.5;
                 return float4(tubeTint() * (core + glow) * _EcotiTextStyle.x, 1);
-            }
-            ENDCG
-        }
-        // 45: the gun seen from the lens (0.1.58), into the remap the composite reads (_EnvgGunRemap): rg how far off
-        // in chain uv each thermal pixel's picture is taken
-        Pass
-        {
-            CGPROGRAM
-            #pragma vertex vert
-            #pragma fragment fragGunRemap
-            #pragma target 3.0
-            sampler2D _EnvgGunLens;      // the lens's view of the gun: rg the eye's screen uv of that point, b 1 on the gun
-            float eyeGun(float2 cuv) { return tex2Dlod(_MainTex, float4(cuv, 0, 0)).r; }
-            float4 fragGunRemap(v2f i) : SV_Target
-            {
-                float2 cuv = i.uv;
-                float4 g = tex2Dlod(_EnvgGunLens, float4(cuv, 0, 0));
-                if (g.b > 0.5)
-                    return float4(toChain(g.rg) - cuv, 0, 1);
-                // the eye's gun, two texels wider all round (its outline in the eye's picture goes with it)
-                float2 t = _MainTex_TexelSize.xy;
-                float m = 0;
-                [unroll] for (int y = -2; y <= 2; y += 2)
-                    [unroll] for (int x = -2; x <= 2; x += 2)
-                        m = max(m, eyeGun(cuv + float2(x, y) * t));
-                if (m < 0.1)
-                    return float4(0, 0, 0, 1);
-                // where the eye's gun was and the lens's is not: no thermal picture (the overlay moved off; the tube's
-                // own picture, its gun as it was, shows there)
-                return float4(0, 0, 1, 1);
             }
             ENDCG
         }
