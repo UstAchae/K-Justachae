@@ -24,7 +24,7 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
 {
     public const string Guid = "justachae.ecotifusion";
     public const string Name = "Justachae's ECOTI Clip-on Thermal";
-    public const string Version = "0.1.61";
+    public const string Version = "0.1.62";
     private const string Section = "ECOTI 夹式热像";
     private const string Advanced = "ECOTI 夹式热像 · 高级";
 
@@ -1613,7 +1613,7 @@ internal static class EnvgFusion
     // depth, into a mask at the frame's size: the thermal picture is left out there (see the shader's scopeLens).
     private static Material? _lensMaskMaterial;
     private static RenderTexture? _lensMask;
-    private static readonly int LensMaskId = Shader.PropertyToID("_EnvgLensMask"), LensMaskOnId = Shader.PropertyToID("_EnvgLensMaskOn"), LensMaskTempId = Shader.PropertyToID("_EnvgLensMaskTemp");
+    private static readonly int LensMaskId = Shader.PropertyToID("_EnvgLensMask"), LensMaskOnId = Shader.PropertyToID("_EnvgLensMaskOn"), LensMaskTempId = Shader.PropertyToID("_EnvgLensMaskTemp"), ScopeGlassId = Shader.PropertyToID("_EnvgScopeGlass");
     private static bool _loggedLensMask;
     private static void DrawScopeLens(CommandBuffer cb, Camera main, Vector2 jitter, bool lensCamera, RenderTexture like)
     {
@@ -1622,6 +1622,7 @@ internal static class EnvgFusion
         if (lens == null || _lensMaskMaterial == null || !lens.gameObject.activeInHierarchy)
         {
             Shader.SetGlobalVector(LensMaskOnId, Vector4.zero);
+            Shader.SetGlobalFloat(ScopeGlassId, 0f);
             return;
         }
         // (into the thermal picture's own pixels, as the picture itself and the bodies are copied: drawn at the camera's
@@ -1646,6 +1647,7 @@ internal static class EnvgFusion
         cb.ReleaseTemporaryRT(LensMaskTempId);
         cb.SetGlobalTexture(LensMaskId, _lensMask);
         Shader.SetGlobalVector(LensMaskOnId, new Vector4(1f, 0f, 0f, 1f));
+        Shader.SetGlobalFloat(ScopeGlassId, 1f);
         if (!_loggedLensMask)
         {
             _loggedLensMask = true;
@@ -2055,6 +2057,7 @@ internal static class EnvgFusion
         if (_glassMaterial == null)
         {
             Shader.SetGlobalVector(LensMaskOnId, Vector4.zero);
+            Shader.SetGlobalFloat(ScopeGlassId, 0f);
             return;
         }
         GameObject? gun = null;
@@ -2151,9 +2154,13 @@ internal static class EnvgFusion
             cb.SetGlobalVector(LensMaskTexelId, new Vector4(1f / _holeMask.width, 1f / _holeMask.height, _holeMask.width, _holeMask.height));
             // (in the thermal picture's own uv, read where this frame's jitter put it)
             Shader.SetGlobalVector(LensMaskOnId, new Vector4(1f, jitter.x, jitter.y, 1f));
+            Shader.SetGlobalFloat(ScopeGlassId, 0f);
         }
         else
+        {
             Shader.SetGlobalVector(LensMaskOnId, Vector4.zero);
+            Shader.SetGlobalFloat(ScopeGlassId, 0f);
+        }
     }
 
     private static void FreeLens()
