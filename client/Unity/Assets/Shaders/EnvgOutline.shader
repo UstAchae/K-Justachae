@@ -335,8 +335,8 @@ Shader "Justachae/ECOTI/Outline"
     float gunAt(float2 suv) { return tex2Dlod(_EnvgGun, float4(saturate(toChain(suv)), 0, 0)).r; }
     // 0.1.58: the gun and the hands drawn from the lens's place (pass 1 of the body mask, then pass 45 here) into
     // _EnvgGunRemap: for each thermal pixel, how far off (chain uv) its picture is read. Where the lens sees the gun,
-    // the point of the gun the eye sees there; where the eye saw the gun and the lens does not, the nearest
-    // background around it (what lay behind the gun was never seen); elsewhere 0, the scene as the eye sees it.
+    // the point of the gun the eye sees there (rg); where the eye saw the gun and the lens does not, nothing (b 1:
+    // the overlay moved off, the tube's own picture shows, the user's); elsewhere 0, the scene as the eye sees it.
     sampler2D _EnvgGunRemap;
     float2 thermalUvGap(float2 uv, out float gap)
     {
@@ -344,7 +344,9 @@ Shader "Justachae/ECOTI/Outline"
         if (_EnvgGunShift.z < 0.5)
             return thermalUv(uv);
         float2 c = toChain(uv);
-        return c + tex2Dlod(_EnvgGunRemap, float4(saturate(c), 0, 0)).rg;
+        float4 r = tex2Dlod(_EnvgGunRemap, float4(saturate(c), 0, 0));
+        gap = r.b;
+        return c + r.rg;
     }
     float2 thermalUv(float2 uv)
     {
@@ -2129,28 +2131,9 @@ Shader "Justachae/ECOTI/Outline"
                         m = max(m, eyeGun(cuv + float2(x, y) * t));
                 if (m < 0.1)
                     return float4(0, 0, 0, 1);
-                // behind it: the nearest background the eye saw, looked for in eight directions, three texels past
-                // the gun's edge (its outline left behind)
-                float best = 1e9;
-                float2 bestUv = cuv;
-                [unroll] for (int k = 0; k < 8; k++)
-                {
-                    float a = k * 0.78539816;
-                    float2 dir = float2(cos(a), sin(a));
-                    [loop] for (int n = 1; n <= 64; n++)
-                    {
-                        float2 p = cuv + dir * t * (2.0 * n);
-                        if (any(p < 0.0) || any(p > 1.0) || 2.0 * n >= best)
-                            break;
-                        if (eyeGun(p) < 0.05)
-                        {
-                            best = 2.0 * n;
-                            bestUv = p + dir * t * 3.0;
-                            break;
-                        }
-                    }
-                }
-                return float4(bestUv - cuv, 0, 1);
+                // where the eye's gun was and the lens's is not: no thermal picture (the overlay moved off; the tube's
+                // own picture, its gun as it was, shows there)
+                return float4(0, 0, 1, 1);
             }
             ENDCG
         }

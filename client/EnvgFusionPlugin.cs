@@ -24,7 +24,7 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
 {
     public const string Guid = "justachae.ecotifusion";
     public const string Name = "Justachae's ECOTI Clip-on Thermal";
-    public const string Version = "0.1.58";
+    public const string Version = "0.1.59";
     private const string Section = "ECOTI 夹式热像";
     private const string Advanced = "ECOTI 夹式热像 · 高级";
 
@@ -408,7 +408,7 @@ internal static class EnvgFusion
             if (!_shiftLogged)
             {
                 _shiftLogged = true;
-                EnvgFusionPlugin.Log?.LogInfo("ECOTI thermal: the gun and the hands drawn from the lens's place (no camera of its own), behind them the background around, the rest as the eye sees it; the lens "
+                EnvgFusionPlugin.Log?.LogInfo("ECOTI thermal: the gun and the hands drawn from the lens's place (no camera of its own), where they were nothing (the tube's own picture shows), the rest as the eye sees it; the lens "
                     + (_shiftOffset.x * 100f).ToString("F1") + " cm right, " + (_shiftOffset.y * 100f).ToString("F1") + " up, " + (_shiftOffset.z * 100f).ToString("F1") + " ahead of the eye");
             }
         }
@@ -464,7 +464,7 @@ internal static class EnvgFusion
     // 0.1.58 (the user's: the gun's thermal picture as the lens sees it, nothing missing): the same renderers drawn
     // again from the lens's place, over the crop of the eye's field the thermal picture covers, each point giving
     // where the eye sees it; then the remap (pass 45): there the gun's picture read from where the eye saw that point,
-    // where the eye's gun no longer is, the background around it
+    // where the eye's gun no longer is, nothing (the tube's own picture shows there)
     internal static RenderTexture? GunRemap;
     private static readonly int GunLensId = Shader.PropertyToID("_EnvgGunLens"), GunRemapId = Shader.PropertyToID("_EnvgGunRemap"),
         LensVPId = Shader.PropertyToID("_EnvgLensVP"), EyeVPId = Shader.PropertyToID("_EnvgEyeVP");
@@ -1478,7 +1478,7 @@ internal static class EnvgFusion
         Ensure(ref GrassMask, fineWidth, fineHeight, 0, RenderTextureFormat.RHalf, "Justachae ECOTI grass mask");
         Ensure(ref BodyMask, fineWidth, fineHeight, 0, RenderTextureFormat.RHalf, "Justachae ECOTI body heat");
         Ensure(ref GunMask, fineWidth, fineHeight, 0, RenderTextureFormat.R8, "Justachae ECOTI gun in hand");
-        Ensure(ref GunRemap, fineWidth, fineHeight, 0, RenderTextureFormat.RGHalf, "Justachae ECOTI gun from the lens").filterMode = FilterMode.Point;
+        Ensure(ref GunRemap, fineWidth, fineHeight, 0, RenderTextureFormat.ARGBHalf, "Justachae ECOTI gun from the lens").filterMode = FilterMode.Point;
         if (EdgeHistA == null || EdgeHistA.width != width * Oversample || EdgeHistA.height != height * Oversample)
             EnvgChain.ResetHistory();
         Ensure(ref EdgeHistA, width * Oversample, height * Oversample, 0, RenderTextureFormat.RHalf, "Justachae ECOTI edges, followed A");
