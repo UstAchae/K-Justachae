@@ -4,7 +4,7 @@ using HarmonyLib;
 
 namespace EcotiFusion;
 
-// One ECOTI to a goggle. A goggle with two tubes (WTT's PVS-31A) has an ECOTI slot before each (mod_ecoti_000 / _001),
+// One ECOTI to a goggle. A goggle with two tubes (WTT's PVS-31A; the GPNVG-18's inner pair) has an ECOTI slot before each (mod_ecoti_000 / _001),
 // and the server's "conflicts with itself" is checked by the game only on worn gear (Slot.CheckConflictingItems returns
 // at once where the slot does not merge with its children, as in the stash). So an ECOTI is refused in one of a
 // goggle's ECOTI slots while another of them holds one (the user's: "PVS-31 怎么能放两个 ECOTI 呢，改成只允许放一个吧").

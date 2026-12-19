@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace EcotiFusion;
 
-// The goggles' ECOTI slots (mod_ecoti on the PVS-14, mod_ecoti_000 / _001 on the PVS-31A) are slots the game has no
+// The goggles' ECOTI slots (mod_ecoti on the PVS-14, mod_ecoti_000 / _001 on the PVS-31A and the GPNVG-18) are slots the game has no
 // picture for: ModSlotView.Show finds no "Slots/<name>" sprite and leaves the slot's back white. Our own silhouette
 // (item/ui/slot_mod_ecoti.png, built into this DLL, one for all three) is put there instead, once Show has run. Made
 // once, kept.

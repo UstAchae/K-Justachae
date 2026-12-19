@@ -24,7 +24,7 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
 {
     public const string Guid = "justachae.ecotifusion";
     public const string Name = "Justachae's ECOTI Clip-on Thermal";
-    public const string Version = "0.1.66";
+    public const string Version = "0.1.68";
     private const string Section = "ECOTI 夹式热像";
     private const string Advanced = "ECOTI 夹式热像 · 高级";
 
@@ -60,7 +60,7 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
         // ---- what to use: a few settings ----
         // the thermal channel works on its own whenever a goggle with an ECOTI is worn and flipped down; this is for testing only
         On = Config.Bind(Advanced, "调试：不夹 ECOTI 也开启", false,
-            new ConfigDescription("测试用：打开后，不夹 ECOTI 也在屏幕中间叠加热像。正常使用不用打开：在 PVS-14 或 PVS-31A 上夹好 ECOTI，戴上并放下夜视仪就会工作。", null, new ConfigurationManagerAttributes { IsAdvanced = true }));
+            new ConfigDescription("测试用：打开后，不夹 ECOTI 也在屏幕中间叠加热像。正常使用不用打开：在 PVS-14、GPNVG-18 或 PVS-31A 上夹好 ECOTI，戴上并放下夜视仪就会工作。", null, new ConfigurationManagerAttributes { IsAdvanced = true }));
         Show = Config.Bind(Section, "显示内容", ShowFullWhite,
             new ConfigDescription("ECOTI 的六种模式（游戏里用 ← → 切换）：全热像（白热 / 黑热）：圆里整幅热像，盖住夜视。巡逻（白热 / 黑热）：热像半透明叠在夜视上。轮廓（白热 / 黑热）：温差的边缘画成亮线，白热描热的一侧，黑热描冷的一侧。",
                 new AcceptableValueList<string>(ShowFullWhite, ShowFullBlack, ShowPatrolWhite, ShowPatrolBlack, ShowOutlineWhite, ShowOutlineBlack), new ConfigurationManagerAttributes { Order = 9 }));
@@ -448,7 +448,7 @@ internal static class EnvgFusion
     // frame (a few slots: no allocation).
     internal static EFT.Player? Wearer;
     internal static EFT.InventoryLogic.Item? WornDevice;
-    internal static string? EcotiSlot;   // which of the host's slots holds it (the PVS-31A: which tube)
+    internal static string? EcotiSlot;   // which of the host's slots holds it (the PVS-31A, the GPNVG-18: which tube)
     internal static bool Unpowered => false;   // (its own battery inside)
 
     internal static bool EnvgbDown

@@ -6,7 +6,7 @@ using UnityEngine;
 namespace EcotiFusion;
 
 // The ECOTI on its host goggles. The hosts' models have no node for the clip-on's slots (mod_ecoti on the PVS-14,
-// mod_ecoti_000 / _001 on WTT's PVS-31A), and the game leaves out a slot whose node it can't find: one is added before
+// mod_ecoti_000 / _001 on WTT's PVS-31A and the GPNVG-18's inner tubes), and the game leaves out a slot whose node it can't find: one is added before
 // the game attaches the mods, under the node and at the pose the server's db gives (server/db/items.json "hosts", built
 // into this DLL: one source for both). The objective's marker (ecoti_thermal_lens) of every ECOTI model made or placed
 // is noted, the lens camera stands at the one nearest the eye.
