@@ -9,7 +9,7 @@ namespace EcotiFusion;
 // mod_ecoti_000 / _001 on WTT's PVS-31A and the GPNVG-18's inner tubes), and the game leaves out a slot whose node it can't find: one is added before
 // the game attaches the mods, under the node and at the pose the server's db gives (server/db/items.json "hosts", built
 // into this DLL: one source for both). The objective's marker (ecoti_thermal_lens) of every ECOTI model made or placed
-// is noted, the lens camera stands at the one nearest the eye.
+// is noted: the one nearest the eye is the worn one (FittedClipOn).
 internal static class EcotiSlots
 {
     internal const string EcotiId = "6a4e0c0b0000000000000001";
@@ -153,7 +153,6 @@ internal static class EcotiSlots
         {
             if (item == null || itemView == null)
                 return;
-            EnvgFusion.GlassDirty = true;
             if (IsEcoti(item) || IsHost(item))
                 NoteLens(itemView.transform);
         }
