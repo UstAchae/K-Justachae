@@ -24,7 +24,7 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
 {
     public const string Guid = "justachae.ecotifusion";
     public const string Name = "Justachae's ECOTI Clip-on Thermal";
-    public const string Version = "0.1.79";
+    public const string Version = "0.1.80";
     private const string Section = "ECOTI 夹式热像";
     private const string Advanced = "ECOTI 夹式热像 · 高级";
 
@@ -46,6 +46,7 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
     internal static bool IsOutline(string? show) => show == ShowOutlineWhite || show == ShowOutlineBlack;
     internal static bool IsBlackHot(string? show) => show == ShowFullBlack || show == ShowPatrolBlack || show == ShowOutlineBlack;
     // the composite's pass: the picture (21) for full thermal and patrol, the lines (3) for the outline
+    internal static bool IsFull(string? show) => show == ShowFullWhite || show == ShowFullBlack;
     internal static bool IsPatrol(string? show) => show == ShowPatrolWhite || show == ShowPatrolBlack;
     internal static int ModePass(string? show) => IsOutline(show) ? 3 : 21;
     // x: 1 white hot, -1 black hot; y: how much of the picture (full thermal covers the tube's, patrol lies over it)
@@ -1803,7 +1804,7 @@ internal static class EnvgFusion
         if (SceneMaterial() && _markPass >= 0)
         {
             EFT.Player? player = Comfort.Common.Singleton<EFT.GameWorld>.Instantiated ? Comfort.Common.Singleton<EFT.GameWorld>.Instance.MainPlayer : null;
-            _sightsLate = SightLayer.Frame(player);
+            _sightsLate = SightLayer.Frame(player, EnvgFusionPlugin.IsFull(EnvgFusionPlugin.Show?.Value));
         }
         if (_sightsLate > 0)
         {
@@ -1826,7 +1827,8 @@ internal static class EnvgFusion
 
     // the window glass, and the lens of the magnified scope the game aims through, laid over the copies as an even surface
     // of their own (colour, normal, depth): long-wave infrared does not pass glass. A red dot's or holographic sight's
-    // window is left out: with the eye's own frame it would blank the thermal picture right where one aims.
+    // window is laid in full thermal only; in patrol and outline it is left out (the user's): it would blank the thermal
+    // picture right where one aims.
     private static void LayGlass(CommandBuffer cb, RenderTexture normals, RenderTexture depth, RenderTexture albedo)
     {
         if (!SceneMaterial())
@@ -1837,6 +1839,7 @@ internal static class EnvgFusion
         cb.SetRenderTarget(GlassTargets, GlassZId);
         cb.ClearRenderTarget(true, true, Color.clear);
         int drawn = ThermalScene.DrawGlass(cb, _sceneMaterial!, _glassPass);
+        drawn += SightLayer.DrawFaces(cb, _sceneMaterial!, _glassPass);   // (full thermal only)
         Renderer? lens = null;
         try { lens = EFT.CameraControl.CameraManager.Instance?.OpticCameraManager?.CurrentOpticSight?.LensRenderer; } catch (System.Exception) { }
         if (lens != null && lens.enabled && lens.gameObject.activeInHierarchy)

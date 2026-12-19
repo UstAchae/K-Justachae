@@ -13,8 +13,12 @@ namespace EcotiFusion;
 // of the G-buffer step, before the game's decals, its reflections and its lights; shadows, motion and depth as ever.
 // Each material is a copy of the game's with its G-buffer pass left out while the main camera draws (the game's own one
 // may be on another player's gun as well); the game's own are put back when the goggles are off.
+// In full thermal the glass hides what is behind it too (the user's, 2026-12-19: "全热模式你给我改成瞄具里看不到后面"), as
+// glass does to long-wave infrared: nothing is put off then, and the faces are laid into the copies with the windows'.
 internal static class SightLayer
 {
+    private static readonly List<(Renderer Renderer, int Sub)> _faces = new List<(Renderer, int)>();
+    private static bool _solid;
     private sealed class Part
     {
         public Renderer Renderer = null!;
@@ -51,8 +55,14 @@ internal static class SightLayer
     private static bool Named(string name) => name.IndexOf("linza", System.StringComparison.OrdinalIgnoreCase) >= 0 || name.IndexOf("lens", System.StringComparison.OrdinalIgnoreCase) >= 0;
 
     // at the start of the main camera's frame: how many of their parts are drawn late in it
-    internal static int Frame(EFT.Player? player)
+    // (solid: none of them, their glass is drawn by DrawFaces)
+    internal static int Frame(EFT.Player? player, bool solid)
     {
+        if (_solid != solid)
+        {
+            Drop();
+            _solid = solid;
+        }
         _listed.Clear();
         var aims = player?.ProceduralWeaponAnimation?.ScopeAimTransforms;
         if (aims != null)
@@ -114,11 +124,42 @@ internal static class SightLayer
                 other = IsSlot(t);
             if (other)
                 continue;
-            if (Take(r)) taken++;
+            if (_solid)
+                taken += TakeFaces(r);
+            else if (Take(r))
+                taken++;
         }
         _found.Clear(); _lods.Clear(); _skip.Clear();
-        if (_noted.Add(root.name))
-            Note?.Invoke("the sight " + root.name + ": the thermal picture sees through its glass only; " + taken + " glass part(s) drawn with the opaque scene, put after its copies");
+        if (_noted.Add(root.name + _solid))
+            Note?.Invoke("the sight " + root.name + (_solid ? ": its glass hides what is behind it (full thermal); " + taken + " glass face(s)"
+                : ": the thermal picture sees through its glass only; " + taken + " glass part(s) drawn with the opaque scene, put after its copies"));
+    }
+
+    // every glass face, whenever the game draws it: the window with the dot ("linza" in all of the game's sights, lying
+    // within the housing's opening), and the housing's own panes ("..._glass")
+    private static int TakeFaces(Renderer r)
+    {
+        int n = 0;
+        Material?[] game = r.sharedMaterials;
+        for (int i = 0; i < game.Length; i++)
+            if (game[i] != null && (Named(r.name) || Named(game[i]!.name) || game[i]!.name.IndexOf("glass", System.StringComparison.OrdinalIgnoreCase) >= 0))
+            {
+                _faces.Add((r, i));
+                n++;
+            }
+        return n;
+    }
+
+    internal static int DrawFaces(CommandBuffer cb, Material material, int pass)
+    {
+        int n = 0;
+        foreach ((Renderer r, int sub) in _faces)
+            if (r != null && r.enabled && !r.forceRenderingOff && r.gameObject.activeInHierarchy && r.isVisible)
+            {
+                cb.DrawRenderer(r, material, sub, pass);
+                n++;
+            }
+        return n;
     }
 
     internal static bool Take(Renderer r)
@@ -173,6 +214,7 @@ internal static class SightLayer
         foreach (Part part in _parts)
             Drop(part);
         _parts.Clear();
+        _faces.Clear();
         _sights.Clear();
         _again = false;
     }
