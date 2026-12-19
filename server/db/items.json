@@ -98,11 +98,55 @@
      ]
     }
    }
+  },
+  {
+   "name": "GPNVG-18",
+   "id": "5c0558060db834001b735271",
+   "slots": [
+    [
+     "mod_ecoti_000",
+     "6a4e0c0b0000000000000204"
+    ],
+    [
+     "mod_ecoti_001",
+     "6a4e0c0b0000000000000205"
+    ]
+   ],
+   "nodes": {
+    "mod_ecoti_000": {
+     "parent": "nvg_l3_gpnvg-18_anvis_LOD0",
+     "pos": [
+      0.0275,
+      -0.0527,
+      -0.0752
+     ],
+     "rot": [
+      0,
+      -0.258819,
+      0,
+      0.9659258
+     ]
+    },
+    "mod_ecoti_001": {
+     "parent": "nvg_l3_gpnvg-18_anvis_LOD0",
+     "pos": [
+      -0.0275,
+      -0.0527,
+      -0.0752
+     ],
+     "rot": [
+      0,
+      0.258819,
+      0,
+      0.9659258
+     ]
+    }
+   }
   }
  ],
  "slotLocales": {
   "en": "CLIP-ON THERMAL",
   "ch": "夹式热像"
  },
- "nodesNote": "Slot nodes the client adds to the hosts (the game turns the attached root +90 deg about x under a slot; these poses cancel it). ECOTI root = its clamp ring: ring 24 mm behind the objective's front so its projector stands just in front of the objective (user's photo: '你做的离夜视仪有些远'); on the PVS-14 turned 8 deg about the tube, body toward +x, clear of the battery housing. On the PVS-31A the left pod's (device_02, mod_ecoti_001) turned 40 deg about its objective axis, the body leaning toward the middle (user: '让它像中键倾斜一些', then '再多倾斜一些'); the right pod's (device_01, mod_ecoti_000) turned 90 deg the other way, the body level and pointing outward, away from the nose (user, 2026-11-27, with a photo: 'ECOTI 夹在右眼的位置改一下，改成这样夹在水平朝外的方向。现在的位置瞄准的时候热像把画面都挡住了')."
+ "nodesNote": "Slot nodes the client adds to the hosts (the game turns the attached root +90 deg about x under a slot; these poses cancel it). ECOTI root = its clamp ring: ring 24 mm behind the objective's front so its projector stands just in front of the objective (user's photo: '你做的离夜视仪有些远'); on the PVS-14 turned 8 deg about the tube, body toward +x, clear of the battery housing. On the PVS-31A the left pod's (device_02, mod_ecoti_001) turned 40 deg about its objective axis, the body leaning toward the middle (user: '让它像中键倾斜一些', then '再多倾斜一些'); the right pod's (device_01, mod_ecoti_000) turned 90 deg the other way, the body level and pointing outward, away from the nose (user, 2026-11-27, with a photo: 'ECOTI 夹在右眼的位置改一下，改成这样夹在水平朝外的方向。现在的位置瞄准的时候热像把画面都挡住了'). On the GPNVG-18 (user, 2026-12-19: either of the two middle objectives) the ring 21 mm behind the front of the inner right (mod_ecoti_000) or inner left (mod_ecoti_001) tube, the body down and leaning 30 deg outward: level outward it runs into the outer tube; from 30 deg outward to 45 deg inward it touches nothing."
 }

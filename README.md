@@ -1,8 +1,8 @@
 # K-ECOTI
 
-Safran DSI AN/PAS-29B ECOTI（增强型夹式热像仪），用于 SPT 4.1.6：卡在 PVS-14 或 PVS-31A 的物镜上，在那个目镜里画一个 30° 视场的圆，里面是热像。
+Safran DSI AN/PAS-29B ECOTI（增强型夹式热像仪），用于 SPT 4.1.6：卡在 PVS-14、GPNVG-18 或 PVS-31A 的物镜上，在那个目镜里画一个 30° 视场的圆，里面是热像。
 
-Safran DSI AN/PAS-29B ECOTI (enhanced clip-on thermal imager) for SPT 4.1.6: clamps onto a PVS-14's or PVS-31A's objective and lays a 30 degree thermal circle into that eyepiece.
+Safran DSI AN/PAS-29B ECOTI (enhanced clip-on thermal imager) for SPT 4.1.6: clamps onto a PVS-14's, GPNVG-18's or PVS-31A's objective and lays a 30 degree thermal circle into that eyepiece.
 
 ## 开发中
 
@@ -17,7 +17,7 @@ Safran DSI AN/PAS-29B ECOTI (enhanced clip-on thermal imager) for SPT 4.1.6: cla
 ## 物品
 
 - **ECOTI**：维和部队出售，$1400，LL3。
-- 装在 **PVS-14** 的新槽「夹式热像」上；装了 WTT-ContentBackport 时，也能装在它的 **PVS-31A** 左右任一镜筒上（同时只能装一个）。没装 WTT 不影响。
+- 装在 **PVS-14** 的新槽「夹式热像」上，或 **GPNVG-18** 中间两个镜筒的任意一个上（同时只能装一个）；装了 WTT-ContentBackport 时，也能装在它的 **PVS-31A** 左右任一镜筒上（同时只能装一个）。没装 WTT 不影响。
 - 自带电池，一直有电。
 - 真机参数：640×480、60 Hz 非制冷热像，视场 30°。
 - 六种模式（← → 切换）：全热像·白热、全热像·黑热、巡逻·白热、巡逻·黑热、轮廓·白热、轮廓·黑热。热像是投进夜视管里的光，黑热轮廓也照 Safran 的演示视频画成亮线（冷的一侧发亮）。

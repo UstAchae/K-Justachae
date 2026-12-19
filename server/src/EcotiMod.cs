@@ -20,7 +20,7 @@ public record ModMetadata : IModMetadata
     public string Name { get; init; } = "Justachae's ECOTI";
     public string Author { get; init; } = "UstAchae";
     public List<string>? Contributors { get; init; }
-    public SemanticVersioning.Version Version { get; init; } = new("0.1.62");  // one version for the whole K-ECOTI mod (client and server); bump on every change
+    public SemanticVersioning.Version Version { get; init; } = new("0.1.68");  // one version for the whole K-ECOTI mod (client and server); bump on every change
     public SemanticVersioning.Range SptVersion { get; init; } = new("~4.1.6");
     public bool HasPrepatcher { get; init; }
     public List<string>? Incompatibilities { get; init; }
@@ -30,7 +30,7 @@ public record ModMetadata : IModMetadata
 }
 
 // The AN/PAS-29B ECOTI (db/items.json): a plain attachment (the SCRA's template, its own bundle and size) sold by
-// Peacekeeper, and a new slot on each host that clamps it onto an objective: the PVS-14 (mod_ecoti) and, when
+// Peacekeeper, and a new slot on each host that clamps it onto an objective: the PVS-14 (mod_ecoti), the GPNVG-18 (mod_ecoti_000 / _001 on its inner right / left tube) and, when
 // WTT-ContentBackport is installed, its PVS-31A (mod_ecoti_000 on device_01, mod_ecoti_001 on device_02). Never a
 // dependency: a host that is not there is skipped. One ECOTI per goggle (user: "左右任选一边"): it conflicts with
 // itself. The hosts' prefabs have no node for the new slots; the client adds them (the game skips a slot with no node).
