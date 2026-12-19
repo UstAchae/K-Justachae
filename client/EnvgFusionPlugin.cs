@@ -24,7 +24,7 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
 {
     public const string Guid = "justachae.ecotifusion";
     public const string Name = "Justachae's ECOTI Clip-on Thermal";
-    public const string Version = "0.1.77";
+    public const string Version = "0.1.78";
     private const string Section = "ECOTI 夹式热像";
     private const string Advanced = "ECOTI 夹式热像 · 高级";
 
@@ -1030,13 +1030,12 @@ internal static class EnvgFusion
             return;
         if (_grassMaskCb == null || _grassMaskFrame != Time.frameCount || !GrassMaskWanted)
         {
-            if (_grassMaskCb != null && _grassMaskFrame != Time.frameCount)
-                _grassMaskCb.Clear();
-            if (_grassMaskCb != null)
-            {
-                _grassMaskCb.SetRenderTarget(GrassMask);
-                _grassMaskCb.ClearRenderTarget(false, true, Color.clear);
-            }
+            // no grass this frame: an empty mask, cleared here and now. (It was cleared by the grass's own command buffer,
+            // which is only made where grass is drawn: on a map without any, Factory, or indoors from the start, the mask
+            // kept what its memory held before, an old picture, and that was taken off the heat as grass: old outlines
+            // stood in the picture.)
+            _grassMaskCb?.Clear();
+            EnvgChain.Blank(GrassMask);
             return;
         }
         _grassMaskCb.SetGlobalVector(JitterId, new Vector4(jitter.x, jitter.y, 0f, 0f));
@@ -1270,6 +1269,7 @@ internal static class EnvgFusion
             Free(ref texture);
             texture = new RenderTexture(width, height, depth, format) { name = name, filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
             texture.Create();
+            EnvgChain.Blank(texture);
         }
         return texture;
     }
