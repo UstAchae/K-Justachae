@@ -24,7 +24,7 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
 {
     public const string Guid = "justachae.ecotifusion";
     public const string Name = "Justachae's ECOTI Clip-on Thermal";
-    public const string Version = "0.1.71";
+    public const string Version = "0.1.72";
     private const string Section = "ECOTI 夹式热像";
     private const string Advanced = "ECOTI 夹式热像 · 高级";
 
@@ -1722,7 +1722,7 @@ internal static class EnvgFusion
         }
         if (masks)
             cb.ReleaseTemporaryRT(DecalMaskId);
-        // the sights on the gun, now that the thermal picture has the surfaces, the people and the depth behind them
+        // the glass faces of the sights on the gun, now that the thermal picture has the surfaces, the people and the depth behind them
         _sightsLate = 0;
         if (masks && _markPass >= 0)
         {
