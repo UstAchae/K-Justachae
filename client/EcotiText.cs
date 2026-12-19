@@ -28,7 +28,7 @@ internal static class EcotiText
     private static readonly int FontId = Shader.PropertyToID("_EcotiTextFont");
     private static readonly int SdfId = Shader.PropertyToID("_EcotiTextSdf");
     private static readonly int StyleId = Shader.PropertyToID("_EcotiTextStyle");
-    internal const int Pass = 44;
+    internal const int Pass = 24;
     private const string Chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ ";
 
     internal static void ModeChanged() => _since = Time.unscaledTime;

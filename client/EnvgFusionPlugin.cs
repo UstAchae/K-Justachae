@@ -24,7 +24,7 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
 {
     public const string Guid = "justachae.ecotifusion";
     public const string Name = "Justachae's ECOTI Clip-on Thermal";
-    public const string Version = "0.1.64";
+    public const string Version = "0.1.66";
     private const string Section = "ECOTI 夹式热像";
     private const string Advanced = "ECOTI 夹式热像 · 高级";
 
@@ -233,7 +233,7 @@ internal static class EnvgFusion
     private static int _cropW, _cropH;
 
     // Over the screen (no eyepieces): the thermal field's own part of it, at the screen's centre (its half sizes as
-    // SetFieldAndParallax last set them, with the margin), not the whole screen: drawn whole it was rendered at 2 lens
+    // SetField last set them, with the margin), not the whole screen: drawn whole it was rendered at 2 lens
     // pixels per sensor pixel, and far rubble flickered there that did not in the eyepieces at 3 (the user's, K-3PS-C
     // off); its size only grows, as the eyepieces' crop
     private static Vector2 _screenHalf;
@@ -344,7 +344,6 @@ internal static class EnvgFusion
         EnvgChain.ResetHistory();
         _ringFilled = 0;
     }
-    private static readonly int ParallaxId = Shader.PropertyToID("_EnvgParallax");
     private static readonly int FieldId = Shader.PropertyToID("_EnvgField");
     private static readonly int GlowTexId = Shader.PropertyToID("_EnvgGlow");
     private static readonly AccessTools.FieldRef<SSAAImpl, Material> SsaaMaterial = AccessTools.FieldRefAccess<SSAAImpl, Material>("RenderTextureMaterialBicubic2");
@@ -358,7 +357,7 @@ internal static class EnvgFusion
 
     // the thermal picture's rectangle within the tubes' field, and the thermal lens's height over the tubes
     private static float _wideM11;   // the main camera's widest field seen (its projection's m11, smallest)
-    private static void SetFieldAndParallax(int width, int height)
+    private static void SetField(int width, int height)
     {
         float field = EnvgFusionPlugin.ThermalField?.Value ?? 1f;
         // the ECOTI's circle: its 30 degrees of the tube's field (the screen's height), times the field setting (w 2: a circle)
@@ -377,7 +376,6 @@ internal static class EnvgFusion
         Material.SetVector(FieldAtId, shown < 1f ? new Vector4(0.5f, 0.5f, shown, 1f) : Vector4.zero);
         // (no shift for the lens's place: the thermal picture lies exactly over the tube's; a shift by a fixed offset
         // doubled near things, the gun, where the per-pixel distance was guessed wrong)
-        Material.SetVector(ParallaxId, Vector4.zero);
     }
 
     // The thermal channel's latency: the lines, their glow and the heat shown from a few frames back (as many as the
@@ -571,7 +569,7 @@ internal static class EnvgFusion
         t.HistoryB = HistoryB; t.Blurred = Blurred; t.Surround = Surround; t.Across = Across; t.Edges = Edges; t.Presence = Presence;
         t.Density = Density; t.Glow = Glow; t.LocalSquare = LocalSquare; t.LocalMoments = LocalMoments; t.Ridge = Ridge;
         t.LitSoft = LitSoft; t.AlbedoSoft = AlbedoSoft; t.Motion = Motion; t.EdgeHistA = EdgeHistA; t.EdgeHistB = EdgeHistB;
-        t.FromMain = true; t.MotionReady = _motionReady; t.Frame = Time.frameCount;
+        t.MotionReady = _motionReady; t.Frame = Time.frameCount;
         t.Width = width; t.Height = height; t.Oversample = Oversample;
         t.CamToWorld = _camToWorld; t.Tan = _tan; t.DeltaTime = Time.unscaledDeltaTime;
         t.Amount = EnvgFusionPlugin.Amount?.Value ?? 1f;
@@ -665,7 +663,7 @@ internal static class EnvgFusion
                 _loggedScene = true;
                 EnvgFusionPlugin.Log?.LogInfo("ECOTI tube picture under the overlay: " + (scene != null ? scene.name + " " + scene.width + "x" + scene.height : "none (no fading in bright places)"));
             }
-            SetFieldAndParallax(width, height);
+            SetField(width, height);
             DelayThermal(show);
             _screenDraw.SetGlobalVector(I2DimId, Vector4.zero);
             _screenDraw.SetRenderTarget(destination);
@@ -745,8 +743,6 @@ internal static class EnvgFusion
         // faded in as the device settles, and out as the right pod (with the thermal module) swings up
         float settled = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.85f, 1f, EyepieceLink.Deployed)) * EnvgPods.RightShown;
         Material.SetVector(FieldAtId, new Vector4(at.x, at.y, settled, 1f));
-        // (no shift for the lens's place, as on the screen)
-        Material.SetVector(ParallaxId, Vector4.zero);
         int pass = EnvgFusionPlugin.ModePass(show);
         Material.SetVector(FusionId, EnvgFusionPlugin.ModeFusion(show));
         SetTubeTint();
@@ -808,12 +804,12 @@ internal static class EnvgFusion
         cb.SetGlobalVector(HudId, new Vector4(at.x, at.y + above, ring, aspect));
         int shown = Mathf.RoundToInt(heading) % 360;
         cb.SetGlobalVector(HudBId, new Vector4(shown, 0f, settled, dest.height));
-        cb.DrawMesh(_fuseQuad, Matrix4x4.identity, Material, 0, 42);
+        cb.DrawMesh(_fuseQuad, Matrix4x4.identity, Material, 0, 22);
         // the I2 gain bar while the gain changes and a moment after (the level the tubes have now)
         if (Time.unscaledTime < EnvgFusionPlugin.GainShownUntil)
         {
             cb.SetGlobalVector(GainBarId, new Vector4(at.x - halfWidth, at.y, halfHeight, I2Gain));
-            cb.DrawMesh(_fuseQuad, Matrix4x4.identity, Material, 0, 43);
+            cb.DrawMesh(_fuseQuad, Matrix4x4.identity, Material, 0, 23);
         }
         if (!_loggedHeading)
         {
@@ -962,9 +958,9 @@ internal static class EnvgFusion
 
     private static void RecordGrassMask(System.Collections.IList list, int layerMask)
     {
-        if (_main == null || !GrassMaskWanted)
+        if (_main == null || _lensCam == null || !GrassMaskWanted)
             return;
-        Camera into = _lensCam != null ? _lensCam : _main;
+        Camera into = _lensCam;
         if (_grassMaskCb == null || _grassMaskCamera != into)
         {
             if (_grassMaskCb != null && _grassMaskCamera != null)
