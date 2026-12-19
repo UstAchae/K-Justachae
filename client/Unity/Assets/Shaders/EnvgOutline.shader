@@ -213,7 +213,7 @@ Shader "Justachae/ECOTI/Outline"
         predicted = 0.0;
         float2 su = toScreen(cuv);
         float2 game = su - tex2Dlod(_EnvgRpMotion, float4(cuv, 0, 0)).xy;
-        if (_EnvgRpOn.x < 0.5 || tex2Dlod(_EnvgRpBody, float4(cuv, 0, 0)).r > 0.25)
+        if (_EnvgRpOn.x < 0.5 || tex2Dlod(_EnvgRpBody, float4(cuv, 0, 0)).g > 0.25)
             return toChainPrev(game);
         float d = tex2Dlod(_EnvgDepth, float4(cuv, 0, 0)).r;
         float3 view = float3((su.x * 2.0 - 1.0) * _EnvgRpTan.x, (su.y * 2.0 - 1.0) * _EnvgRpTan.y, -1.0) * d;
@@ -374,8 +374,9 @@ Shader "Justachae/ECOTI/Outline"
         {
             float2 q = (uv - centre) / max(_EnvgField.xy, 1e-4);
             float outside = (length(q) - 1.0) * _EnvgField.y;
-            // (faded in from the rim inward over z: the circle meets the tube's picture softly, as through the real one)
-            return fade * saturate(-outside / max(_EnvgField.z, 1e-4));
+            // (faded in over z, from a little outside the rim inward: the circle meets the tube's picture softly, as
+            // through the real one)
+            return fade * smoothstep(0.0, 1.0, (0.04 * _EnvgField.y - outside) / max(_EnvgField.z, 1e-4));
         }
         float2 d = abs(uv - centre) - _EnvgField.xy;
         float soft = max(_EnvgField.z, 1e-4);
@@ -921,7 +922,7 @@ Shader "Justachae/ECOTI/Outline"
             float4 _EnvgTan;           // xy: tan of half the field of view
             // _EnvgThermo (shared): x air (C), y heating per unit of absorbed light (C), z sky cooling (C), w path (m)
             float4 _EnvgThermo2;       // x: a material's residual heat (C), dark against light; y: body heat (0 off); z: ground patches (C)
-            sampler2D _EnvgBody;       // where people are (their share of each sensor pixel)
+            sampler2D _EnvgBody;       // r: how warm people show (0 the air, 1 bare skin), g: where they are (their share of each sensor pixel)
             sampler2D _EnvgNormalsSoft; // normals (rgb) averaged over several pixels
             sampler2D _EnvgFoliage;     // the share of rough (leafy) surfaces around
             float4 _EnvgGrassGain;      // x: the grass's texture of heat in the outline mode with the game's method; y: bare ground's warmth (C)
@@ -988,6 +989,26 @@ Shader "Justachae/ECOTI/Outline"
                         native -= cover * _EnvgGrassGain.x * (0.6 + 0.8 * patchesN);
                     }
                     native = lerp(native, 34.0, hotBody);
+                    // clothes hang in folds: where the cloth bulges it stands off the body and is cooler, in the creases
+                    // it lies on it and is warmer. The bulge from how the normals turn across the point, within the cloth
+                    // (skin is bare, hard gear has no folds to speak of), near enough for a fold to be seen
+                    if (_EnvgThermo2.w > 1.5 && hotBody > 0.3 && hotBody < 0.75 && d < 14.0)
+                    {
+                        float2 ft = _MainTex_TexelSize.xy * 1.5;
+                        float2 px = float2(ft.x, 0), py = float2(0, ft.y);
+                        float here = min(min(tex2D(_EnvgBody, i.uv + px).r, tex2D(_EnvgBody, i.uv - px).r), min(tex2D(_EnvgBody, i.uv + py).r, tex2D(_EnvgBody, i.uv - py).r));
+                        float dr = tex2D(_EnvgDepth, i.uv + px).r, dl = tex2D(_EnvgDepth, i.uv - px).r, du = tex2D(_EnvgDepth, i.uv + py).r, dd = tex2D(_EnvgDepth, i.uv - py).r;
+                        float off = max(max(abs(dr - d), abs(dl - d)), max(abs(du - d), abs(dd - d)));
+                        if (here > 0.3 && off < 0.05)
+                        {
+                            float3 right = float3(_EnvgCamToWorld._m00, _EnvgCamToWorld._m10, _EnvgCamToWorld._m20), up = float3(_EnvgCamToWorld._m01, _EnvgCamToWorld._m11, _EnvgCamToWorld._m21);
+                            float bulge = dot((tex2D(_EnvgNormals, i.uv + px).rgb - tex2D(_EnvgNormals, i.uv - px).rgb) * 2.0, right)
+                                        + dot((tex2D(_EnvgNormals, i.uv + py).rgb - tex2D(_EnvgNormals, i.uv - py).rgb) * 2.0, up);
+                            // (a limb's own roundness is not a fold)
+                            bulge = sign(bulge) * max(abs(bulge) - 0.15, 0.0);
+                            native -= 1.5 * clamp(bulge * 1.5, -1.0, 1.0) * saturate((14.0 - d) / 8.0);
+                        }
+                    }
                     native = lerp(air, native, exp(-d / max(_EnvgThermo.w, 1.0)));
                     return float4(native / 100.0, 0, native / 100.0, 1);
                 }
@@ -1161,7 +1182,7 @@ Shader "Justachae/ECOTI/Outline"
             CGPROGRAM
             #pragma vertex vertScreen
             #pragma fragment fragFusion
-            float4 _EnvgFusion;          // x: 1 white hot, -1 black hot; y: opacity
+            float4 _EnvgFusion;          // x: 1 white hot, -1 black hot; y: opacity; z: 1 only what is warm (patrol white hot)
             float4 _EnvgHeatView_TexelSize;
             sampler2D _EnvgLocal;        // the heat's mean and mean square around each point
             float4 _EnvgGainLimit;       // x: the smallest spread the gain stretches (C/100)
@@ -1203,6 +1224,10 @@ Shader "Justachae/ECOTI/Outline"
                 float3 dark = float3(0.13, 0.09, 0.05), mid = float3(0.55, 0.43, 0.30), light = float3(0.96, 0.89, 0.75);
                 // (the ECOTI: its picture through the host tube, in the tube's own colour)
                 float3 c = tubeTint() * v;
+                // (patrol, white hot: the tube's picture stays as it is and what is clearly warmer than the air, people,
+                // lights up in it. The whole scene laid half over it before dimmed or lit the circle against the rest)
+                if (_EnvgFusion.z > 0.5)
+                    field *= smoothstep(6.0, 16.0, h * 100.0 - _EnvgThermo.x);
                 return float4(c * _EnvgParams.z, _EnvgFusion.y * field);
             }
             ENDCG

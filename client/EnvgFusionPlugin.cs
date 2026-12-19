@@ -24,7 +24,7 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
 {
     public const string Guid = "justachae.ecotifusion";
     public const string Name = "Justachae's ECOTI Clip-on Thermal";
-    public const string Version = "0.1.78";
+    public const string Version = "0.1.79";
     private const string Section = "ECOTI 夹式热像";
     private const string Advanced = "ECOTI 夹式热像 · 高级";
 
@@ -46,9 +46,10 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
     internal static bool IsOutline(string? show) => show == ShowOutlineWhite || show == ShowOutlineBlack;
     internal static bool IsBlackHot(string? show) => show == ShowFullBlack || show == ShowPatrolBlack || show == ShowOutlineBlack;
     // the composite's pass: the picture (21) for full thermal and patrol, the lines (3) for the outline
+    internal static bool IsPatrol(string? show) => show == ShowPatrolWhite || show == ShowPatrolBlack;
     internal static int ModePass(string? show) => IsOutline(show) ? 3 : 21;
     // x: 1 white hot, -1 black hot; y: how much of the picture (full thermal covers the tube's, patrol lies over it)
-    internal static Vector4 ModeFusion(string? show) => new Vector4(IsBlackHot(show) ? -1f : 1f, show == ShowPatrolWhite || show == ShowPatrolBlack ? 0.5f : 1f, 0f, 0f);
+    internal static Vector4 ModeFusion(string? show) => new Vector4(IsBlackHot(show) ? -1f : 1f, IsPatrol(show) ? 0.5f : 1f, show == ShowPatrolWhite ? 1f : 0f, 0f);
     internal static ConfigEntry<BepInEx.Configuration.KeyboardShortcut>? NextMode, PreviousMode, GainUp, GainDown, LeftLight, RightLight;
     internal static ConfigEntry<float>? I2Level;
     private const float GainFullTravel = 2.5f;   // seconds for the gain to go from dark to full with an arrow held
@@ -355,6 +356,10 @@ internal static class EnvgFusion
 
     // the thermal picture's rectangle within the tubes' field, and the thermal lens's height over the tubes
     private static float _wideM11;   // the main camera's widest field seen (its projection's m11, smallest)
+    // how wide the circle's edge fades, as a share of its radius (the user's, 2026-12-19, from the maker's video: the full
+    // picture's rim falls from 90 to 10 percent over a twentieth of the radius, at 3:23; in patrol, at 3:12, no circle
+    // is to be seen). Up to then a clean rim of a couple of pixels.
+    private static float RimWidth(string? show) => EnvgFusionPlugin.IsOutline(show) ? 0.25f : EnvgFusionPlugin.IsPatrol(show) ? 0.35f : 0.085f;
     private static void SetField(int width, int height)
     {
         float field = EnvgFusionPlugin.ThermalField?.Value ?? 1f;
@@ -368,7 +373,7 @@ internal static class EnvgFusion
         m11 = _wideM11 > 0f ? _wideM11 : m11;
         float halfH = 0.5f * Mathf.Tan(15f * Mathf.Deg2Rad) * m11 * field, halfW = halfH * height / Mathf.Max(width, 1);
         _screenHalf = new Vector2(halfW, halfH);
-        Material!.SetVector(FieldId, new Vector4(halfW, halfH, 2f / Mathf.Max(height, 1), field > 0f ? 2f : 0f));
+        Material!.SetVector(FieldId, new Vector4(halfW, halfH, RimWidth(EnvgFusionPlugin.Show?.Value) * halfH, field > 0f ? 2f : 0f));
         // (over the screen: at its centre, faded as the right pod swings up)
         float shown = EnvgPods.RightShown;
         Material.SetVector(FieldAtId, shown < 1f ? new Vector4(0.5f, 0.5f, shown, 1f) : Vector4.zero);
@@ -743,7 +748,7 @@ internal static class EnvgFusion
         float share = EnvgFusionPlugin.ThermalField?.Value ?? 1f;
         // the ECOTI's circle in the host tube: its 30 degrees of the tube's field (w 2: a circle)
         float circle = EyepieceLink.CircleShare * radius * share;
-        Material.SetVector(FieldId, new Vector4(circle / aspect, circle, 2f / Mathf.Max(dest.height, 1), share > 0f ? 2f : 0f));   // (a clean rim, a couple of pixels: the user's)
+        Material.SetVector(FieldId, new Vector4(circle / aspect, circle, RimWidth(show) * circle, share > 0f ? 2f : 0f));
         // faded in as the device settles, and out as the right pod (with the thermal module) swings up
         float settled = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.85f, 1f, EyepieceLink.Deployed)) * EnvgPods.RightShown;
         Material.SetVector(FieldAtId, new Vector4(at.x, at.y, settled, 1f));
@@ -1368,7 +1373,7 @@ internal static class EnvgFusion
         Ensure(ref Foliage, fineWidth, fineHeight, 0, RenderTextureFormat.ARGBHalf, "Justachae ECOTI foliage");
         Ensure(ref HeatBase, fineWidth, fineHeight, 0, RenderTextureFormat.ARGBHalf, "Justachae ECOTI heat base");
         Ensure(ref GrassMask, fineWidth, fineHeight, 0, RenderTextureFormat.RHalf, "Justachae ECOTI grass mask");
-        Ensure(ref BodyMask, fineWidth, fineHeight, 0, RenderTextureFormat.RHalf, "Justachae ECOTI body heat");
+        Ensure(ref BodyMask, fineWidth, fineHeight, 0, RenderTextureFormat.RGHalf, "Justachae ECOTI body heat");
         if (EdgeHistA == null || EdgeHistA.width != width * Oversample || EdgeHistA.height != height * Oversample)
             EnvgChain.ResetHistory();
         Ensure(ref EdgeHistA, width * Oversample, height * Oversample, 0, RenderTextureFormat.RHalf, "Justachae ECOTI edges, followed A");
@@ -1440,7 +1445,95 @@ internal static class EnvgFusion
     // collected once and again only when one of them is gone (gear changed).
     private static Material? _bodyMaterial;
 
-    private static readonly Dictionary<EFT.Player, Renderer[]> _bodyRenderers = new Dictionary<EFT.Player, Renderer[]>();
+    // a person's renderers, and how warm each shows between the air (0) and bare skin (1) in the outline modes
+    private sealed class Worn
+    {
+        public Renderer[] Parts = System.Array.Empty<Renderer>();
+        public float[] Warm = System.Array.Empty<float>();
+        public bool[] Own = System.Array.Empty<bool>();   // the body's own mesh (it holds the hands)
+    }
+    private static readonly Dictionary<EFT.Player, Worn> _bodyRenderers = new Dictionary<EFT.Player, Worn>();
+    private static readonly int BodyPartId = Shader.PropertyToID("_EnvgBodyPart"), PalmLId = Shader.PropertyToID("_EnvgPalmL"), PalmRId = Shader.PropertyToID("_EnvgPalmR");
+
+    // What a thermal picture shows of a person (the maker's ECOTI video, patrol white hot, 3:12): face and hands bright,
+    // trousers about half way to the air, the jacket less, glasses a dark band over the face, the rifle the air's own.
+    private static Worn Dress(EFT.PlayerBody body, Renderer[] parts)
+    {
+        var worn = new Worn { Parts = parts, Warm = new float[parts.Length], Own = new bool[parts.Length] };
+        for (int k = 0; k < parts.Length; k++)
+            worn.Warm[k] = 0.08f;   // (the rifle, and whatever is not named below)
+        foreach (KeyValuePair<EFT.EBodyModelPart, EFT.Visual.LoddedSkin> skin in body.BodySkins)
+        {
+            if (skin.Value == null)
+                continue;
+            float warm = skin.Key == EFT.EBodyModelPart.Head ? 1f : skin.Key == EFT.EBodyModelPart.Feet ? 0.55f : 0.45f;
+            foreach (Renderer r in skin.Value.GetRenderers())
+            {
+                int at = System.Array.IndexOf(parts, r);
+                if (at < 0)
+                    continue;
+                worn.Warm[at] = warm;
+                worn.Own[at] = skin.Key == EFT.EBodyModelPart.Body || skin.Key == EFT.EBodyModelPart.Hands;
+            }
+        }
+        foreach (EFT.InventoryLogic.EquipmentSlot slot in Gear)
+        {
+            if (!body.SlotViews.TryGetByKey(slot, out EFT.PlayerBody.SlotView? view) || view == null)
+                continue;
+            Transform? model = view.Model != null ? view.Model.transform : null;
+            float warm = slot switch
+            {
+                EFT.InventoryLogic.EquipmentSlot.FaceCover => 0.6f,   // (cloth on the skin, warmed by the breath)
+                EFT.InventoryLogic.EquipmentSlot.Eyewear => 0.25f,
+                EFT.InventoryLogic.EquipmentSlot.Backpack => 0.15f,
+                _ => 0.22f,
+            };
+            for (int k = 0; k < parts.Length; k++)
+                if (parts[k] != null && (model != null && parts[k].transform.IsChildOf(model) || view.Renderers != null && System.Array.IndexOf(view.Renderers, parts[k]) >= 0))
+                    worn.Warm[k] = warm;
+        }
+        // (the warm ones first: the glasses' lens leaves no depth, and drawn before the face the face would cover it)
+        int[] order = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.OrderByDescending(System.Linq.Enumerable.Range(0, parts.Length), k => worn.Warm[k]));
+        return new Worn
+        {
+            Parts = System.Array.ConvertAll(order, k => worn.Parts[k]),
+            Warm = System.Array.ConvertAll(order, k => worn.Warm[k]),
+            Own = System.Array.ConvertAll(order, k => worn.Own[k]),
+        };
+    }
+    private static readonly EFT.InventoryLogic.EquipmentSlot[] Gear =
+    {
+        EFT.InventoryLogic.EquipmentSlot.TacticalVest, EFT.InventoryLogic.EquipmentSlot.ArmorVest, EFT.InventoryLogic.EquipmentSlot.Backpack,
+        EFT.InventoryLogic.EquipmentSlot.Headwear, EFT.InventoryLogic.EquipmentSlot.Earpiece, EFT.InventoryLogic.EquipmentSlot.FaceCover, EFT.InventoryLogic.EquipmentSlot.Eyewear,
+    };
+
+    private static Vector4 Palm(Transform? palm) => palm != null ? new Vector4(palm.position.x, palm.position.y, palm.position.z, 1f) : Vector4.zero;
+    private static void DrawWorn(CommandBuffer cb, EFT.Player owner, Worn worn, bool byPart, ref int drawn)
+    {
+        if (byPart)
+        {
+            PlayerBones? bones = owner.PlayerBones;
+            cb.SetGlobalVector(PalmLId, Palm(bones != null ? bones.LeftPalm : null));
+            cb.SetGlobalVector(PalmRId, Palm(bones != null ? bones.RightPalm : null));
+        }
+        else
+            cb.SetGlobalVector(BodyPartId, new Vector4(1f, 0f, 0f, 0f));
+        for (int k = 0; k < worn.Parts.Length; k++)
+        {
+            Renderer renderer = worn.Parts[k];
+            if (renderer == null || !renderer.enabled || !renderer.isVisible || !renderer.gameObject.activeInHierarchy
+                || renderer is ParticleSystemRenderer || renderer is LineRenderer || renderer is TrailRenderer)
+                continue;
+            if (!owner.IsYourPlayer && TakenOff(renderer, owner))
+                continue;
+            if (byPart)
+                cb.SetGlobalVector(BodyPartId, new Vector4(worn.Warm[k], worn.Own[k] ? 1f : 0f, 0f, 0f));
+            int subs = renderer.sharedMaterials.Length;
+            for (int sub = 0; sub < subs; sub++)
+                cb.DrawRenderer(renderer, _bodyMaterial, sub, 0);
+            drawn++;
+        }
+    }
     private static readonly List<EFT.Player> _bodyGone = new List<EFT.Player>();
     private static readonly int BodyTempId = Shader.PropertyToID("_EnvgBodyFull");
     private static readonly int BodyId = Shader.PropertyToID("_EnvgBody");
@@ -1532,39 +1625,33 @@ internal static class EnvgFusion
         List<EFT.Player>? players = Comfort.Common.Singleton<EFT.GameWorld>.Instance.AllAlivePlayersList;
         if (players == null || players.Count == 0)
             return;
-        cb.GetTemporaryRT(BodyTempId, -1, -1, 0, FilterMode.Bilinear, RenderTextureFormat.R8);
+        cb.GetTemporaryRT(BodyTempId, -1, -1, 0, FilterMode.Bilinear, RenderTextureFormat.RG16);
         cb.SetRenderTarget(BodyTempId, BuiltinRenderTextureType.CameraTarget);
         cb.ClearRenderTarget(false, true, Color.clear);
         int drawn = 0;
+        // (the parts of a person apart in the outline modes; the fused pictures keep the game's own method, one heat)
+        bool byPart = LinesShown;
         TrackDeaths(players);
         foreach (EFT.Player player in players)
         {
             // not the one looking: his own head and body sit around the camera (unseen) and would cover the view
             if (player == null || player.PlayerBody == null)
                 continue;
-            if (!_bodyRenderers.TryGetValue(player, out Renderer[] renderers) || System.Array.Exists(renderers, r => r == null))
+            if (!_bodyRenderers.TryGetValue(player, out Worn worn) || System.Array.Exists(worn.Parts, r => r == null))
             {
                 // the one looking: only his hands (and gloves), in view in front of him; his head and body sit around
                 // the camera unseen and would cover the view
+                Renderer[] renderers;
                 if (player.IsYourPlayer)
                     renderers = player.PlayerBody.BodySkins.TryGetValue(EFT.EBodyModelPart.Hands, out EFT.Visual.LoddedSkin hands) && hands != null
                         ? System.Linq.Enumerable.ToArray(hands.GetRenderers()) : System.Array.Empty<Renderer>();
                 else
                     renderers = player.PlayerBody.GetComponentsInChildren<Renderer>(true);
-                _bodyRenderers[player] = renderers;
+                worn = Dress(player.PlayerBody, renderers);
+                _bodyRenderers[player] = worn;
             }
-            foreach (Renderer renderer in renderers)
-            {
-                if (renderer == null || !renderer.enabled || !renderer.isVisible || !renderer.gameObject.activeInHierarchy
-                    || renderer is ParticleSystemRenderer || renderer is LineRenderer || renderer is TrailRenderer)
-                    continue;
-                if (!player.IsYourPlayer && TakenOff(renderer, player))
-                    continue;
-                int subs = renderer.sharedMaterials.Length;
-                for (int sub = 0; sub < subs; sub++)
-                    cb.DrawRenderer(renderer, _bodyMaterial, sub, 0);
-                drawn++;
-            }
+            // (your own hands and sleeves stay one heat: they are a blur before the goggle's lens)
+            DrawWorn(cb, player, worn, byPart && !player.IsYourPlayer, ref drawn);
         }
         // the dead, cooling: their warmth falls toward the air after death (Newton's law), the mask holds how warm
         if (_corpses.Count > 0)
@@ -1578,23 +1665,14 @@ internal static class EnvgFusion
                 float left = Mathf.Exp(-(float)System.Math.Max(now - corpse.Value, 0.0) / CorpseCooling);
                 if (left < 0.02f)
                     continue;
-                if (!_bodyRenderers.TryGetValue(dead, out Renderer[] renderers) || System.Array.Exists(renderers, r => r == null))
+                if (!_bodyRenderers.TryGetValue(dead, out Worn worn) || System.Array.Exists(worn.Parts, r => r == null))
                 {
-                    renderers = dead.PlayerBody.GetComponentsInChildren<Renderer>(true);
-                    _bodyRenderers[dead] = renderers;
+                    worn = Dress(dead.PlayerBody, dead.PlayerBody.GetComponentsInChildren<Renderer>(true));
+                    _bodyRenderers[dead] = worn;
                 }
                 cb.SetGlobalFloat(BodyCoolId, 1f - left);
-                foreach (Renderer renderer in renderers)
-                {
-                    if (renderer == null || !renderer.enabled || !renderer.isVisible || !renderer.gameObject.activeInHierarchy
-                        || renderer is ParticleSystemRenderer || renderer is LineRenderer || renderer is TrailRenderer)
-                        continue;
-                    if (TakenOff(renderer, dead))
-                        continue;
-                    int subs = renderer.sharedMaterials.Length;
-                    for (int sub = 0; sub < subs; sub++)
-                        cb.DrawRenderer(renderer, _bodyMaterial, sub, 0);
-                }
+                int dressed = 0;
+                DrawWorn(cb, dead, worn, byPart, ref dressed);
                 if (!_loggedCorpse)
                 {
                     _loggedCorpse = true;
