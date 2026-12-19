@@ -24,16 +24,16 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
 {
     public const string Guid = "justachae.ecotifusion";
     public const string Name = "Justachae's ECOTI Clip-on Thermal";
-    public const string Version = "0.1.74";
+    public const string Version = "0.1.75";
     private const string Section = "ECOTI 夹式热像";
     private const string Advanced = "ECOTI 夹式热像 · 高级";
 
     internal static ManualLogSource? Log;
     internal static ConfigEntry<bool>? On, WhitePhosphor;
     internal static ConfigEntry<float>? GrassAmount, ThermalField, Latency, MinSpread, BodyHeat, ShapeNeedsHeat, Washout, LineWidth, Brightness, Amount, TubeBrightness, Softness, Glow, Smoothing, AirTemperature, I2Noise, HeatEdges, GeometryEdges, Declutter, LocalContrast;
-    // the thermal picture's pixels to a degree (no setting any more). 24 was made at the user's word ("提高到 1.5 倍",
-    // 2026-12-19) and works (EnvgChain's Grain keeps the look), but waits: the frame rate comes first
-    internal const float PixelsPerDegree = 16f;
+    // the thermal picture's pixels to a degree (no setting any more). 24 from 16 at the user's word ("提高到 1.5 倍",
+    // 2026-12-19); what is counted in pixels keeps its look by EnvgChain's Grain
+    internal const float PixelsPerDegree = 24f;
     internal static ConfigEntry<int>? RenderScale;
     internal static ConfigEntry<string>? Show;
     // the ECOTI's modes (its own three: full thermal, patrol, outline), each white hot or black hot (the user's: "合进模式
