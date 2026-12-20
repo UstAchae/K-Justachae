@@ -12,7 +12,7 @@ public static class BuildShaders
         var build = new AssetBundleBuild
         {
             assetBundleName = "ecotifusion.bundle",
-            assetNames = new[] { "Assets/Shaders/EnvgOutline.shader", "Assets/Shaders/EnvgBodyMask.shader", "Assets/Shaders/EcotiGlassSurface.shader" },
+            assetNames = new[] { "Assets/Shaders/EnvgOutline.shader", "Assets/Shaders/EnvgBodyMask.shader", "Assets/Shaders/EcotiGlassSurface.shader", "Assets/Shaders/EnvgUpscale.shader" },
         };
         if (BuildPipeline.BuildAssetBundles(Out, new[] { build }, BuildAssetBundleOptions.ChunkBasedCompression | BuildAssetBundleOptions.StrictMode, BuildTarget.StandaloneWindows64) == null)
             throw new System.Exception("Build failed");
