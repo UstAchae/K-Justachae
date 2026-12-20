@@ -1244,7 +1244,7 @@ Shader "Justachae/ECOTI/Outline"
                 // (patrol, white hot: the tube's picture stays as it is and what is clearly warmer than the air, people,
                 // lights up in it. The whole scene laid half over it before dimmed or lit the circle against the rest)
                 if (_EnvgFusion.z > 0.5)
-                    field *= smoothstep(6.0, 16.0, h * 100.0 - _EnvgThermo.x);
+                    field *= smoothstep(3.0, 10.0, h * 100.0 - _EnvgThermo.x);
                 return float4(c * _EnvgParams.z, _EnvgFusion.y * field);
             }
             ENDCG
