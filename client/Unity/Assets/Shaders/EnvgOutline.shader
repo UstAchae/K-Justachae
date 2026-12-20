@@ -971,7 +971,9 @@ Shader "Justachae/ECOTI/Outline"
                 if (_EnvgThermo2.w > 0.5)
                 {
                     float hotBody = saturate(tex2D(_EnvgBody, i.uv).r);
-                    float native = air + 8.0 * albedo;
+                    // (patrol, w 1.2: what a surface's colour adds is kept small, or pale walls would light up as people do)
+                    bool patrol = _EnvgThermo2.w > 1.1 && _EnvgThermo2.w < 1.5;
+                    float native = air + (patrol ? 2.0 : 8.0) * albedo;
                     // ...and, from our own model, the vegetation: grass and leaves, thin and transpiring, sit a couple
                     // of degrees under what they grow on, each blade by how much of the sky it faces (the game's own
                     // method has no grass at all: its blades are the colour of the ground)
@@ -996,7 +998,7 @@ Shader "Justachae/ECOTI/Outline"
                     // clothes hang in folds: where the cloth bulges it stands off the body and is cooler, in the creases
                     // it lies on it and is warmer. The bulge from how the normals turn across the point, within the cloth
                     // (skin is bare, hard gear has no folds to speak of), near enough for a fold to be seen
-                    if (_EnvgThermo2.w > 1.5 && hotBody > 0.3 && hotBody < 0.75 && d < 14.0)
+                    if (_EnvgThermo2.w > 1.1 && hotBody > 0.3 && hotBody < 0.75 && d < 14.0)
                     {
                         float2 ft = _MainTex_TexelSize.xy * 1.5;
                         float2 px = float2(ft.x, 0), py = float2(0, ft.y);
@@ -1186,7 +1188,7 @@ Shader "Justachae/ECOTI/Outline"
             CGPROGRAM
             #pragma vertex vertScreen
             #pragma fragment fragFusion
-            float4 _EnvgFusion;          // x: 1 white hot, -1 black hot; y: opacity; z: 1 only what is warm (patrol white hot)
+            float4 _EnvgFusion;          // x: 1 white hot, -1 black hot; y: opacity; z: 1 only what is warm (patrol)
             float4 _EnvgHeatView_TexelSize;
             sampler2D _EnvgLocal;        // the heat's mean and mean square around each point
             float4 _EnvgGainLimit;       // x: the smallest spread the gain stretches (C/100)
@@ -1241,10 +1243,19 @@ Shader "Justachae/ECOTI/Outline"
                 float3 dark = float3(0.13, 0.09, 0.05), mid = float3(0.55, 0.43, 0.30), light = float3(0.96, 0.89, 0.75);
                 // (the ECOTI: its picture through the host tube, in the tube's own colour)
                 float3 c = tubeTint() * v;
-                // (patrol, white hot: the tube's picture stays as it is and what is clearly warmer than the air, people,
-                // lights up in it. The whole scene laid half over it before dimmed or lit the circle against the rest)
+                // (patrol: the tube's picture stays as it is and what is warmer than the air shows in it by how warm it
+                // is, not by the display's equalized levels. Measured on the maker's video, white hot, 3:12, as the share
+                // of the way from the background to the display's white: face and hands 1, trousers .75, jacket .5 to .6,
+                // boots and hat .3 to .4, the rifle and the ground 0. Black hot, of which there is no picture: the same
+                // shares toward dark)
                 if (_EnvgFusion.z > 0.5)
-                    field *= smoothstep(3.0, 10.0, h * 100.0 - _EnvgThermo.x);
+                {
+                    float above = h * 100.0 - _EnvgThermo.x;
+                    field *= saturate((above - 2.0) / 11.5);
+                    c = _EnvgFusion.x < 0.0 ? 0.0 : tubeTint();
+                    if (_EnvgFusion.x < 0.0)
+                        field *= 0.8;
+                }
                 return float4(c * _EnvgParams.z, _EnvgFusion.y * field);
             }
             ENDCG

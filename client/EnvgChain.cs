@@ -34,7 +34,7 @@ internal sealed class EnvgChainInput
     // settings (as the config sets them)
     public float Amount = 0.5f, Softness = 0.4f, Brightness = 1f, GlowAmount = 0.6f;
     public float ResidualHeat = 4f, BodyHeat = 1f, GroundPatches = 1.5f, Air = 15f, LightHeating = 15f, Daylight, SkyCooling = 4f;
-    public bool NativeMethod, NativeGrass;
+    public bool NativeMethod, NativeGrass, Patrol;
     public float GrassGain = 2f, RoadWarm = 2f;
     public float MinSpread = 3f;   // °C
     public float FoliageStepLo = 0.12f, FoliageStepHi = 0.3f;
@@ -284,7 +284,7 @@ internal static class EnvgChain
         if (t.GrassMask != null)
             cb.SetGlobalTexture(GrassMaskId, t.GrassMask);
         cb.SetGlobalVector(GrassGainId, new Vector4(t.GrassGain, t.RoadWarm, 0f, 0f));
-        cb.SetGlobalVector(Thermo2Id, new Vector4(t.ResidualHeat, t.BodyHeat, t.GroundPatches, t.NativeMethod ? (t.NativeGrass ? 2f : 1f) : 0f));
+        cb.SetGlobalVector(Thermo2Id, new Vector4(t.ResidualHeat, t.BodyHeat, t.GroundPatches, t.NativeMethod ? (t.NativeGrass ? 2f : t.Patrol ? 1.2f : 1f) : 0f));
         // only the sun heats surfaces enough to show (lamps and torches don't): the light's heating is scaled by daylight
         cb.SetGlobalVector(ThermoId, new Vector4(t.Air, t.LightHeating * t.Daylight, t.SkyCooling, 800f));
         // the shapes' outlines (and the foliage, which only they ask about): worked out only where they are drawn. They

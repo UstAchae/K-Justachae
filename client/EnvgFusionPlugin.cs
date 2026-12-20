@@ -24,7 +24,7 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
 {
     public const string Guid = "justachae.ecotifusion";
     public const string Name = "Justachae's ECOTI Clip-on Thermal";
-    public const string Version = "0.1.83";
+    public const string Version = "0.1.84";
     private const string Section = "ECOTI 夹式热像";
     private const string Advanced = "ECOTI 夹式热像 · 高级";
 
@@ -50,7 +50,7 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
     internal static bool IsPatrol(string? show) => show == ShowPatrolWhite || show == ShowPatrolBlack;
     internal static int ModePass(string? show) => IsOutline(show) ? 3 : 21;
     // x: 1 white hot, -1 black hot; y: how much of the picture (full thermal covers the tube's, patrol lies over it)
-    internal static Vector4 ModeFusion(string? show) => new Vector4(IsBlackHot(show) ? -1f : 1f, show == ShowPatrolBlack ? 0.5f : 1f, show == ShowPatrolWhite ? 1f : 0f, 0f);
+    internal static Vector4 ModeFusion(string? show) => new Vector4(IsBlackHot(show) ? -1f : 1f, 1f, IsPatrol(show) ? 1f : 0f, 0f);
     internal static ConfigEntry<BepInEx.Configuration.KeyboardShortcut>? NextMode, PreviousMode, GainUp, GainDown, LeftLight, RightLight;
     internal static ConfigEntry<float>? I2Level;
     private const float GainFullTravel = 2.5f;   // seconds for the gain to go from dark to full with an arrow held
@@ -66,7 +66,7 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
         On = Config.Bind(Advanced, "调试：不夹 ECOTI 也开启", false,
             new ConfigDescription("测试用：打开后，不夹 ECOTI 也在屏幕中间叠加热像。正常使用不用打开：在 PVS-14、GPNVG-18 或 PVS-31A 上夹好 ECOTI，戴上并放下夜视仪就会工作。", null, new ConfigurationManagerAttributes { IsAdvanced = true }));
         Show = Config.Bind(Section, "显示内容", ShowFullWhite,
-            new ConfigDescription("ECOTI 的六种模式（游戏里用 ← → 切换）：全热像（白热 / 黑热）：圆里整幅热像，盖住夜视。巡逻（白热 / 黑热）：热像半透明叠在夜视上。轮廓（白热 / 黑热）：温差的边缘画成亮线，白热描热的一侧，黑热描冷的一侧。",
+            new ConfigDescription("ECOTI 的六种模式（游戏里用 ← → 切换）：全热像（白热 / 黑热）：圆里整幅热像，盖住夜视。巡逻（白热 / 黑热）：夜视画面不变，只有比空气热的东西显出来，白热加亮，黑热压暗，越热越明显（脸和手最明显，其次裤子、上衣）。轮廓（白热 / 黑热）：温差的边缘画成亮线，白热描热的一侧，黑热描冷的一侧。",
                 new AcceptableValueList<string>(ShowFullWhite, ShowFullBlack, ShowPatrolWhite, ShowPatrolBlack, ShowOutlineWhite, ShowOutlineBlack), new ConfigurationManagerAttributes { Order = 9 }));
         GrassAmount = Config.Bind(Section, "草的轮廓强度", 2f,
             new ConfigDescription("轮廓模式里，草比地面冷多少（°C）：草丛和草地边缘（路边、空地）的线由此而来。越大线越多越亮；0 是没有草的线（原版方法本来的样子）。",
@@ -691,6 +691,7 @@ internal static class EnvgFusion
         t.NativeMethod = true;   // the game's own method (the T-7's), the only one
         t.GrassGain = EnvgFusionPlugin.GrassAmount?.Value ?? 2f;
         // the grass from our model joins the game's method in the outline mode only
+        t.Patrol = EnvgFusionPlugin.IsPatrol(EnvgFusionPlugin.Show?.Value);
         t.NativeGrass = EnvgFusionPlugin.IsOutline(EnvgFusionPlugin.Show?.Value);
         return t;
     }
@@ -1749,8 +1750,8 @@ internal static class EnvgFusion
         cb.SetRenderTarget(BodyTempId, BuiltinRenderTextureType.CameraTarget);
         cb.ClearRenderTarget(false, true, Color.clear);
         int drawn = 0;
-        // (the parts of a person apart in the outline modes; the fused pictures keep the game's own method, one heat)
-        bool byPart = LinesShown;
+        // (the parts of a person apart in the outline and patrol modes; the full pictures keep the game's own method, one heat)
+        bool byPart = LinesShown || EnvgFusionPlugin.IsPatrol(EnvgFusionPlugin.Show?.Value);
         TrackDeaths(players);
         foreach (EFT.Player player in players)
         {
