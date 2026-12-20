@@ -81,7 +81,7 @@ internal static class EnvgChain
     private static readonly int DeclutterId = Shader.PropertyToID("_EnvgDeclutter");
 
     private static RenderTexture? _agcCoarse, _agcMean, _agcA, _agcB;
-    private static bool _edgeFlip, _edgeHistoryValid;
+    private static bool _edgeFlip, _edgeHistoryValid, _agcStale;
 
     // the thermal core's gain control (mean and mean square of the picture, followed over a second)
     internal static RenderTexture? Agc => _agcB;
@@ -328,6 +328,7 @@ internal static class EnvgChain
         if (t.Frame >= 0 && (Ran < 0 || t.Frame != Ran + 1))
         {
             ResetHistory();
+            _agcStale = true;
             // (noted when it comes back after a gap: once per gap, the first few)
             if (Ran >= 0 && t.Frame - Ran > 1 && _gapNoted != Ran && _gapsLogged < 5)
             {
@@ -389,7 +390,9 @@ internal static class EnvgChain
             // flatten everything on the ground), followed over a second
             RenderTexture agcCoarse = Ensure(ref _agcCoarse, 32, 18, RenderTextureFormat.ARGBFloat, "Justachae F-PANO AGC 32");
             RenderTexture agcMean = Ensure(ref _agcMean, 1, 1, RenderTextureFormat.RGFloat, "Justachae F-PANO AGC");
-            bool agcFresh = _agcA == null;
+            // (after a gap too: the gain of the view before it was followed to this one's for seconds)
+            bool agcFresh = _agcA == null || _agcStale;
+            _agcStale = false;
             Ensure(ref _agcA, 1, 1, RenderTextureFormat.RGFloat, "Justachae F-PANO AGC A");
             Ensure(ref _agcB, 1, 1, RenderTextureFormat.RGFloat, "Justachae F-PANO AGC B");
             (_agcA, _agcB) = (_agcB, _agcA);

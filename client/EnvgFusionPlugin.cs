@@ -24,7 +24,7 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
 {
     public const string Guid = "justachae.ecotifusion";
     public const string Name = "Justachae's ECOTI Clip-on Thermal";
-    public const string Version = "0.1.80";
+    public const string Version = "0.1.81";
     private const string Section = "ECOTI 夹式热像";
     private const string Advanced = "ECOTI 夹式热像 · 高级";
 
@@ -317,6 +317,10 @@ internal static class EnvgFusion
     private static bool _loggedScene;
     private static bool _hePending;
     private static float _heLastTime;
+    // worn again, the display's range was still that of the view it was taken off at, and the picture's brightness crept
+    // to this one's for seconds (the user's, 2026-12-20): taken at once after a gap, and for the first moment after it
+    private const float HeGap = 0.5f, HeSettles = 0.5f;
+    private static float _heSince = -10f;
 
     // the fused display's equalization, from the small picture of this frame read back (a frame or two later)
     private static void RequestHistogram()
@@ -332,7 +336,9 @@ internal static class EnvgFusion
             if (request.hasError)
                 return;
             float now = Time.unscaledTime;
-            EnvgChain.BuildLut(request.GetData<float>(), (EnvgFusionPlugin.MinSpread?.Value ?? 3f) * 4f, now - _heLastTime, false);
+            if (now - _heLastTime > HeGap)
+                _heSince = now;
+            EnvgChain.BuildLut(request.GetData<float>(), (EnvgFusionPlugin.MinSpread?.Value ?? 3f) * 4f, now - _heLastTime, now - _heSince < HeSettles);
             _heLastTime = now;
         });
     }
@@ -514,6 +520,45 @@ internal static class EnvgFusion
         Shader.SetGlobalVector(TubeTintId, top > 0.05f ? new Vector4(c.r / top, c.g / top, c.b / top, 1f) : new Vector4(1f, 1f, 1f, 1f));
     }
 
+    // The tube's own colour, read off its picture round the circle (EnvgOutline.shader pass 43) and followed over a second
+    // and a half. It was worked out anew for every pixel of every frame: walking, what stood at the circle's edge changed the colour
+    // of the whole picture, and where that was dark it went over to the colour the game has for the goggle, a yellow green
+    // for the PVS-14, and back (the user's, 2026-12-20: "一闪一闪的，感觉发黄"). In the dark the last one seen is kept.
+    private const float TintFollow = 1.5f;
+    private const int TintPass = 43;
+    private static readonly int TintWasId = Shader.PropertyToID("_EcotiTintWas"), TintNowId = Shader.PropertyToID("_EcotiTintNow");
+    private static readonly int TintEaseId = Shader.PropertyToID("_EcotiTintEase");
+    private static RenderTexture? _tintA, _tintB;
+    private static int _tintFrame = -10;
+    private static float _tintTime;
+    private static bool _loggedTint;
+
+    private static void SteadyTint(CommandBuffer cb)
+    {
+        if (Material == null || _tintFrame == Time.frameCount)
+            return;
+        Ensure(ref _tintA, 1, 1, 0, RenderTextureFormat.ARGBHalf, "Justachae ECOTI tube colour A");
+        Ensure(ref _tintB, 1, 1, 0, RenderTextureFormat.ARGBHalf, "Justachae ECOTI tube colour B");
+        (_tintA, _tintB) = (_tintB, _tintA);
+        float since = Time.unscaledTime - _tintTime;
+        _tintTime = Time.unscaledTime;
+        _tintFrame = Time.frameCount;
+        cb.SetGlobalTexture(TintWasId, _tintA);
+        // (worn again: another goggle's tube it may be, taken as it is)
+        cb.SetGlobalVector(TintEaseId, new Vector4(since > 0.5f ? 1f : 1f - Mathf.Exp(-since / TintFollow), 0f, 0f, 0f));
+        cb.Blit(Texture2D.whiteTexture, _tintB, Material, TintPass);
+        cb.SetGlobalTexture(TintNowId, _tintB);
+        if (!_loggedTint && SystemInfo.supportsAsyncGPUReadback)
+        {
+            _loggedTint = true;
+            cb.RequestAsyncReadback(_tintB, 0, TextureFormat.RGBAFloat, request =>
+            {
+                if (!request.hasError)
+                    EnvgFusionPlugin.Log?.LogInfo("ECOTI tube colour followed over time: " + request.GetData<Vector4>()[0].ToString("F2") + " (w 1: read off the tube's picture)");
+            });
+        }
+    }
+
     // the worn ECOTI's model (its clamp ring's root, ecoti_pas29b) on the goggle worn, down or up; null if none
     // (kept while it stands: looked for again only when it is gone or hidden, or the goggle changed; the eyepieces were
     // told on and off a few times a second while the camera's distance to it wavered)
@@ -675,6 +720,7 @@ internal static class EnvgFusion
             }
             SetField(width, height);
             DelayThermal(show);
+            SteadyTint(_screenDraw);
             _screenDraw.SetGlobalVector(I2DimId, Vector4.zero);
             _screenDraw.SetRenderTarget(destination);
             _screenDraw.SetViewport(new Rect(0f, 0f, width, height));
@@ -769,6 +815,7 @@ internal static class EnvgFusion
         EyepieceLink.SetGain(I2Gain);
         // (a plain copy whenever nothing is to be dimmed here: the copy through our own pass 37 put green fringes along
         // every bright edge of the tube's picture, in game; found by the user, gone with the plain copy)
+        SteadyTint(_fuseDraw);
         bool dimHere = !EyepieceLink.TakesGain && I2Gain < 0.999f;
         _fuseDraw.SetGlobalVector(I2DimId, new Vector4(dimHere ? 1f - I2Gain : 0f, 0f, 0f, 0f));
         if (dimHere)
@@ -1221,6 +1268,8 @@ internal static class EnvgFusion
         _abcDraw?.Release();
         _abcDraw = null;
         EnvgChain.Release();
+        Free(ref _tintA);
+        Free(ref _tintB);
         Free(ref _abcCoarse);
         Free(ref _abcMean);
         Free(ref AbcA);

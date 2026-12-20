@@ -349,19 +349,13 @@ Shader "Justachae/ECOTI/Outline"
     {
         return _EcotiTubeGainOn.x > 0.5 ? saturate(tex2Dlod(_EcotiTubeGain, float4(0.5, 0.5, 0, 0)).r) : 1.0;
     }
+    // (w 1 once it has been read: worked out once a frame and followed over time, pass 43)
+    sampler2D _EcotiTintNow, _EcotiTintWas;
+    float4 _EcotiTintEase;
+    float3 tubeColour() { return _EcotiTint.w > 0.5 ? _EcotiTint.rgb : float3(1, 1, 1); }
     float3 tubeTint()
     {
-        float2 centre = _EnvgFieldAt.w > 0.5 ? _EnvgFieldAt.xy : float2(0.5, 0.5);
-        float3 sum = 0;
-        [unroll] for (int k = 0; k < 12; k++)
-        {
-            float a = k * 0.5235988;
-            sum += tex2Dlod(_EnvgScene, float4(centre + float2(cos(a), sin(a)) * _EnvgField.xy * 1.04, 0, 0)).rgb;
-        }
-        float top = max(sum.r, max(sum.g, sum.b));
-        if (top > 0.06)
-            return sum / top * tubeGain();
-        return (_EcotiTint.w > 0.5 ? _EcotiTint.rgb : float3(1, 1, 1)) * tubeGain();
+        return tex2Dlod(_EcotiTintNow, float4(0.5, 0.5, 0, 0)).rgb * tubeGain();
     }
     float thermalField(float2 uv)
     {
@@ -1961,6 +1955,36 @@ Shader "Justachae/ECOTI/Outline"
                 if (_EnvgGlassKind.x < 2.5)
                     return float4(g.r, 0, 0, g.g);
                 return float4(0, 0, 0, g.a);
+            }
+            ENDCG
+        }
+
+        // 43: the tube's colour round the circle, into one pixel: this frame's, as far as it is bright enough to tell,
+        // eased into the one kept over frames (_EcotiTintWas, w 1 once there is one)
+        Pass
+        {
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment fragTint
+            #pragma target 3.0
+            float4 fragTint(v2f i) : SV_Target
+            {
+                float2 centre = _EnvgFieldAt.w > 0.5 ? _EnvgFieldAt.xy : float2(0.5, 0.5);
+                float3 sum = 0;
+                [unroll] for (int k = 0; k < 12; k++)
+                {
+                    float a = k * 0.5235988;
+                    sum += saturate(tex2Dlod(_EnvgScene, float4(centre + float2(cos(a), sin(a)) * _EnvgField.xy * 1.04, 0, 0)).rgb);
+                }
+                float top = max(sum.r, max(sum.g, sum.b));
+                float4 was = tex2Dlod(_EcotiTintWas, float4(0.5, 0.5, 0, 0));
+                float3 now = sum / max(top, 1e-4);
+                float4 tint = was;
+                if (was.a < 0.5)
+                    tint = top > 0.06 ? float4(now, 1) : float4(tubeColour(), 0);
+                else
+                    tint.rgb = lerp(was.rgb, now, _EcotiTintEase.x * smoothstep(0.06, 0.6, top));
+                return tint;
             }
             ENDCG
         }
