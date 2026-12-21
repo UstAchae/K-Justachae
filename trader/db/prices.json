@@ -253,6 +253,36 @@
           1
         ]
       ]
+    },
+    {
+      "id": "67a0c0de5249534500000001",
+      "name": "Picatinny riser short black",
+      "price": 2000
+    },
+    {
+      "id": "67a0c0de5249534500000004",
+      "name": "Picatinny riser short FDE",
+      "price": 2000
+    },
+    {
+      "id": "67a0c0de5249534500000002",
+      "name": "Picatinny riser medium black",
+      "price": 2500
+    },
+    {
+      "id": "67a0c0de5249534500000005",
+      "name": "Picatinny riser medium FDE",
+      "price": 2500
+    },
+    {
+      "id": "67a0c0de5249534500000003",
+      "name": "Picatinny riser long black",
+      "price": 3000
+    },
+    {
+      "id": "67a0c0de5249534500000006",
+      "name": "Picatinny riser long FDE",
+      "price": 3000
     }
   ],
   "presetRecipes": {
