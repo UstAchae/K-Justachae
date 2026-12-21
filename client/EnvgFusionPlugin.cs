@@ -24,7 +24,7 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
 {
     public const string Guid = "justachae.ecotifusion";
     public const string Name = "Justachae's ECOTI Clip-on Thermal";
-    public const string Version = "0.1.87";
+    public const string Version = "0.1.88";
     private const string Section = "ECOTI 夹式热像";
     private const string Advanced = "ECOTI 夹式热像 · 高级";
 
@@ -160,7 +160,7 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
         // ← →: the device's modes (not while a menu, the inventory or the map has the cursor)
         if (EnvgFusion.Active && Show != null && !Cursor.visible)
         {
-            int step = alt ? 0 : NextMode != null && NextMode.Value.IsDown() ? 1 : PreviousMode != null && PreviousMode.Value.IsDown() ? -1 : 0;
+            int step = alt || ClipOnLink.TakesModeArrows ? 0 : NextMode != null && NextMode.Value.IsDown() ? 1 : PreviousMode != null && PreviousMode.Value.IsDown() ? -1 : 0;
             if (step != 0)
             {
                 int at = System.Array.IndexOf(Modes, Show.Value);
