@@ -20,11 +20,12 @@ namespace EcotiFusion;
 // goggle's OLED overlay adds its picture to the tube's.
 [BepInPlugin(Guid, Name, Version)]
 [BepInDependency("justachae.thirdpersoncamera", BepInDependency.DependencyFlags.SoftDependency)]
+[BepInDependency(JustachaeSettings.HostGuid, BepInDependency.DependencyFlags.SoftDependency)]
 public sealed class EnvgFusionPlugin : BaseUnityPlugin
 {
     public const string Guid = "justachae.ecotifusion";
     public const string Name = "Justachae's ECOTI Clip-on Thermal";
-    public const string Version = "0.1.95";
+    public const string Version = "0.1.96";
     private const string Section = "ECOTI 夹式热像";
     private const string Advanced = "ECOTI 夹式热像 · 高级";
 
@@ -63,56 +64,56 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
         Log = Logger;
         // ---- what to use: a few settings ----
         // the thermal channel works on its own whenever a goggle with an ECOTI is worn and flipped down; this is for testing only
-        On = Config.Bind(Advanced, "调试：不夹 ECOTI 也开启", false,
+        On = JustachaeSettings.Bind(this, Advanced, "调试：不夹 ECOTI 也开启", false,
             new ConfigDescription("测试用：打开后，不夹 ECOTI 也在屏幕中间叠加热像。正常使用不用打开：在 PVS-14、GPNVG-18 或 PVS-31A 上夹好 ECOTI，戴上并放下夜视仪就会工作。", null, new ConfigurationManagerAttributes { IsAdvanced = true }));
-        Show = Config.Bind(Section, "显示内容", ShowFullWhite,
+        Show = JustachaeSettings.Bind(this, Section, "显示内容", ShowFullWhite,
             new ConfigDescription("ECOTI 的六种模式（游戏里用 ← → 切换）：全热像（白热 / 黑热）：圆里整幅热像，盖住夜视。巡逻（白热 / 黑热）：夜视画面不变，只有比空气热的东西显出来，白热加亮，黑热压暗，越热越明显（脸和手最明显，其次裤子、上衣）。轮廓（白热 / 黑热）：温差的边缘画成亮线，白热描热的一侧，黑热描冷的一侧。",
                 new AcceptableValueList<string>(ShowFullWhite, ShowFullBlack, ShowPatrolWhite, ShowPatrolBlack, ShowOutlineWhite, ShowOutlineBlack), new ConfigurationManagerAttributes { Order = 9 }));
-        GrassAmount = Config.Bind(Section, "草的轮廓强度", 2f,
+        GrassAmount = JustachaeSettings.Bind(this, Section, "草的轮廓强度", 2f,
             new ConfigDescription("轮廓模式里，草比地面冷多少（°C）：草丛和草地边缘（路边、空地）的线由此而来。越大线越多越亮；0 是没有草的线（原版方法本来的样子）。",
                 new AcceptableValueRange<float>(0f, 5f), new ConfigurationManagerAttributes { Order = 8 }));
-        NextMode = Config.Bind(Section, "下一个模式", new BepInEx.Configuration.KeyboardShortcut(KeyCode.RightArrow),
+        NextMode = JustachaeSettings.Bind(this, Section, "下一个模式", new BepInEx.Configuration.KeyboardShortcut(KeyCode.RightArrow),
             new ConfigDescription("切到下一个模式（纯夜视 → 轮廓 → 白热融合 → 黑热融合）。", null, new ConfigurationManagerAttributes { Order = 8 }));
-        PreviousMode = Config.Bind(Section, "上一个模式", new BepInEx.Configuration.KeyboardShortcut(KeyCode.LeftArrow),
+        PreviousMode = JustachaeSettings.Bind(this, Section, "上一个模式", new BepInEx.Configuration.KeyboardShortcut(KeyCode.LeftArrow),
             new ConfigDescription("切到上一个模式。", null, new ConfigurationManagerAttributes { Order = 8 }));
-        Brightness = Config.Bind(Section, "轮廓亮度", 1f,
+        Brightness = JustachaeSettings.Bind(this, Section, "轮廓亮度", 1f,
             new ConfigDescription("轮廓线有多亮。", new AcceptableValueRange<float>(0f, 4f), new ConfigurationManagerAttributes { Order = 8 }));
-        Amount = Config.Bind(Section, "轮廓多少", 1f,
+        Amount = JustachaeSettings.Bind(this, Section, "轮廓多少", 1f,
             new ConfigDescription("画多少线：越大，越弱的边缘也画出来（更多细纹）；越小，只剩明显的轮廓。", new AcceptableValueRange<float>(0f, 1f), new ConfigurationManagerAttributes { Order = 7 }));
 
         // ---- tuning: kept to the defaults unless there is a reason (shown with Advanced settings ticked) ----
         var advanced = new ConfigurationManagerAttributes { IsAdvanced = true };
-        LineWidth = Config.Bind(Advanced, "线宽（像素）", 1.5f,
+        LineWidth = JustachaeSettings.Bind(this, Advanced, "线宽（像素）", 1.5f,
             new ConfigDescription("轮廓线的半宽，屏幕像素。", new AcceptableValueRange<float>(0.5f, 4f), advanced));
-        Softness = Config.Bind(Advanced, "边缘过渡", 0.4f,
+        Softness = JustachaeSettings.Bind(this, Advanced, "边缘过渡", 0.4f,
             new ConfigDescription("线从阈值到满亮度的过渡宽度（以场景温差为单位）。越大，弱边缘越淡、越渐变。", new AcceptableValueRange<float>(0.01f, 3f), advanced));
-        HeatEdges = Config.Bind(Advanced, "热源轮廓强度", 1f,
+        HeatEdges = JustachaeSettings.Bind(this, Advanced, "热源轮廓强度", 1f,
             new ConfigDescription("由温差得到的轮廓有多强。0 是不画。", new AcceptableValueRange<float>(0f, 3f), advanced));
-        GeometryEdges = Config.Bind(Advanced, "几何轮廓强度", 0f,
+        GeometryEdges = JustachaeSettings.Bind(this, Advanced, "几何轮廓强度", 0f,
             new ConfigDescription("由深度和表面朝向得到的外形轮廓有多强。0 是不画。", new AcceptableValueRange<float>(0f, 3f), advanced));
-        Glow = Config.Bind(Advanced, "光晕", 0.6f,
+        Glow = JustachaeSettings.Bind(this, Advanced, "光晕", 0.6f,
             new ConfigDescription("线条周围光晕的强度。", new AcceptableValueRange<float>(0f, 3f), advanced));
-        RenderScale = Config.Bind(Advanced, "热像渲染倍数", 1,
+        RenderScale = JustachaeSettings.Bind(this, Advanced, "热像渲染倍数", 1,
             new ConfigDescription("按传感器分辨率的几倍处理。1（默认）像真传感器，细碎的叶子平均成一团，线少而稳；2 细节多、线碎。", new AcceptableValueRange<int>(1, 2), advanced));
-        Smoothing = Config.Bind(Advanced, "镜头模糊（像素）", 1f,
+        Smoothing = JustachaeSettings.Bind(this, Advanced, "镜头模糊（像素）", 1f,
             new ConfigDescription("热像镜头的衍射模糊。越大只剩大的温差轮廓。", new AcceptableValueRange<float>(0f, 6f), advanced));
-        AirTemperature = Config.Bind(Advanced, "气温（°C）", 15f,
+        AirTemperature = JustachaeSettings.Bind(this, Advanced, "气温（°C）", 15f,
             new ConfigDescription("热像的基准温度。", new AcceptableValueRange<float>(-30f, 45f), advanced));
-        ThermalField = Config.Bind(Advanced, "热像视场（相对夜视管）", 1f,
+        ThermalField = JustachaeSettings.Bind(this, Advanced, "热像视场（相对夜视管）", 1f,
             new ConfigDescription("热像画面是夜视管圆形视野里的一个 4:3 矩形：1 是真机的比例：宽为夜视管视野直径的 0.68、高 0.52。矩形外只有夜视画面。0 是铺满全屏。", new AcceptableValueRange<float>(0f, 1.5f), advanced));
-        Latency = Config.Bind(Advanced, "热像延迟（毫秒）", 0f,
+        Latency = JustachaeSettings.Bind(this, Advanced, "热像延迟（毫秒）", 0f,
             new ConfigDescription("非制冷热像探测器加数字处理和显示的延迟：转头时轮廓比夜视画面慢这么多。0 是不延迟。", new AcceptableValueRange<float>(0f, 60f), advanced));
-        MinSpread = Config.Bind(Advanced, "热像增益上限（°C）", 3f,
+        MinSpread = JustachaeSettings.Bind(this, Advanced, "热像增益上限（°C）", 3f,
             new ConfigDescription("热像增益的上限：整个画面温差小于这个值时（比如夜里），不会再把细小温差放大成满屏的线。", new AcceptableValueRange<float>(0.3f, 20f), advanced));
-        BodyHeat = Config.Bind(Advanced, "人体发热", 1f,
+        BodyHeat = JustachaeSettings.Bind(this, Advanced, "人体发热", 1f,
             new ConfigDescription("人（玩家、敌人，连同身上的装备）比环境热，在热像里最醒目。1 是衣物表面约 28°C，0 是不发热。", new AcceptableValueRange<float>(0f, 1.5f), advanced));
-        ShapeNeedsHeat = Config.Bind(Advanced, "外形轮廓需温差", 1f,
+        ShapeNeedsHeat = JustachaeSettings.Bind(this, Advanced, "外形轮廓需温差", 1f,
             new ConfigDescription("像真热像：物体的外形只在两侧有温差的地方出线（树冠对天空、人对环境），叶子对叶子这种温度一样的地方不出线。0 是外形全画。", new AcceptableValueRange<float>(0f, 1f), advanced));
-        Washout = Config.Bind(Advanced, "亮处淡出", 1f,
+        Washout = JustachaeSettings.Bind(this, Advanced, "亮处淡出", 1f,
             new ConfigDescription("热像轮廓和夜视画面是两束光相加：被灯照亮、夜视画面接近发白的地方，轮廓融进亮背景里看不出来，暗处的轮廓才醒目（像实物视频里那样）。0 是不淡出。", new AcceptableValueRange<float>(0f, 1f), advanced));
-        Declutter = Config.Bind(Advanced, "去杂乱", 0f,
+        Declutter = JustachaeSettings.Bind(this, Advanced, "去杂乱", 0f,
             new ConfigDescription("线密集的地方（树冠）压暗。0 是不压。", new AcceptableValueRange<float>(0f, 1f), advanced));
-        LocalContrast = Config.Bind(Advanced, "局部对比", 0.35f,
+        LocalContrast = JustachaeSettings.Bind(this, Advanced, "局部对比", 0.35f,
             new ConfigDescription("按周围的温差定边缘强弱（小温差在大温差旁也显出来）。0 是按全画面。", new AcceptableValueRange<float>(0f, 1f), advanced));
         Camera.onPreRender += EnvgFusion.OnPreRender;
         Camera.onPostRender += EnvgFusion.OnPostRender;
