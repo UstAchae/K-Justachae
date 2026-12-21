@@ -53,6 +53,30 @@
      "_tpl": "5a16b9fffcdbcb0176308b34",
      "parentId": "86e0d50c4742cd5456f22c1e",
      "slotId": "mod_equipment"
+    },
+    {
+     "_id": "7d2ec3ad8f490cf15d672ea6",
+     "_tpl": "6a4f9a400000000000000051",
+     "parentId": "86e0d50c4742cd5456f22c1e",
+     "slotId": "mod_flashlight_000"
+    },
+    {
+     "_id": "dcfca5659f0bc61dc780b3f1",
+     "_tpl": "6a4f9a400000000000000041",
+     "parentId": "86e0d50c4742cd5456f22c1e",
+     "slotId": "mod_flashlight_001"
+    },
+    {
+     "_id": "a0bdf5a4130c7729d42490ee",
+     "_tpl": "6a4f9a400000000000000061",
+     "parentId": "86e0d50c4742cd5456f22c1e",
+     "slotId": "mod_tactical_001"
+    },
+    {
+     "_id": "524834129403f66fc03646fb",
+     "_tpl": "6a4f9a400000000000000061",
+     "parentId": "86e0d50c4742cd5456f22c1e",
+     "slotId": "mod_tactical_000"
     }
    ]
   },
@@ -114,6 +138,30 @@
      "_tpl": "6a4e0c0b0000000000000001",
      "parentId": "65a96f93322f65a226aed90f",
      "slotId": "mod_ecoti"
+    },
+    {
+     "_id": "825001dd3f074fd3d8b6fa68",
+     "_tpl": "6a4f9a400000000000000051",
+     "parentId": "6081d75ba9a5027e1ad0d8de",
+     "slotId": "mod_flashlight_000"
+    },
+    {
+     "_id": "f8320a45854ed388809f037b",
+     "_tpl": "6a4f9a400000000000000041",
+     "parentId": "6081d75ba9a5027e1ad0d8de",
+     "slotId": "mod_flashlight_001"
+    },
+    {
+     "_id": "59459dcdf899528c5de1d497",
+     "_tpl": "6a4f9a400000000000000061",
+     "parentId": "6081d75ba9a5027e1ad0d8de",
+     "slotId": "mod_tactical_001"
+    },
+    {
+     "_id": "608e2003c3b2391eb6d2f342",
+     "_tpl": "6a4f9a400000000000000061",
+     "parentId": "6081d75ba9a5027e1ad0d8de",
+     "slotId": "mod_tactical_000"
     }
    ]
   },
@@ -122,6 +170,30 @@
     {
      "_id": "eb81367b0066f43d0877fd34",
      "_tpl": "6a4f9a400000000000000012"
+    },
+    {
+     "_id": "884bf37cbcf1ea3293d62fc8",
+     "_tpl": "6a4f9a400000000000000062",
+     "parentId": "eb81367b0066f43d0877fd34",
+     "slotId": "mod_tactical_001"
+    },
+    {
+     "_id": "d49b85d38b6055b5bcc30e62",
+     "_tpl": "6a4f9a400000000000000062",
+     "parentId": "eb81367b0066f43d0877fd34",
+     "slotId": "mod_tactical_000"
+    },
+    {
+     "_id": "fb98dc325eaf744fbc1009e7",
+     "_tpl": "6a4f9a400000000000000052",
+     "parentId": "eb81367b0066f43d0877fd34",
+     "slotId": "mod_flashlight_000"
+    },
+    {
+     "_id": "a05d19952b07b65f726dee26",
+     "_tpl": "6a4f9a400000000000000042",
+     "parentId": "eb81367b0066f43d0877fd34",
+     "slotId": "mod_flashlight_001"
     }
    ]
   },
@@ -146,6 +218,30 @@
     {
      "_id": "58636e04e72832eb6c5bc254",
      "_tpl": "6a4f9a400000000000000011"
+    },
+    {
+     "_id": "124d06bf15f2b455e44396af",
+     "_tpl": "6a4f9a400000000000000051",
+     "parentId": "58636e04e72832eb6c5bc254",
+     "slotId": "mod_flashlight_000"
+    },
+    {
+     "_id": "bf06ed0ab593824915cdbe0c",
+     "_tpl": "6a4f9a400000000000000041",
+     "parentId": "58636e04e72832eb6c5bc254",
+     "slotId": "mod_flashlight_001"
+    },
+    {
+     "_id": "5e03f7a3a6f5a3ddf31945a0",
+     "_tpl": "6a4f9a400000000000000061",
+     "parentId": "58636e04e72832eb6c5bc254",
+     "slotId": "mod_tactical_001"
+    },
+    {
+     "_id": "f9552ca09e36ccd8cd9a8d26",
+     "_tpl": "6a4f9a400000000000000061",
+     "parentId": "58636e04e72832eb6c5bc254",
+     "slotId": "mod_tactical_000"
     }
    ]
   },
@@ -309,13 +405,13 @@
     },
     {
      "_id": "ec5fa16cccc8447e23ded7e0",
-     "_tpl": "6a4f9a400000000000000042",
+     "_tpl": "6a4f9a400000000000000052",
      "parentId": "6b1ac7cb7ee3e5212c6683ee",
      "slotId": "mod_flashlight_000"
     },
     {
      "_id": "16b45ea560367a753338bc62",
-     "_tpl": "6a4f9a400000000000000052",
+     "_tpl": "6a4f9a400000000000000042",
      "parentId": "6b1ac7cb7ee3e5212c6683ee",
      "slotId": "mod_flashlight_001"
     },

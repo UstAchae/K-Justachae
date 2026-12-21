@@ -138,46 +138,40 @@
       "id": "6a4f9a400000000000000042",
       "name": "HL2-A black",
       "price": 38000,
-      "single": false,
-      "flea": true
+      "single": false
     },
     {
       "id": "6a4f9a400000000000000041",
       "name": "HL2-A FDE",
       "price": 38000,
       "barter": true,
-      "single": false,
-      "flea": true
+      "single": false
     },
     {
       "id": "6a4f9a400000000000000052",
       "name": "MPLS black",
       "price": 16000,
-      "single": false,
-      "flea": true
+      "single": false
     },
     {
       "id": "6a4f9a400000000000000051",
       "name": "MPLS FDE",
       "price": 16000,
       "barter": true,
-      "single": false,
-      "flea": true
+      "single": false
     },
     {
       "id": "6a4f9a400000000000000062",
       "name": "HEL-STAR black",
       "price": 50000,
-      "single": false,
-      "flea": true
+      "single": false
     },
     {
       "id": "6a4f9a400000000000000061",
       "name": "HEL-STAR FDE",
       "price": 50000,
       "barter": true,
-      "single": false,
-      "flea": true
+      "single": false
     },
     {
       "id": "6a4e0c0b0000000000000001",

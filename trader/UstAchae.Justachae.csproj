@@ -4,7 +4,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <OutputType>Library</OutputType>
-    <Version>0.4.10</Version>
+    <Version>0.4.11</Version>
     <AssemblyName>UstAchae.Justachae</AssemblyName>
     <RootNamespace>UstAchae.Justachae</RootNamespace>
     <EnableDynamicLoading>true</EnableDynamicLoading>
