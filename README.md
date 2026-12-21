@@ -12,14 +12,14 @@ Close the game and the server, then extract the `BepInEx` and `SPT_Runtime` fold
 
 | 包含的模组 | 版本 |
 |---|---|
-| Justachae（商人） | 0.4.8 |
-| [K-ENVG-B](https://github.com/UstAchae/K-ENVG-B) | 0.73.46 |
-| [K-FPANO](https://github.com/UstAchae/K-FPANO) | 0.2.95 |
-| K-ECOTI | 0.1.55 |
-| [K-ClipOnSight](https://github.com/UstAchae/K-ClipOnSight) | 0.2.1 |
+| Justachae（商人） | 0.4.11 |
+| [K-ENVG-B](https://github.com/UstAchae/K-ENVG-B) | 0.73.75 |
+| [K-FPANO](https://github.com/UstAchae/K-FPANO) | 0.2.129 |
+| K-ECOTI | 0.1.95 |
+| [K-ClipOnSight](https://github.com/UstAchae/K-ClipOnSight) | 0.3.6 |
 
-单独装过这些模组也没关系，文件夹同名，直接覆盖。装了 Justachae 以后，这些物品只有他卖：维和部队不再卖，也不能在跳蚤市场上架（头灯、MPLS、频闪灯除外：Justachae 不单独卖，可以去跳蚤市场找）。
-Already have some of these installed? The folders have the same names; just overwrite. With Justachae installed he is their only seller: Peacekeeper no longer sells them and they cannot be listed on the flea market (except the HL2-A, MPLS and HEL-STAR lights: he does not sell them alone; look on the flea market).
+单独装过这些模组也没关系，文件夹同名，直接覆盖。装了 Justachae 以后，这些物品只有他卖：维和部队不再卖，也不能在跳蚤市场上架。
+Already have some of these installed? The folders have the same names; just overwrite. With Justachae installed he is their only seller: Peacekeeper no longer sells them and they cannot be listed on the flea market.
 
 ### AN/PVS-27 和 UTC XII 的模型 / The AN/PVS-27 and UTC XII models
 
@@ -29,13 +29,13 @@ Both models come from CGTrader. Their author, Akinaro, allows them in mods as lo
 
 ## 商人卖什么 / What he sells
 
-一级就能买，库存无限。他只卖整套（下表）。黑色的用卢布买，价格是里面所有零件加起来；沙色的和带 ECOTI 的用以物易物，换吃的、喝的、日用品和零件：
+一级就能买，库存无限。他只卖整套（下表）和夹式瞄具的增高座。黑色的用卢布买，价格是里面所有零件加起来；沙色的和带 ECOTI 的用以物易物，换吃的、喝的、日用品和零件：
 
 | 整套 | 换什么 |
 |---|---|
 | ENVG-B（沙色，带眼罩） | 四种香烟各 10 包、SurvL 打火机 1 个 |
 | RAILINK + F-PANO + 灯（沙色） | GPNVG-18 1 个、T-7 1 个、5 号电池 6 个、工具套组 1 个 |
-| RAILINK（沙色） | 牙膏 1 个、洗发水 1 瓶、卫生纸 1 卷、肥皂 1 块 |
+| RAILINK（沙色，自带灯和频闪灯） | 牙膏 1 个、洗发水 1 瓶、卫生纸 1 卷、肥皂 1 块 |
 | AN/PVS-27（沙色） | Tetriz 游戏机 1 台 |
 | UTC XII（沙色） | 特殊女郎海报 1 张 |
 | ECOTI | 一个用卢布买；另一个换方便面 12 包、应急用水 12 袋、固体燃料 3 个、火柴 2 盒、罐装咖啡豆 1 罐 |
@@ -49,7 +49,7 @@ Both models come from CGTrader. Their author, Akinaro, allows them in mods as lo
 | PVS-14（左眼） | 马宝路香烟 5 包、打火机 1 个 |
 | PVS-14（右眼） | 维生素 1 瓶、布洛芬 1 瓶、0.6 升瓶装水 1 瓶 |
 
-Loyalty 1, unlimited stock, sets only. Black sets for roubles (the sum of their parts); FDE sets and those with ECOTI by barter for the lists above.
+Loyalty 1, unlimited stock, sets and the risers for the clip-on sights only. Black sets for roubles (the sum of their parts); FDE sets and those with ECOTI by barter for the lists above.
 
 黑色整套的价格用到的零件价格：
 
@@ -61,24 +61,27 @@ Loyalty 1, unlimited stock, sets only. Black sets for roubles (the sum of their 
 | UTC XII | 1,800,000 |
 | AN/PVS-30 | 950,000 |
 | AN/PVS-27 | 900,000 |
-| RAILINK | 83,000 |
+| RAILINK（不算灯；整套连灯 237,000） | 83,000 |
 | HEL-STAR 频闪灯 | 50,000 |
 | HL2-A 头灯 | 38,000 |
 | MPLS 灯 | 16,000 |
 | ENVG-B 眼罩 | 3,000 |
+| 增高座：短 / 中 / 长（黑色、沙色都用卢布买） | 2,000 / 2,500 / 3,000 |
 
 作为参照：游戏里 T-7 热成像目镜卖 17,388,000 卢布，最贵的热成像瞄具 FLIR RS-32 卖 676,550 卢布。
 
-- **夜视仪**：ENVG-B（黑色、沙色，带眼罩）；F-PANO 装在 RAILINK 上（黑色、沙色，带灯和频闪灯）；单独的 RAILINK。
+- **夜视仪**：ENVG-B（黑色、沙色，带眼罩）；F-PANO 装在 RAILINK 上（黑色、沙色，带灯和频闪灯）；单独的 RAILINK（黑色、沙色）。灯和频闪灯是 RAILINK 的一部分，不单独卖。
 - **头盔整套**：凯门鳄头盔 + RAILINK + F-PANO；EXFIL 头盔（狼棕色）+ RAILINK + PVS-14 + ECOTI。
 - **ECOTI**：单独的 ECOTI 夹式热像仪（两个：一个卢布，一个以物易物）。
 - **夹式瞄具**：AN/PVS-27（黑色、沙色）、AN/PVS-30、UTC XII（黑色、沙色）。
+- **增高座**：短、中、长三种皮卡汀尼增高座（黑色、沙色），垫在夹式瞄具下面，可以叠加。
 - **PVS-14**：Norotos 支架 + 双燕尾槽 + PVS-14。
 
-- **Night vision**: ENVG-B (black, FDE, with eyecup); F-PANO on a RAILINK (black, FDE, with lights and strobes); RAILINK on its own.
+- **Night vision**: ENVG-B (black, FDE, with eyecup); F-PANO on a RAILINK (black, FDE, with lights and strobes); RAILINK on its own (black, FDE). The lights and strobes are part of the RAILINK and are not sold alone.
 - **Helmet sets**: Caiman + RAILINK + F-PANO; EXFIL (coyote) + RAILINK + PVS-14 + ECOTI.
 - **ECOTI** on its own.
 - **Clip-on sights**: AN/PVS-27 (black, FDE), AN/PVS-30, UTC XII (black, FDE).
+- **Risers**: short, medium and long Picatinny risers (black, FDE) that go under a clip-on sight and stack.
 - **PVS-14**: Norotos mount + dual dovetail + PVS-14.
 
 ### 需要 WTT-ContentBackport 的整套 / Sets that need WTT-ContentBackport
@@ -108,7 +111,7 @@ dotnet build trader -c Release -p:SptPath=<SPT_Runtime 文件夹>
 python package.py 0.3.0-beta.1 <游戏文件夹>
 ```
 
-`package.py` 把商人和游戏里已装好的四个物品模组打成 `dist/K-Justachae-<版本>.zip`。
+`package.py` 把商人、旁边四个物品模组仓库里编译好的服务端部分和游戏里装好的客户端插件打成 `dist/K-Justachae-<版本>.zip`。
 
 ## 模型来源 / Model credits
 
