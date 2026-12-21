@@ -10,6 +10,7 @@ installed in the game; their client plugins are copied as installed in that game
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import zipfile
@@ -48,9 +49,23 @@ def add_tree(z, src, dest):
 def add_server(z, name, src, dll):
     dest = f"{SERVER}/{name}"
     z.write(dll, f"{dest}/{os.path.basename(dll)}")
-    z.write(os.path.join(src, "bundles.json"), f"{dest}/bundles.json")
-    with open(os.path.join(src, "bundles.json"), encoding="utf-8-sig") as f:
-        keys = [m["key"] for m in json.load(f)["manifest"]]
+    # (the clip-ons' own list is in their mods.py; the bundles.json beside their files is an old one, without the risers)
+    if name == "UstAchae-ClipOnSight":
+        sys.path.insert(0, os.path.join(REPOS, "EFTClipOnSight"))
+        import mods
+        listed = mods.manifest("all", mods.MODS["all"]["shipped"])
+    else:
+        with open(os.path.join(src, "bundles.json"), encoding="utf-8-sig") as f:
+            listed = json.load(f)
+    z.writestr(f"{dest}/bundles.json", json.dumps(listed, indent=2))
+    keys = [m["key"] for m in listed["manifest"]]
+    # Every model of ours an item names must be among them.
+    for root, _, files in os.walk(os.path.join(src, "db")):
+        for file in files:
+            with open(os.path.join(root, file), encoding="utf-8-sig") as f:
+                lost = set(re.findall(r"ustachae_\w+/\w+\.bundle", f.read())) - set(keys)
+            if lost:
+                sys.exit(f"{name}: {file} uses bundles that are not listed: {', '.join(sorted(lost))}")
     for key in keys:
         z.write(os.path.join(src, "bundles", key), f"{dest}/bundles/{key}")
     return 2 + len(keys) + add_tree(z, os.path.join(src, "db"), f"{dest}/db")
