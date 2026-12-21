@@ -4,7 +4,7 @@ Usage: python package.py <version> [game folder]
   version      e.g. 0.3.0-beta.1 (goes into the zip's name)
   game folder  the SPT install the client plugins are taken from (default: three folders up)
 
-The trader comes from this repo (build it first: dotnet build trader -c Release). The server parts of ENVG-B, F-PANO,
+The trader comes from this repo (build it first: dotnet build trader -c Release; sh client/build.sh). The server parts of ENVG-B, F-PANO,
 ECOTI and the clip-on sights come from their own repos beside this one (build them there first), whatever way they are
 installed in the game; their client plugins are copied as installed in that game folder.
 """
@@ -76,7 +76,8 @@ def main():
     game = os.path.abspath(sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "..", ".."))
     trader = os.path.join(HERE, "trader")
     dll = os.path.join(trader, "bin", "Release", "UstAchae.Justachae.dll")
-    for need in [dll] + [os.path.join(game, m) for m in CLIENTS] + [os.path.join(REPOS, p) for _, src, d in SERVERS for p in (src, d)]:
+    f12 = os.path.join(HERE, "client", "bin", "UstAchae.Justachae.Client.dll")
+    for need in [dll, f12] + [os.path.join(game, m) for m in CLIENTS] + [os.path.join(REPOS, p) for _, src, d in SERVERS for p in (src, d)]:
         if not os.path.exists(need):
             sys.exit(f"missing: {need}")
     os.makedirs(os.path.join(HERE, "dist"), exist_ok=True)
@@ -84,6 +85,7 @@ def main():
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         t = f"{SERVER}/UstAchae-Justachae"
         z.write(dll, f"{t}/UstAchae.Justachae.dll")
+        z.write(f12, f"{CLIENT}/UstAchae-Justachae/UstAchae.Justachae.Client.dll")
         for f in ("goods.json", "trader-base.json", "prices.json"):
             # (as committed: goods being tried out in the working copy are not for a release)
             z.writestr(f"{t}/db/{f}", subprocess.run(["git", "show", f"HEAD:trader/db/{f}"], cwd=HERE, check=True, capture_output=True).stdout)

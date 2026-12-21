@@ -12,14 +12,18 @@ Close the game and the server, then extract the `BepInEx` and `SPT_Runtime` fold
 
 | 包含的模组 | 版本 |
 |---|---|
-| Justachae（商人） | 0.4.11 |
-| [K-ENVG-B](https://github.com/UstAchae/K-ENVG-B) | 0.73.75 |
-| [K-FPANO](https://github.com/UstAchae/K-FPANO) | 0.2.129 |
-| K-ECOTI | 0.1.95 |
-| [K-ClipOnSight](https://github.com/UstAchae/K-ClipOnSight) | 0.3.6 |
+| Justachae（商人） | 0.4.12 |
+| [K-ENVG-B](https://github.com/UstAchae/K-ENVG-B) | 0.73.76 |
+| [K-FPANO](https://github.com/UstAchae/K-FPANO) | 0.2.130 |
+| K-ECOTI | 0.1.96 |
+| [K-ClipOnSight](https://github.com/UstAchae/K-ClipOnSight) | 0.3.7 |
 
 单独装过这些模组也没关系，文件夹同名，直接覆盖。装了 Justachae 以后，这些物品只有他卖：维和部队不再卖，也不能在跳蚤市场上架。
 Already have some of these installed? The folders have the same names; just overwrite. With Justachae installed he is their only seller: Peacekeeper no longer sells them and they cannot be listed on the flea market.
+
+游戏里按 F12，这几个物品模组的设置都在一个“Justachae”条目下面。单独安装其中某个模组时，它仍有自己的条目。以前存过的设置会自动带过来。
+
+In the F12 window the settings of all these item mods stand under one entry, "Justachae". Installed without this package, each mod keeps its own entry. Settings saved earlier are carried over.
 
 ### AN/PVS-27 和 UTC XII 的模型 / The AN/PVS-27 and UTC XII models
 
@@ -108,6 +112,7 @@ python trader/scripts/export_case.py <存档.json> trader/db/goods.json
 
 ```
 dotnet build trader -c Release -p:SptPath=<SPT_Runtime 文件夹>
+sh client/build.sh <游戏文件夹>
 python package.py 0.3.0-beta.1 <游戏文件夹>
 ```
 
