@@ -24,7 +24,7 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
 {
     public const string Guid = "justachae.ecotifusion";
     public const string Name = "Justachae's ECOTI Clip-on Thermal";
-    public const string Version = "0.1.93";
+    public const string Version = "0.1.94";
     private const string Section = "ECOTI 夹式热像";
     private const string Advanced = "ECOTI 夹式热像 · 高级";
 
@@ -387,7 +387,7 @@ internal static class EnvgFusion
             float now = Time.unscaledTime;
             if (now - _heLastTime > HeGap)
                 _heSince = now;
-            EnvgChain.BuildLut(request.GetData<float>(), (EnvgFusionPlugin.MinSpread?.Value ?? 3f) * 4f, now - _heLastTime, now - _heSince < HeSettles);
+            EnvgChain.BuildLut(request.GetData<float>(), (EnvgFusionPlugin.MinSpread?.Value ?? 3f) * 4f, EnvgFusionPlugin.AirTemperature?.Value ?? 15f, now - _heLastTime, now - _heSince < HeSettles);
             _heLastTime = now;
         });
     }
