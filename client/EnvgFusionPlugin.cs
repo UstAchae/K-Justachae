@@ -24,7 +24,7 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
 {
     public const string Guid = "justachae.ecotifusion";
     public const string Name = "Justachae's ECOTI Clip-on Thermal";
-    public const string Version = "0.1.91";
+    public const string Version = "0.1.92";
     private const string Section = "ECOTI 夹式热像";
     private const string Advanced = "ECOTI 夹式热像 · 高级";
 
@@ -884,7 +884,10 @@ internal static class EnvgFusion
         _fuseDraw.SetRenderTarget(dest);
         _fuseDraw.SetViewport(new Rect(0f, 0f, dest.width, dest.height));
         _fuseDraw.DrawMesh(_fuseQuad, Matrix4x4.identity, Material, 0, pass);
-        EcotiText.Draw(_fuseDraw, Material, dest, new Vector2(at.x, at.y), circle, show);
+        // (its writing: after this, by K-3PS-C, over the picture put out of focus near, where it asks for it so)
+        _writeAt = at; _writeCircle = circle; _writeShow = show;
+        if (!EyepieceLink.WritesAfter)
+            EcotiText.Draw(_fuseDraw, Material, dest, new Vector2(_writeAt.x, _writeAt.y), _writeCircle, _writeShow);
         Graphics.ExecuteCommandBuffer(_fuseDraw);
         Material.SetVector(TubeGainOnId, Vector4.zero);
         // the screen's own draw keeps the field at the centre
@@ -898,6 +901,24 @@ internal static class EnvgFusion
         return true;
     }
     private static CommandBuffer? _fuseDraw;
+
+    // What the display writes over the picture (EyepieceFusion.RegisterOverlay, K-3PS-C 2.0.61): called right after FuseInto
+    // on the same frame, once what is near is out of focus, so that the writing stays sharp over the gun.
+    private static float _writeCircle;
+    private static Vector4 _writeAt;
+    private static string _writeShow = "";
+    private static CommandBuffer? _writeDraw;
+    internal static void WriteOver(RenderTexture dest)
+    {
+        if (_fusedFrame != Time.frameCount || Material == null || _fuseQuad == null)
+            return;
+        _writeDraw ??= new CommandBuffer { name = "Justachae ECOTI writing" };
+        _writeDraw.Clear();
+        _writeDraw.SetRenderTarget(dest);
+        _writeDraw.SetViewport(new Rect(0f, 0f, dest.width, dest.height));
+        EcotiText.Draw(_writeDraw, Material, dest, new Vector2(_writeAt.x, _writeAt.y), _writeCircle, _writeShow);
+        Graphics.ExecuteCommandBuffer(_writeDraw);
+    }
 
     // ---- the heading HUD (the F-PANO's digital compass): a ring inside the thermal picture, top centre, with the
     // heading in degrees (turning right raises it). North is

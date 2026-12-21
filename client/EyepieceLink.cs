@@ -38,6 +38,17 @@ internal static class EyepieceLink
     // the circle's share of the eyepieces' field: theirs is our circle already
     internal static float CircleShare => 1f;
 
+    // the display's writing drawn by us after K-3PS-C has put the heat out of focus near (2.0.61; without it, with the picture)
+    internal static bool WritesAfter { get; private set; }
+    private static void BindWriting(Type type)
+    {
+        MethodInfo? overlay = type.GetMethod("RegisterOverlay", BindingFlags.Public | BindingFlags.Static, null, new[] { typeof(string), typeof(Action<RenderTexture>) }, null);
+        if (overlay == null)
+            return;
+        overlay.Invoke(null, new object[] { ClipOn, new Action<RenderTexture>(EnvgFusion.WriteOver) });
+        WritesAfter = true;
+    }
+
     internal static void Bind()
     {
         try
@@ -75,6 +86,7 @@ internal static class EyepieceLink
                 EnvgFusionPlugin.Log?.LogWarning("ECOTI: K-3PS-C's EyepieceFusion is missing a member: the picture goes over the screen");
                 return;
             }
+            BindWriting(type);
             register.Invoke(null, new object[] { ClipOn, FieldDegrees, new Func<RenderTexture, RenderTexture, bool>(EnvgFusion.FuseInto) });
             EnvgFusionPlugin.Log?.LogInfo("ECOTI: registered with K-3PS-C's eyepieces as the clip-on '" + ClipOn + "' (" + FieldDegrees + " degrees): the picture goes into the tube it sits before");
         }
