@@ -24,7 +24,7 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
 {
     public const string Guid = "justachae.ecotifusion";
     public const string Name = "Justachae's ECOTI Clip-on Thermal";
-    public const string Version = "0.1.90";
+    public const string Version = "0.1.91";
     private const string Section = "ECOTI 夹式热像";
     private const string Advanced = "ECOTI 夹式热像 · 高级";
 
@@ -260,6 +260,10 @@ internal static class EnvgFusion
     // parallax): its size fixed by the eyepiece's field, its corner on the sensor's pixel grid, so the history stays
     // put. (xy corner, zw size, screen uv)
     private static Vector4 _crop = new Vector4(0f, 0f, 1f, 1f), _cropPrev = new Vector4(0f, 0f, 1f, 1f);
+    private static bool _loggedDisc;
+    private static Vector4 _disc;   // the circle and the same margin, in the crop's own uv: the lines are worked out within it only
+    private static Vector4 Disc(float x, float y, float halfW, float halfH, Vector4 crop) =>
+        new Vector4((x - crop.x) / crop.z, (y - crop.y) / crop.w, halfW / crop.z, halfH / crop.w);
     private static Vector4 _lastField;
     private static int _lastFieldFrame = -100;
     private static bool _loggedCrop;
@@ -294,11 +298,14 @@ internal static class EnvgFusion
         RawCrop(ref _screenCropW, ref _screenCropH, fullWidth, fullHeight);
         int w = _screenCropW, h = _screenCropH;
         int x = Mathf.Clamp((fullWidth - w) / 2, 0, fullWidth - w), y = Mathf.Clamp((fullHeight - h) / 2, 0, fullHeight - h);
-        return new Vector4((float)x / fullWidth, (float)y / fullHeight, (float)w / fullWidth, (float)h / fullHeight);
+        var crop = new Vector4((float)x / fullWidth, (float)y / fullHeight, (float)w / fullWidth, (float)h / fullHeight);
+        _disc = Disc(0.5f, 0.5f, _screenHalf.x + CropMargin / aspect, _screenHalf.y + CropMargin, crop);
+        return crop;
     }
 
     private static Vector4 CropFor(int fullWidth, int fullHeight)
     {
+        _disc = Vector4.zero;
         if (!EyepieceLink.ClaimedRecently || Time.frameCount - _lastFieldFrame > 2 || _lastField.z <= 0f)
         {
             _cropW = _cropH = 0;
@@ -320,11 +327,14 @@ internal static class EnvgFusion
             _cropH = Mathf.Min(fullHeight, needH + 8);
         RawCrop(ref _cropW, ref _cropH, fullWidth, fullHeight);
         int w = _cropW, h = _cropH;
+        float discW = halfW, discH = halfH;
         halfW = 0.5f * w / fullWidth;
         halfH = 0.5f * h / fullHeight;
         int x = Mathf.Clamp(Mathf.RoundToInt((f.x - halfW) * fullWidth), 0, fullWidth - w);
         int y = Mathf.Clamp(Mathf.RoundToInt((f.y - halfH) * fullHeight), 0, fullHeight - h);
-        return new Vector4((float)x / fullWidth, (float)y / fullHeight, (float)w / fullWidth, (float)h / fullHeight);
+        var crop = new Vector4((float)x / fullWidth, (float)y / fullHeight, (float)w / fullWidth, (float)h / fullHeight);
+        _disc = Disc(f.x, f.y, discW, discH, crop);
+        return crop;
     }
     private static readonly int MotionId = Shader.PropertyToID("_EnvgMotion");
     private static readonly int EdgeHistoryId = Shader.PropertyToID("_EnvgEdgeHistory");
@@ -673,6 +683,7 @@ internal static class EnvgFusion
             t.GrainOut = t.Grain * _outScale;
         }
         t.Lines = LinesShown;
+        t.Disc = _disc;
         t.CamToWorld = _camToWorld; t.Tan = _tan; t.DeltaTime = Time.unscaledDeltaTime;
         t.Amount = EnvgFusionPlugin.Amount?.Value ?? 1f;
         t.Softness = EnvgFusionPlugin.Softness?.Value ?? 0.4f;
@@ -1462,6 +1473,12 @@ internal static class EnvgFusion
             EnvgFusionPlugin.Log?.LogInfo("ECOTI: in the eyepieces the thermal picture is worked out for its rectangle only: " + width + "x" + height
                 + " of the sensor's " + fullWidth + "x" + fullHeight + " (crop " + _crop.x.ToString("F3") + "," + _crop.y.ToString("F3") + " size " + _crop.z.ToString("F3") + "x" + _crop.w.ToString("F3") + ")");
         }
+        if (!_loggedDisc && _disc.z > 0f && LinesShown)
+        {
+            _loggedDisc = true;
+            EnvgFusionPlugin.Log?.LogInfo("ECOTI outline worked out within its circle only (centre " + _disc.x.ToString("F3") + "," + _disc.y.ToString("F3") + " half " + _disc.z.ToString("F3") + "," + _disc.w.ToString("F3")
+                + " of the crop), its wide averages at a quarter of the size");
+        }
         int fineWidth = width * Oversample, fineHeight = height * Oversample;
         int outWidth = _raw ? Mathf.RoundToInt(width * _outScale) : fineWidth, outHeight = _raw ? Mathf.RoundToInt(height * _outScale) : fineHeight;
         if (_raw)
@@ -1493,12 +1510,12 @@ internal static class EnvgFusion
             EnvgChain.ResetHistory();
         Ensure(ref EdgeHistA, outWidth, outHeight, 0, RenderTextureFormat.RHalf, "Justachae ECOTI edges, followed A");
         Ensure(ref EdgeHistB, outWidth, outHeight, 0, RenderTextureFormat.RHalf, "Justachae ECOTI edges, followed B");
-        Ensure(ref AlbedoSoft, fineWidth, fineHeight, 0, RenderTextureFormat.ARGBHalf, "Justachae ECOTI albedo, averaged");
+        Ensure(ref AlbedoSoft, Mathf.Max(fineWidth / 2, 16), Mathf.Max(fineHeight / 2, 16), 0, RenderTextureFormat.ARGBHalf, "Justachae ECOTI albedo, averaged, half size");
         Ensure(ref Presence, outWidth, outHeight, 0, RenderTextureFormat.ARGBHalf, "Justachae ECOTI line presence");
         Ensure(ref Density, Mathf.Max(outWidth / 2, 16), Mathf.Max(outHeight / 2, 16), 0, RenderTextureFormat.ARGBHalf, "Justachae ECOTI line density, half size");   // (wide and smooth: half the size)
-        Ensure(ref Glow, Mathf.Max(outWidth / 2, 16), Mathf.Max(outHeight / 2, 16), 0, RenderTextureFormat.ARGBHalf, "Justachae ECOTI line glow, half size");   // (wide and smooth: half the size)
+        Ensure(ref Glow, Mathf.Max(outWidth / 4, 16), Mathf.Max(outHeight / 4, 16), 0, RenderTextureFormat.ARGBHalf, "Justachae ECOTI line glow, quarter size");   // (wide and smooth: a quarter of the size)
         Ensure(ref LocalSquare, outWidth, outHeight, 0, RenderTextureFormat.ARGBFloat, "Justachae ECOTI heat squared");
-        Ensure(ref LocalMoments, Mathf.Max(outWidth / 2, 16), Mathf.Max(outHeight / 2, 16), 0, RenderTextureFormat.ARGBFloat, "Justachae ECOTI local moments, half size");   // (wide and smooth: half the size)
+        Ensure(ref LocalMoments, Mathf.Max(outWidth / 4, 16), Mathf.Max(outHeight / 4, 16), 0, RenderTextureFormat.ARGBFloat, "Justachae ECOTI local moments, quarter size");   // (wide and smooth: a quarter of the size)
 
         {
             // the main camera's own frame, the only one drawn

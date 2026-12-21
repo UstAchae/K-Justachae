@@ -41,6 +41,9 @@ internal sealed class EnvgChainInput
     public float LineBase = 0.4f, LineHot = 1.2f, LineHotAbove = 12f;
     public float Smoothing = 1f, HeatEdges = 1f, GeometryEdges = 1f, LocalContrast = 1f, ShapeNeedsHeat = 1f, Temporal = 0.8f, Declutter = 1f;
     public float HeatTemporal = 0.8f;   // the heat picture's own history share (pass 36)
+    // the round part of the picture that is shown (and a margin the blurs reach into): xy its centre, zw its half sizes,
+    // in the picture's uv. The lines are worked out within it only. zw 0: the whole picture
+    public Vector4 Disc;
     public int Frame = -1;              // the frame's number (a gap starts the history anew); -1 unknown
 }
 
@@ -322,8 +325,10 @@ internal static class EnvgChain
                 cb.SetGlobalTexture(FoliageWideId, _foliageWide);
             }
         }
+        _disc = Vector4.zero;
         if (t.Lines)
         {
+            // (made at whatever size it is given: half is enough, it only tells green from not)
             Blur(cb, m, t.Albedo!, t.AlbedoSoft!, 5f * wide, fineWidth, fineHeight, sceneAcross, true);
             cb.SetGlobalTexture(AlbedoSoftId, t.AlbedoSoft);
         }
@@ -353,7 +358,10 @@ internal static class EnvgChain
         if (upscale)
         {
             // the base layer first, at the frame's own pixels: the upscaler settles and sharpens it with the heat
-            if (t.HeatBase != null)
+            // (the lines don't show it: the heat itself in its place, so the upscaler gets one even picture)
+            if (t.Lines)
+                Step(cb, t.Seams!, t.HeatRaw, m, 30);
+            else if (t.HeatBase != null)
             {
                 Blur(cb, m, t.HeatRaw!, t.HeatBase, 3f * wide, fineWidth, fineHeight, sceneAcross, true);
                 Step(cb, t.HeatBase, t.HeatRaw, m, 30);
@@ -405,7 +413,8 @@ internal static class EnvgChain
             _upscaleValid = false;
         cb.SetGlobalFloat(SharpId, upscale ? 1f : 0f);
         // the base layer for the fused display: the heat averaged over one surface (about three pixels), into alpha
-        if (t.HeatBase != null)
+        // (for the fused display only: the lines read neither, nor is their histogram asked for)
+        if (t.HeatBase != null && !t.Lines)
         {
             if (!upscale)
             {
@@ -444,6 +453,8 @@ internal static class EnvgChain
             cb.SetGlobalVector(LagId, new Vector4(agcFresh ? 1f : 1f - Mathf.Exp(-Mathf.Max(t.DeltaTime, 0f) / 1f), 0f, 0f, 0f));
             Step(cb, agcMean, _agcB, m, 10);
             cb.SetGlobalTexture(AgcId, _agcB);
+            // from here on only what is shown (the gain above goes by the whole picture, as before)
+            _disc = t.Disc;
             // the lens's blur (radius in detector pixels, at least half of one) is the filter's centre; the surround is the
             // same at twice the radius
             // (set at 24 pixels a degree: the same angle at the upscaled picture's)
@@ -453,7 +464,7 @@ internal static class EnvgChain
             cb.SetGlobalTexture(SurroundId, t.Surround);
             // the heat's local mean and mean square (about twelve processing pixels) for local contrast
             Step(cb, t.HistoryB, t.LocalSquare, m, 20);
-            Blur(cb, m, t.LocalSquare!, t.LocalMoments!, 6f * wide, fineWidth, fineHeight, t.Across!);
+            Blur(cb, m, t.LocalSquare!, t.LocalMoments!, 6f * wide, fineWidth, fineHeight, t.Across!, false, true);
             cb.SetGlobalTexture(LocalId, t.LocalMoments);
             // heat edges and geometric edges as one set of lines
             cb.SetGlobalTexture(GeometryId, t.HistoryB);
@@ -481,15 +492,17 @@ internal static class EnvgChain
             // each edge's centre line (one pixel wide, along the response's ridge), through the threshold
             Step(cb, followed, t.Ridge, m, 26);
             // how crowded the lines are around each point, and their glow
-            Step(cb, t.Ridge, t.Presence);
-            Blur(cb, m, t.Presence!, t.Density!, 3f * wide, fineWidth, fineHeight, t.Across!);
-            Blur(cb, m, t.Presence!, t.Glow!, 2.5f * wide, fineWidth, fineHeight, t.Across!);
+            // (the crowding is asked about by the declutter alone: off, it is not worked out)
+            if (t.Declutter > 0f)
+                Blur(cb, m, t.Ridge!, t.Density!, 3f * wide, fineWidth, fineHeight, t.Across!);
+            Blur(cb, m, t.Ridge!, t.Glow!, 2.5f * wide, fineWidth, fineHeight, t.Across!, false, true);
             cb.SetGlobalTexture(GlowId, t.Glow);
-            cb.SetGlobalTexture(DensityId, t.Density);
+            cb.SetGlobalTexture(DensityId, t.Declutter > 0f ? t.Density : (Texture)Texture2D.blackTexture);
             cb.SetGlobalVector(DeclutterId, new Vector4(t.Declutter, 0.07f, 0f, 0f));
         }
         else
             _edgeHistoryValid = false;
+        _disc = Vector4.zero;
         // this frame's depth kept for the next (the heat's history checked against it)
         if (t.Depth != null)
         {
@@ -508,9 +521,41 @@ internal static class EnvgChain
     private static Vector4 _wideNow, _blurNow;
     private static void Step(CommandBuffer cb, Texture? from, RenderTexture? to, Material? m = null, int pass = -1)
     {
-        if (m != null) cb.Blit(from, to, m, pass); else cb.Blit(from, to);
+        if (m != null && _disc.z > 0f && from != null && to != null)
+        {
+            _discMesh = _discMesh != null ? _discMesh : DiscMesh();
+            _discFrom ??= new MaterialPropertyBlock();
+            _discFrom.SetTexture(MainTexId, from);
+            cb.SetGlobalVector(DiscId, _disc);
+            cb.SetRenderTarget(to);
+            cb.DrawMesh(_discMesh, Matrix4x4.identity, m, 0, pass, _discFrom);
+            cb.SetGlobalVector(DiscId, Vector4.zero);
+        }
+        else if (m != null) cb.Blit(from, to, m, pass); else cb.Blit(from, to);
         if (Steps != null && from != null && to != null)
             Steps.Add(new StepNote { From = from, To = to, Pass = m != null ? pass : -1, Wide = _wideNow, Blur = _blurNow });
+    }
+
+    // The round part being worked out now (EnvgChainInput.Disc; 0: all): the ECOTI shows a circle, and the corners of the
+    // square round it, a fifth of the pixels, were worked out for nothing. The rest of each picture keeps what it held.
+    private static readonly int DiscId = Shader.PropertyToID("_EnvgDisc"), MainTexId = Shader.PropertyToID("_MainTex");
+    private static Vector4 _disc;
+    private static Mesh? _discMesh;
+    private static MaterialPropertyBlock? _discFrom;
+    private static Mesh DiscMesh()
+    {
+        const int n = 48;   // (its sides just outside the circle)
+        var at = new Vector3[n];
+        var tri = new int[(n - 2) * 3];
+        for (int i = 0; i < n; i++)
+            at[i] = new Vector3(Mathf.Cos(2f * Mathf.PI * i / n), Mathf.Sin(2f * Mathf.PI * i / n), 0f) / Mathf.Cos(Mathf.PI / n);
+        for (int i = 0; i < n - 2; i++)
+        {
+            tri[i * 3] = 0; tri[i * 3 + 1] = i + 1; tri[i * 3 + 2] = i + 2;
+        }
+        var mesh = new Mesh { name = "Justachae thermal disc", hideFlags = HideFlags.DontSave, vertices = at, uv = new Vector2[n], triangles = tri };
+        mesh.UploadMeshData(true);
+        return mesh;
     }
 
     // A gaussian of the given step (sigma about two steps). A wide one is made of several narrow ones (their variances
@@ -526,23 +571,38 @@ internal static class EnvgChain
     // the half-size work textures, a pair for each size the wide blurs run at (the sensor's, the wide foliage's): kept,
     // never made anew between the sizes
     private static readonly System.Collections.Generic.Dictionary<int, RenderTexture[]> _halves = new System.Collections.Generic.Dictionary<int, RenderTexture[]>();
+    private static RenderTexture[] Halves(int hw, int hh)
+    {
+        int key = hw * 65536 + hh;
+        if (!_halves.TryGetValue(key, out RenderTexture[] pair) || pair[0] == null || pair[1] == null)
+        {
+            RenderTexture? a = null, b = null;
+            pair = new[] { Ensure(ref a, hw, hh, RenderTextureFormat.ARGBFloat, "Justachae thermal wide blur, half size"),
+                           Ensure(ref b, hw, hh, RenderTextureFormat.ARGBFloat, "Justachae thermal wide blur, half size across") };
+            _halves[key] = pair;
+        }
+        return pair;
+    }
     internal static bool HalfWide = true;   // (false only offline, to compare with the full-size blurs)
-    internal static void Blur(CommandBuffer cb, Material m, RenderTexture from, RenderTexture to, float step, int width, int height, RenderTexture across, bool sameSurface = false)
+    internal static void Blur(CommandBuffer cb, Material m, RenderTexture from, RenderTexture to, float step, int width, int height, RenderTexture across, bool sameSurface = false, bool quarter = false)
     {
         int passes = Mathf.Clamp(Mathf.CeilToInt(step * step / 2.25f), 1, 8);
         int hw = width / 2, hh = height / 2;
+        // (a wide one over everything, halved once more: a sixteenth of the pixels)
+        quarter = quarter && HalfWide && !sameSurface && step >= 2.5f && hw >= 32 && hh >= 32;
+        if (quarter)
+        {
+            RenderTexture halved = Halves(hw, hh)[0];
+            Step(cb, from, halved);
+            from = halved;
+            hw /= 2;
+            hh /= 2;
+        }
         if (HalfWide && step >= 2.5f && hw >= 16 && hh >= 16 && (!sameSurface || _depthHalf != null && _depthHalf.width == hw && _depthHalf.height == hh))
         {
-            int key = hw * 65536 + hh;
-            if (!_halves.TryGetValue(key, out RenderTexture[] pair) || pair[0] == null || pair[1] == null)
-            {
-                RenderTexture? a = null, b = null;
-                pair = new[] { Ensure(ref a, hw, hh, RenderTextureFormat.ARGBFloat, "Justachae thermal wide blur, half size"),
-                               Ensure(ref b, hw, hh, RenderTextureFormat.ARGBFloat, "Justachae thermal wide blur, half size across") };
-                _halves[key] = pair;
-            }
+            RenderTexture[] pair = Halves(hw, hh);
             RenderTexture _halfSrc = pair[0], _halfMid = pair[1];
-            float half = step * 0.5f;
+            float half = step * (quarter ? 0.25f : 0.5f);
             // (over one surface: one texel of each four, as it is; else their average)
             if (sameSurface) Step(cb, from, _halfSrc, m, 39); else Step(cb, from, _halfSrc);
             cb.SetGlobalVector(WideId, _wideNow = new Vector4(1.69f * half, Mathf.Ceil(3f * 1.69f * half), 1f / hw, 0f));

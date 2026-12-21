@@ -23,9 +23,22 @@ Shader "Justachae/ECOTI/Outline"
         float2 uv : TEXCOORD0;
     };
 
+    // A step worked out for a round part of its picture only (the ECOTI's circle and a margin; EnvgChain's Disc): xy its
+    // centre, zw its half sizes, in uv; the mesh is a disc of radius 1 there. 0: the whole picture.
+    float4 _EnvgDisc;
+
     v2f vert(appdata_img v)
     {
         v2f o;
+        if (_EnvgDisc.z > 0.0)
+        {
+            o.uv = _EnvgDisc.xy + v.vertex.xy * _EnvgDisc.zw;
+            o.pos = float4(o.uv * 2.0 - 1.0, 0.5, 1);
+            #if UNITY_UV_STARTS_AT_TOP
+            o.pos.y = -o.pos.y;
+            #endif
+            return o;
+        }
         o.pos = UnityObjectToClipPos(v.vertex);
         o.uv = v.texcoord;
         return o;
