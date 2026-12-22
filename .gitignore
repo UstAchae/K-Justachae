@@ -4,3 +4,7 @@ dist/
 __pycache__/
 *.log
 build/
+collection/**/bin/
+collection/**/obj/
+collection/package/
+collection/build-report.json

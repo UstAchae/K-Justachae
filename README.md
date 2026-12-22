@@ -111,20 +111,40 @@ Also three assembled rifles built from base-game parts: RSASS, SR-25 and DVL-10,
 python trader/scripts/export_case.py <存档.json> trader/db/goods.json
 ```
 
+## 源码 / Source
+
+Justachae 的全部源码都在这个仓库里 / All of Justachae's source is in this repository:
+
+| 文件夹 / Folder | 内容 / What |
+| --- | --- |
+| `trader/` | 商人（服务端）/ the trader (server) |
+| `client/` | Justachae 客户端插件：F12 条目，并启动下面四样物品的客户端部分 / the client plugin: the F12 entry; starts the four items' client parts |
+| `items/envgb/` | ENVG-B（客户端、服务端、物品制作脚本）/ client, server, item scripts |
+| `items/fpano/` | F-PANO 和 RAILINK |
+| `items/ecoti/` | ECOTI |
+| `items/cliponsight/` | 夹式瞄具 AN/PVS-27、AN/PVS-30、UTC XII 和导轨增高座 / clip-on sights and risers |
+| `collection/` | 把商人和物品的服务端部分合成一个服务端模组 / joins the server parts into one server mod |
+
+`items/` 下的四个文件夹原本是单独的仓库（K-ENVG-B、K-FPANO、K-ECOTI、K-ClipOnSight），连同提交历史合并了进来。购买的原始模型文件不在仓库里，只发布游戏资源包。
+
+The four folders under `items/` were separate repositories (K-ENVG-B, K-FPANO, K-ECOTI, K-ClipOnSight), merged in with their history. Purchased source models are never committed; only game asset bundles are shipped.
+
 ## 构建 / Build
 
 ```
 dotnet build trader -c Release -p:SptPath=<SPT_Runtime 文件夹>
 sh client/build.sh <游戏文件夹>
+dotnet build collection/ServerSource -c Release -o collection/ServerSource/bin/Release
+dotnet build collection/PackRedirect -c Release -o collection/PackRedirect/bin/out
 python package.py 1.0.0 <游戏文件夹>
 ```
 
-`package.py` 把商人和旁边四个物品模组仓库里编译好的服务端部分，用 `../Justachae-Collection/build_collection.py --release` 合成一个服务端模组；再把 F12 插件和游戏里装好的物品客户端插件放进一个客户端文件夹，打成 `dist/Justachae-<版本>.zip`。版本号要和 `../Justachae-Collection/ServerSource/Metadata.cs`、`client/JustachaePlugin.cs` 里的一致，不一致会停下。
+`package.py` 把商人和四样物品编译好的服务端部分，用 `collection/build_collection.py --release` 合成一个服务端模组；再把 Justachae 客户端插件和物品的客户端部分放进一个客户端文件夹，打成 `dist/Justachae-<版本>.zip`。版本号要和 `collection/ServerSource/Metadata.cs`、`client/JustachaePlugin.cs` 里的一致，不一致会停下。
 
 ## 模型来源 / Model credits
 
-物品模组各自的模型来源和许可见各自的仓库。ECOTI 是 3D Military Assets（3DMA）的模型，只以游戏资源包的形式发布，不包含原始模型文件。
+各物品的模型来源和许可见 `items/` 下各自文件夹的 README。ECOTI 是 3D Military Assets（3DMA）的模型，只以游戏资源包的形式发布，不包含原始模型文件。
 
 AN/PVS-27 和 UTC XII：CGTrader 的 [PVS27 Magnum Universal Night Sight](https://www.cgtrader.com/3d-models/military/other/pvs27-magnum-universal-night-sight) 和 [UTCx Thermal Weapon Sight](https://www.cgtrader.com/3d-models/military/other/utcx-thermal-weapon-sight)，作者 Akinaro 于 2026-11-26 同意以游戏资源包形式使用，不包含原始模型文件。感谢 Akinaro。
 
-See each item mod's repository for its model sources and terms. The AN/PVS-27 and UTC XII use CGTrader's PVS27 Magnum Universal Night Sight and UTCx Thermal Weapon Sight, by Akinaro, used with his permission (2026-11-26) as game asset bundles only (no source files); thanks to Akinaro. The ECOTI model is from 3D Military Assets (3DMA), shipped only as a game asset bundle; no source model files are included.
+See the README in each folder under `items/` for its model sources and terms. The AN/PVS-27 and UTC XII use CGTrader's PVS27 Magnum Universal Night Sight and UTCx Thermal Weapon Sight, by Akinaro, used with his permission (2026-11-26) as game asset bundles only (no source files); thanks to Akinaro. The ECOTI model is from 3D Military Assets (3DMA), shipped only as a game asset bundle; no source model files are included.

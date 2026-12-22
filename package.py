@@ -22,7 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SERVER = "SPT_Runtime/user/mods/Justachae"
 CLIENT = "BepInEx/plugins/Justachae"
 REPOS = os.path.join(HERE, "..")
-COLLECTION = os.path.join(REPOS, "Justachae-Collection")
+COLLECTION = os.path.join(HERE, "collection")   # the server joining code, in this repository
 
 # The item mods' client plugin folders, as installed (each plugin finds its effects bundle beside its own DLL, so they
 # can share one folder: the bundle names differ).
