@@ -13,9 +13,9 @@ Close the game and the server, then extract the `BepInEx` and `SPT_Runtime` fold
 | 包含的模组 | 版本 |
 |---|---|
 | Justachae（商人） | 0.4.12 |
-| [K-ENVG-B](https://github.com/UstAchae/K-ENVG-B) | 0.73.77 |
-| [K-FPANO](https://github.com/UstAchae/K-FPANO) | 0.2.131 |
-| K-ECOTI | 0.1.97 |
+| [K-ENVG-B](https://github.com/UstAchae/K-ENVG-B) | 0.73.78 |
+| [K-FPANO](https://github.com/UstAchae/K-FPANO) | 0.2.132 |
+| K-ECOTI | 0.1.98 |
 | [K-ClipOnSight](https://github.com/UstAchae/K-ClipOnSight) | 0.3.11 |
 
 单独装过这些模组也没关系，文件夹同名，直接覆盖。装了 Justachae 以后，这些物品只有他卖：维和部队不再卖，也不能在跳蚤市场上架。
