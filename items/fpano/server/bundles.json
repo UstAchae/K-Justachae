@@ -1,0 +1,82 @@
+{
+  "manifest": [
+    {
+      "key": "ustachae_fpano/hl2a_fde.bundle",
+      "dependencyKeys": [
+        "shaders",
+        "cubemaps",
+        "assets/standard assets/effects/lightcookies/textures/flashlightcookie.bundle"
+      ]
+    },
+    {
+      "key": "ustachae_fpano/mpls_fde.bundle",
+      "dependencyKeys": [
+        "shaders",
+        "cubemaps",
+        "assets/standard assets/effects/lightcookies/textures/flashlightcookie.bundle"
+      ]
+    },
+    {
+      "key": "ustachae_fpano/strobe_fde.bundle",
+      "dependencyKeys": [
+        "shaders",
+        "cubemaps"
+      ]
+    },
+    {
+      "key": "ustachae_fpano/rails_fde.bundle",
+      "dependencyKeys": [
+        "shaders",
+        "cubemaps"
+      ]
+    },
+    {
+      "key": "ustachae_fpano/goggle_fde.bundle",
+      "dependencyKeys": [
+        "shaders",
+        "cubemaps"
+      ]
+    },
+    {
+      "key": "ustachae_fpano/hl2a_blk.bundle",
+      "dependencyKeys": [
+        "shaders",
+        "cubemaps",
+        "assets/standard assets/effects/lightcookies/textures/flashlightcookie.bundle"
+      ]
+    },
+    {
+      "key": "ustachae_fpano/mpls_blk.bundle",
+      "dependencyKeys": [
+        "shaders",
+        "cubemaps",
+        "assets/standard assets/effects/lightcookies/textures/flashlightcookie.bundle"
+      ]
+    },
+    {
+      "key": "ustachae_fpano/strobe_blk.bundle",
+      "dependencyKeys": [
+        "shaders",
+        "cubemaps"
+      ]
+    },
+    {
+      "key": "ustachae_fpano/rails_blk.bundle",
+      "dependencyKeys": [
+        "shaders",
+        "cubemaps"
+      ]
+    },
+    {
+      "key": "ustachae_fpano/goggle_blk.bundle",
+      "dependencyKeys": [
+        "shaders",
+        "cubemaps"
+      ]
+    },
+    {
+      "key": "ustachae_fpano/railink_headsets.bundle",
+      "dependencyKeys": []
+    }
+  ]
+}

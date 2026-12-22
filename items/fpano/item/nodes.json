@@ -1,0 +1,423 @@
+{
+ "nodes": [
+  {
+   "name": "nvg_fpano_mount_LOD0",
+   "parent": "",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "mesh": "nvg_fpano_mount_LOD0",
+   "mat": "mount"
+  },
+  {
+   "name": "fpano_carriage",
+   "parent": "",
+   "pos": [
+    0.0008999289940828434,
+    -0.0019420176293288008,
+    0.016617122678748514
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "mesh": "",
+   "mat": ""
+  },
+  {
+   "name": "axis",
+   "parent": "fpano_carriage",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.5446028554460587,
+    0.0,
+    0.0,
+    0.838694062122774
+   ],
+   "mesh": "",
+   "mat": ""
+  },
+  {
+   "name": "fpano_frame",
+   "parent": "axis",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "mesh": "fpano_frame",
+   "mat": "mount"
+  },
+  {
+   "name": "fpano_tilt",
+   "parent": "fpano_frame",
+   "pos": [
+    0.0,
+    -0.027579999667192164,
+    6.938893903907228e-18
+   ],
+   "rot": [
+    -0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "mesh": "",
+   "mat": ""
+  },
+  {
+   "name": "fpano_arm",
+   "parent": "fpano_tilt",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "mesh": "fpano_arm",
+   "mat": "mount"
+  },
+  {
+   "name": "fpano_slide",
+   "parent": "fpano_arm",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    0.7071067811865476,
+    0.0,
+    0.0,
+    0.7071067811865476
+   ],
+   "mesh": "",
+   "mat": ""
+  },
+  {
+   "name": "nvg_fpano_LOD0",
+   "parent": "fpano_slide",
+   "pos": [
+    0.0,
+    -0.01635999980258383,
+    0.00213999997417663
+   ],
+   "rot": [
+    -0.7071067811865476,
+    0.0,
+    0.0,
+    0.7071067811865476
+   ],
+   "mesh": "nvg_fpano_LOD0",
+   "mat": "body"
+  },
+  {
+   "name": "fpano_railink",
+   "parent": "",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "mesh": "",
+   "mat": ""
+  },
+  {
+   "name": "fpano_railink_L",
+   "parent": "fpano_railink",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "mesh": "",
+   "mat": ""
+  },
+  {
+   "name": "fpano_railink_R",
+   "parent": "fpano_railink",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "mesh": "",
+   "mat": ""
+  },
+  {
+   "name": "fpano_railink_back",
+   "parent": "fpano_railink",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "mesh": "",
+   "mat": ""
+  },
+  {
+   "name": "fpano_power_socket",
+   "parent": "fpano_railink_L",
+   "pos": [
+    -0.08390007100591716,
+    -0.03526919092207279,
+    -0.022504501628583425
+   ],
+   "rot": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "mesh": "",
+   "mat": ""
+  },
+  {
+   "name": "fpano_power_cable",
+   "parent": "",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "mesh": "fpano_power_cable",
+   "mat": "body",
+   "skin": true,
+   "bones": [
+    "nvg_fpano_LOD0",
+    "fpano_power_socket"
+   ],
+   "weightCentre": [
+    -0.08390007100591716,
+    -0.03526919092207279,
+    -0.022504501628583425
+   ],
+   "weightNear": 0.025,
+   "weightFar": 0.075
+  },
+  {
+   "name": "fpano_railink_rails",
+   "parent": "fpano_railink",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "mesh": "fpano_railink_rails",
+   "mat": "rails",
+   "sideSkin": true,
+   "bones": [
+    "fpano_railink_back",
+    "fpano_railink_L",
+    "fpano_railink_R"
+   ],
+   "sideFrom": 0.045,
+   "sideTo": 0.075
+  },
+  {
+   "name": "fpano_railink_inside",
+   "parent": "fpano_railink",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "mesh": "fpano_railink_inside",
+   "mat": "inside",
+   "sideSkin": true,
+   "bones": [
+    "fpano_railink_back",
+    "fpano_railink_L",
+    "fpano_railink_R"
+   ],
+   "sideFrom": 0.045,
+   "sideTo": 0.075
+  },
+  {
+   "name": "fpano_railink_battery",
+   "parent": "fpano_railink_back",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "mesh": "fpano_railink_battery",
+   "mat": "battery"
+  },
+  {
+   "name": "nvg_fpano_glass_LOD0",
+   "parent": "nvg_fpano_LOD0",
+   "pos": [
+    0,
+    0,
+    0
+   ],
+   "rot": [
+    0,
+    0,
+    0,
+    1
+   ],
+   "mesh": "nvg_fpano_glass_LOD0",
+   "mat": "glass"
+  }
+ ],
+ "joints": {
+  "height": {
+   "node": "fpano_carriage",
+   "axisInRoot": [
+    0.0,
+    1.0,
+    0.0
+   ],
+   "note": "slides up the shroud; the Base stays"
+  },
+  "flip": {
+   "node": "fpano_carriage/axis",
+   "axisLocal": "X",
+   "degrees": 160.0
+  },
+  "tilt": {
+   "node": "fpano_carriage/axis/fpano_frame/fpano_tilt",
+   "axisLocal": "X",
+   "pivot": "Mount_Main's pin on the Frame's front boss"
+  },
+  "slide": {
+   "node": "fpano_carriage/axis/fpano_frame/fpano_tilt/fpano_arm/fpano_slide",
+   "axisLocal": "Z (away from the face)"
+  },
+  "device": "fpano_carriage/axis/fpano_frame/fpano_tilt/fpano_arm/fpano_slide/nvg_fpano_LOD0"
+ },
+ "thermalLens": [
+  0.012,
+  -0.045399999999999996,
+  -0.04400000000000004
+ ],
+ "eyepieceLenses (device frame: centre, facing toward the eye, radius)": {
+  "right_inner": {
+   "centre": [
+    0.03025,
+    0.034,
+    -0.07555
+   ],
+   "facing": [
+    -0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.01585
+  },
+  "right_outer": {
+   "centre": [
+    0.0506,
+    0.03942,
+    -0.07555
+   ],
+   "facing": [
+    -0.4802,
+    0.8771,
+    0.0
+   ],
+   "radius": 0.01585
+  },
+  "left_inner": {
+   "centre": [
+    -0.03025,
+    0.034,
+    -0.07555
+   ],
+   "facing": [
+    -0.0,
+    1.0,
+    0.0
+   ],
+   "radius": 0.01585
+  },
+  "left_outer": {
+   "centre": [
+    -0.0506,
+    0.03942,
+    -0.07555
+   ],
+   "facing": [
+    0.4802,
+    0.8771,
+    0.0
+   ],
+   "radius": 0.01585
+  }
+ }
+}
