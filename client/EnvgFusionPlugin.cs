@@ -29,7 +29,7 @@ public sealed class EnvgFusionPlugin : MonoBehaviour
     private ConfigFile? _config;
     public const string Guid = "justachae.ecotifusion";
     public const string Name = "Justachae's ECOTI Clip-on Thermal";
-    public const string Version = "0.1.113";
+    public const string Version = "0.1.114";
     private const string Section = "ECOTI 夹式热像";
     private const string Advanced = "ECOTI 夹式热像 · 高级";
 
