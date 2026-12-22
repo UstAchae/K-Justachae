@@ -16,7 +16,7 @@ Close the game and the server, then extract the `BepInEx` and `SPT_Runtime` fold
 | [K-ENVG-B](https://github.com/UstAchae/K-ENVG-B) | 0.73.77 |
 | [K-FPANO](https://github.com/UstAchae/K-FPANO) | 0.2.131 |
 | K-ECOTI | 0.1.97 |
-| [K-ClipOnSight](https://github.com/UstAchae/K-ClipOnSight) | 0.3.10 |
+| [K-ClipOnSight](https://github.com/UstAchae/K-ClipOnSight) | 0.3.11 |
 
 单独装过这些模组也没关系，文件夹同名，直接覆盖。装了 Justachae 以后，这些物品只有他卖：维和部队不再卖，也不能在跳蚤市场上架。
 Already have some of these installed? The folders have the same names; just overwrite. With Justachae installed he is their only seller: Peacekeeper no longer sells them and they cannot be listed on the flea market.
