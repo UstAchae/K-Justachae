@@ -25,7 +25,7 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
 {
     public const string Guid = "justachae.ecotifusion";
     public const string Name = "Justachae's ECOTI Clip-on Thermal";
-    public const string Version = "0.1.103";
+    public const string Version = "0.1.104";
     private const string Section = "ECOTI 夹式热像";
     private const string Advanced = "ECOTI 夹式热像 · 高级";
 
@@ -333,14 +333,29 @@ internal static class EnvgFusion
         return crop;
     }
 
+    private static Vector4 _cropKept, _discKept;   // the eyepieces' last crop, and the device it was for
+    private static EFT.InventoryLogic.Item? _cropKeptFor;
+    private static float _unclaimedFor;
     private static Vector4 CropFor(int fullWidth, int fullHeight)
     {
         _disc = Vector4.zero;
         if (!EyepieceLink.ClaimedRecently || Time.frameCount - _lastFieldFrame > 2 || _lastField.z <= 0f)
         {
+            // (while the goggle turns down or up the eyepieces don't claim it yet, or no longer: the crop for the whole
+            // screen made every texture anew, some 570 MB, and the eyepieces' claim a moment later made them all anew
+            // again at the rectangle's size: a stutter of 300 to 800 ms each flip, the user's report, measured
+            // 2026-12-22. The same device, claimed before: its rectangle's crop is kept, the textures stay. Only after
+            // half a minute down and unclaimed (the eyepieces off) does it go over to the screen's.)
+            _unclaimedFor += Time.unscaledDeltaTime;
+            if (_cropKept.z > 0f && WornDevice != null && ReferenceEquals(_cropKeptFor, WornDevice) && _unclaimedFor < 30f)
+            {
+                _disc = _discKept;
+                return _cropKept;
+            }
             _cropW = _cropH = 0;
             return ScreenCrop(fullWidth, fullHeight);
         }
+        _unclaimedFor = 0f;
         // this frame's eyepiece where the eyepieces have claimed it already (they set it at the camera's pre-cull, before
         // this): last frame's lagged a running wearer's bobbing eyepiece, and part of the rectangle fell outside the crop
         Vector4 f = EyepieceLink.ClaimedNow && EyepieceLink.FieldInMainUv.z > 0f ? EyepieceLink.FieldInMainUv : _lastField;
@@ -364,6 +379,9 @@ internal static class EnvgFusion
         int y = Mathf.Clamp(Mathf.RoundToInt((f.y - halfH) * fullHeight), 0, fullHeight - h);
         var crop = new Vector4((float)x / fullWidth, (float)y / fullHeight, (float)w / fullWidth, (float)h / fullHeight);
         _disc = Disc(f.x, f.y, discW, discH, crop);
+        _cropKept = crop;
+        _discKept = _disc;
+        _cropKeptFor = WornDevice;
         return crop;
     }
     private static readonly int MotionId = Shader.PropertyToID("_EnvgMotion");
