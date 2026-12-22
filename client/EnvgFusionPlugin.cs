@@ -25,7 +25,7 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
 {
     public const string Guid = "justachae.ecotifusion";
     public const string Name = "Justachae's ECOTI Clip-on Thermal";
-    public const string Version = "0.1.110";
+    public const string Version = "0.1.111";
     private const string Section = "ECOTI 夹式热像";
     private const string Advanced = "ECOTI 夹式热像 · 高级";
 
@@ -162,8 +162,14 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
         Log.LogInfo(Name + " " + Version + " loaded");
     }
 
+    private static bool _fontPrepared;
     private void Update()
     {
+        if (!_fontPrepared && Comfort.Common.Singleton<EFT.GameWorld>.Instantiated)
+        {
+            _fontPrepared = true;
+            EcotiText.Prepare();
+        }
         ThermalScene.Tick();
         bool alt = Input.GetKey(KeyCode.LeftAlt) || Input.GetKey(KeyCode.RightAlt)
             || Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl);   // (Ctrl + ← →: the rails' lights)
