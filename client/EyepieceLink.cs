@@ -18,6 +18,7 @@ internal static class EyepieceLink
     internal const string ClipOn = "ecoti";
     internal const float FieldDegrees = 30f;
     private static Func<int>? _claimedFrame;
+    internal static bool Bound => _claimedFrame != null;   // (K-3PS-C's eyepieces there to claim the device)
     private static Func<string?>? _claimedClipOn;
     private static Func<Vector4>? _field;
     private static Func<float>? _deployed;
