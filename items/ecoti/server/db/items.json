@@ -1,0 +1,152 @@
+{
+ "clone": "5a398ab9c4a282000c5a9842",
+ "handbookParentId": "5b5f749986f774094242f199",
+ "price": 140000,
+ "weight": 0.25,
+ "item": {
+  "id": "6a4e0c0b0000000000000001",
+  "name": "ecoti_pas29b",
+  "bundle": "ustachae_ecoti/ecoti_blk.bundle",
+  "assortId": "6a4e0c0b0000000000000101",
+  "locales": {
+   "en": {
+    "name": "Safran DSI AN/PAS-29B ECOTI enhanced clip-on thermal imager",
+    "shortName": "ECOTI",
+    "description": "Enhanced Clip-On Thermal Imager: a small 640x480, 60 Hz uncooled thermal camera with a 30 degree field of view that clamps onto the objective of an image intensifier (PVS-14, PVS-31) and lays its thermal picture into the goggle's own view. Full Thermal, Patrol and Outline modes, each in white hot or black hot. Runs on its own battery."
+   },
+   "ch": {
+    "name": "Safran DSI AN/PAS-29B ECOTI 增强型夹式热像仪",
+    "shortName": "ECOTI",
+    "description": "增强型夹式热像仪：640×480、60 Hz 的非制冷热像模块，视场 30°，卡在夜视仪（PVS-14、PVS-31）的物镜上，把热像叠进夜视仪自己的画面。有全热像、巡逻、轮廓三种模式，各有白热和黑热。自带电池。"
+   }
+  }
+ },
+ "listing": {
+  "traderId": "5935c25fb3acc3127c3d8cd9",
+  "currency": "5696686a4bdc2da3298b456a",
+  "price": 1400,
+  "loyalty": 3,
+  "limit": 2
+ },
+ "hosts": [
+  {
+   "name": "PVS-14",
+   "id": "57235b6f24597759bf5a30f1",
+   "slots": [
+    [
+     "mod_ecoti",
+     "6a4e0c0b0000000000000201"
+    ]
+   ],
+   "nodes": {
+    "mod_ecoti": {
+     "parent": "nvg_pvs_14",
+     "pos": [
+      0.0155,
+      -0.0235,
+      0.0376
+     ],
+     "rot": [
+      -0.7053843,
+      -0.0493253,
+      0.0493253,
+      0.7053843
+     ]
+    }
+   }
+  },
+  {
+   "name": "PVS-31A (WTT-ContentBackport, when present)",
+   "id": "689b889473ebd6871805edd6",
+   "slots": [
+    [
+     "mod_ecoti_000",
+     "6a4e0c0b0000000000000202"
+    ],
+    [
+     "mod_ecoti_001",
+     "6a4e0c0b0000000000000203"
+    ]
+   ],
+   "nodes": {
+    "mod_ecoti_000": {
+     "parent": "nvg_l3_pvs31a_device_01_LOD0",
+     "pos": [
+      0.0348,
+      -0.0398,
+      -0.0723
+     ],
+     "rot": [
+      0,
+      -0.7071068,
+      0,
+      0.7071068
+     ]
+    },
+    "mod_ecoti_001": {
+     "parent": "nvg_l3_pvs31a_device_02_LOD0",
+     "pos": [
+      -0.0348,
+      -0.0398,
+      -0.0723
+     ],
+     "rot": [
+      0,
+      -0.3420201,
+      0,
+      0.9396926
+     ]
+    }
+   }
+  },
+  {
+   "name": "GPNVG-18",
+   "id": "5c0558060db834001b735271",
+   "slots": [
+    [
+     "mod_ecoti_000",
+     "6a4e0c0b0000000000000204"
+    ],
+    [
+     "mod_ecoti_001",
+     "6a4e0c0b0000000000000205"
+    ]
+   ],
+   "nodes": {
+    "mod_ecoti_000": {
+     "parent": "nvg_l3_gpnvg-18_anvis_LOD0",
+     "pos": [
+      0.0275,
+      -0.0527,
+      -0.0752
+     ],
+     "rot": [
+      0,
+      0,
+      0,
+      1
+     ]
+    },
+    "mod_ecoti_001": {
+     "parent": "nvg_l3_gpnvg-18_anvis_LOD0",
+     "pos": [
+      -0.0275,
+      -0.0527,
+      -0.0752
+     ],
+     "rot": [
+      0,
+      0,
+      0,
+      1
+     ]
+    }
+   }
+  }
+ ],
+ "slotLocales": {
+  "en": "CLIP-ON THERMAL",
+  "ch": "夹式热像"
+ },
+ "nodesNote": "Slot nodes the client adds to the hosts (the game turns the attached root +90 deg about x under a slot; these poses cancel it). ECOTI root = its clamp ring: ring 24 mm behind the objective's front so its projector stands just in front of the objective (user's photo: '你做的离夜视仪有些远'); on the PVS-14 turned 8 deg about the tube, body toward +x, clear of the battery housing. On the PVS-31A the left pod's (device_02, mod_ecoti_001) turned 40 deg about its objective axis, the body leaning toward the middle (user: '让它像中键倾斜一些', then '再多倾斜一些'); the right pod's (device_01, mod_ecoti_000) turned 90 deg the other way, the body level and pointing outward, away from the nose (user, 2026-11-27, with a photo: 'ECOTI 夹在右眼的位置改一下，改成这样夹在水平朝外的方向。现在的位置瞄准的时候热像把画面都挡住了'). On the GPNVG-18 (user, 2026-12-19: either of the two middle objectives) the ring 21 mm behind the front of the inner right (mod_ecoti_000) or inner left (mod_ecoti_001) tube, the body straight down (user, 2026-12-19: '垂直朝下'; first leaned 30 deg outward): level outward it runs into the outer tube; from 30 deg outward to 45 deg inward it touches nothing."
+}
