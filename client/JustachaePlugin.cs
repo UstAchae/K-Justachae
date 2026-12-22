@@ -9,5 +9,5 @@ namespace UstAchae.Justachae;
 public sealed class JustachaePlugin : BaseUnityPlugin
 {
     public const string Guid = "com.ustachae.justachae.client";
-    public const string Version = "0.5.0";
+    public const string Version = "1.0.0";
 }

@@ -1,4 +1,4 @@
-# Justachae 0.5.0
+# Justachae 1.0.0
 
 独立商人 Justachae，用于 SPT 4.1.6。这是一个模组：商人和他卖的所有物品（ENVG-B、F-PANO、ECOTI，以及夹式瞄具 AN/PVS-27、AN/PVS-30、UTC XII）都在里面，只有一个名字、一个版本号。
 
@@ -116,7 +116,7 @@ python trader/scripts/export_case.py <存档.json> trader/db/goods.json
 ```
 dotnet build trader -c Release -p:SptPath=<SPT_Runtime 文件夹>
 sh client/build.sh <游戏文件夹>
-python package.py 0.5.0 <游戏文件夹>
+python package.py 1.0.0 <游戏文件夹>
 ```
 
 `package.py` 把商人和旁边四个物品模组仓库里编译好的服务端部分，用 `../Justachae-Collection/build_collection.py --release` 合成一个服务端模组；再把 F12 插件和游戏里装好的物品客户端插件放进一个客户端文件夹，打成 `dist/Justachae-<版本>.zip`。版本号要和 `../Justachae-Collection/ServerSource/Metadata.cs`、`client/JustachaePlugin.cs` 里的一致，不一致会停下。
