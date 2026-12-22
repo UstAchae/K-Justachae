@@ -1,0 +1,232 @@
+{
+ "nodes": [
+  {
+   "name": "nvg_envgb_psq42_battery_LOD0",
+   "parent": "",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "mesh": "nvg_envgb_psq42_battery_LOD0"
+  },
+  {
+   "name": "nvg_envgb_psq42_mount_LOD0",
+   "parent": "",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "mesh": "nvg_envgb_psq42_mount_LOD0"
+  },
+  {
+   "name": "envgb_height_screw",
+   "parent": "nvg_envgb_psq42_mount_LOD0",
+   "pos": [
+    -0.00017633161592007672,
+    -0.008807778832681091,
+    0.01202078361861282
+   ],
+   "rot": [
+    0.001325530272751004,
+    -1.8579901702564148e-06,
+    0.0014016681429795147,
+    0.9999981391444991
+   ],
+   "mesh": "envgb_height_screw"
+  },
+  {
+   "name": "envgb_carriage",
+   "parent": "nvg_envgb_psq42_mount_LOD0",
+   "pos": [
+    -0.00019691812865497288,
+    -0.0005028552395248288,
+    0.03249625926295353
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "mesh": "envgb_carriage"
+  },
+  {
+   "name": "axis",
+   "parent": "envgb_carriage",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    -0.5397761877722255,
+    5.268356063861754e-09,
+    0.0,
+    0.8418085691617087
+   ],
+   "mesh": ""
+  },
+  {
+   "name": "envgb_arm",
+   "parent": "axis",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "mesh": "envgb_arm"
+  },
+  {
+   "name": "envgb_tilt",
+   "parent": "envgb_arm",
+   "pos": [
+    0.0,
+    -0.03633999956148526,
+    -0.0012499999849162526
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "mesh": ""
+  },
+  {
+   "name": "envgb_bracket",
+   "parent": "envgb_tilt",
+   "pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0,
+    1.0
+   ],
+   "mesh": "envgb_bracket"
+  },
+  {
+   "name": "envgb_slide",
+   "parent": "envgb_bracket",
+   "pos": [
+    -0.003967975058555603,
+    -0.013139928580511382,
+    -0.013906737383876551
+   ],
+   "rot": [
+    0.7466248663462038,
+    0.0,
+    5.268356063861755e-09,
+    0.6652452998357173
+   ],
+   "mesh": "envgb_slide"
+  },
+  {
+   "name": "nvg_envgb_psq42_LOD0",
+   "parent": "envgb_slide",
+   "pos": [
+    0.0016779750585556035,
+    -0.0028707263021967022,
+    -0.04437396203713896
+   ],
+   "rot": [
+    -0.7466248663462038,
+    0.0,
+    5.268356063861755e-09,
+    0.6652452998357173
+   ],
+   "mesh": "nvg_envgb_psq42_LOD0"
+  }
+ ],
+ "joints": {
+  "height": {
+   "node": "envgb_height_screw / envgb_carriage",
+   "axisInMount": [
+    0.00029545253081273467,
+    0.9981849724754855,
+    0.06022186838613098
+   ],
+   "screwPivotInMount": [
+    -0.00017633161592007672,
+    -0.008807778832681091,
+    0.01202078361861282
+   ],
+   "screwAxisLocal": "Y"
+  },
+  "flip": {
+   "node": "axis",
+   "pivotInCarriage": [
+    0,
+    0,
+    0
+   ],
+   "axisLocal": "X",
+   "degrees": 125.0
+  },
+  "tilt": {
+   "node": "envgb_tilt",
+   "axisLocal": "X"
+  },
+  "slide": {
+   "node": "envgb_slide",
+   "axisLocal": "Z (away from the face)"
+  },
+  "pods": {
+   "envgb_pod_R": {
+    "node": "nvg_envgb_psq42_LOD0/envgb_pod_R",
+    "eyecupNode": "envgb_eyecup_LOD0/envgb_eyecup_pod_R",
+    "pivotInDevice": [
+     0.04526,
+     -0.04644,
+     -0.02494
+    ],
+    "axisLocal": [
+     0,
+     -1,
+     0
+    ],
+    "degrees": 90,
+    "rotation": "Quaternion.AngleAxis(90 * t, Vector3.down)"
+   },
+   "envgb_pod_L": {
+    "node": "nvg_envgb_psq42_LOD0/envgb_pod_L",
+    "eyecupNode": "envgb_eyecup_LOD0/envgb_eyecup_pod_L",
+    "pivotInDevice": [
+     -0.03077,
+     -0.04644,
+     -0.02498
+    ],
+    "axisLocal": [
+     0,
+     1,
+     0
+    ],
+    "degrees": 90,
+    "rotation": "Quaternion.AngleAxis(90 * t, Vector3.up)"
+   }
+  }
+ }
+}

@@ -1,0 +1,98 @@
+# K-ENVG-B
+
+ENVG-B（AN/PSQ-42 增强型夜视仪）头盔夜视仪，用于 SPT 4.1.6：双目白磷夜视，右目镜带热像，可以显示热像轮廓或热像融合（白热 / 黑热），用方向键切换。
+
+Justachae's ENVG-B (AN/PSQ-42) for SPT 4.1.6: a helmet night vision item with thermal outline and thermal fusion (white hot / black hot), switched with the arrow keys.
+
+## 0.73.3 beta 1：测试版
+
+这是测试版本，还在游戏里测试中，可能会有改动或问题，发现不对的地方欢迎反馈。
+
+This is a test version: the mod is still being tested in game, and things may change or break. Please report what looks wrong.
+
+## 物品
+
+都在维和部队（Peacekeeper）出售。
+
+| 物品 | 用途 | 价格 / 信任等级 |
+|---|---|---|
+| **ENVG-B**（黑色 / 沙色） | 双目白磷夜视仪，右目镜带热像模块，有目镜显示信息 | $1890，LL4 |
+| **ENVG-B 眼罩**（黑色 / 沙色） | 装在 ENVG-B 的眼罩槽上：贴住脸，挡住目镜四周漏进来的光；戴不戴眼罩，眼睛离镜片一样近（K-3PS-C 1.9.0） | $30，LL1，每次刷新限购 4 个 |
+
+ENVG-B 能装在所有能装 GPNVG-18 的地方（头盔夜视仪槽、各种夜视仪支架），其他模组加的头盔和支架只要能装 GPNVG-18，也能装它。冲突规则和 GPNVG-18 相同；另外它和 K-FPANO 的 RAILINK 导轨冲突。
+
+## 快捷键
+
+| 按键 | 作用 |
+|---|---|
+| 游戏的夜视仪开关（默认 **N**） | 翻下 / 翻上 ENVG-B |
+| **→** / **←** | ENVG-B 翻下时：切换模式（纯夜视 → 轮廓 → 白热融合 → 黑热融合） |
+| **↑** / **↓** | 调夜视管增益：点一下微调，按住连续变化（从 0 到满约 2.5 秒）；调节时热像框左边显示黄色的 I2 GAIN 竖条；调到 0 夜视画面全黑，只剩热像（轮廓模式下只剩轮廓） |
+| **Alt + ←** | 把左目镜横着掰起或放回（真机两个目镜可以各自掰起）。掰起后左边的夜视管关闭 |
+| **Alt + →** | 把右目镜掰起或放回。右目镜带着热像模块，掰起后热像融合、轮廓和目镜信息都关闭 |
+
+快捷键都可以在 F12 设置的「ENVG-B 热像轮廓」一栏里改。菜单、背包或地图打开时方向键不起作用。
+
+配合 K-3PS-C 时，支架位置可以调：腰射时按住 **左 Alt + = / -** 升降，**左 Shift + = / -** 仰俯，**左 Ctrl + = / -** 前后；每个支架各自记住位置。
+
+## 四种模式
+
+- **纯夜视**：只有白磷夜视。
+- **轮廓**：温差的边缘画成琥珀色的线。
+- **白热融合**：整幅热像叠在夜视上，热的亮。
+- **黑热融合**：整幅热像叠在夜视上，冷的亮、热的暗。
+
+### 目镜显示信息
+
+热像框里显示青白色、带荧光的信息：
+- 左上：所在位置的网格坐标，以及目镜正前方的距离；
+- 上方正中：罗盘刻度带和朝向；
+- 右上：时间（祖鲁时间）和画面来源；
+- 左下：电池电量；
+- 下方正中：当前显示模式；
+- 调增益时左边出现 I2 GAIN 竖条。
+
+F12 里「目镜显示信息」可以关掉这些。
+
+### F12 里常用的设置（「ENVG-B 热像轮廓」）
+
+- 显示内容：当前模式。
+- 夜视管增益、夜视亮度、白磷夜视开关、目镜显示信息开关。
+- 轮廓亮度、轮廓多少、草的轮廓强度。
+- 「高级」栏里还有气温、延迟等参数，一般不用动。
+
+### 热像是怎么画的
+
+- 热像用物体表面自己的明暗，人体按约 34 °C 标出，轮廓模式里另外画草的轮廓。
+- 和真实热像一样：窗户玻璃不透，画成一块均匀的面。
+- 只用一台相机：热像直接取自眼睛看到的那一帧画面，不再为热像把场景另画一遍，所以比上一版省显卡。窗户玻璃只在热像自己的副本里处理，不影响游戏画面。
+- 代价：热像从眼睛的位置看，枪、手和瞄具外壳挡住的地方，热像里也看不到后面；红点和全息只有轮廓模式下的玻璃里面能看到。
+- 白热和黑热融合下，瞄具的玻璃（倍镜、红点、全息）和窗户玻璃一样，热像透不过去，画成一块不透的面。轮廓模式下瞄具的玻璃不挡：红点和全息能透过去看到轮廓；用倍镜瞄准时，镜片里显示后面的轮廓，但不随倍镜放大。
+- 枪和手只用当前一帧的热像，晃枪时不会拖影。
+
+## 模型来源
+
+- **ENVG-B（AN/PSQ-42）和眼罩**：CGTrader 上 durchacht（https://www.cgtrader.com/designers/durchacht）制作的 AN/PSQ-42 Night Vision Goggles 模型：https://www.cgtrader.com/3d-models/military/other/an-psq-42-night-vision-goggles
+
+模型按其授权用于免费模组，只以游戏资源包的形式发布，不包含原始模型文件。感谢模型作者 durchacht。
+
+Model: AN/PSQ-42 Night Vision Goggles by durchacht on CGTrader (links above). Used for a free mod, shipped only as game bundles; the source model is not included.
+
+## 安装
+
+把发布的压缩包解压到 SPT 文件夹，会得到 `SPT_Runtime/user/mods/UstAchae-ENVGB`（服务端）和 `BepInEx/plugins/JustachaeENVGB`（客户端）。
+
+- 配合 **K-3PS-C 1.9.0 beta 1 或更新版本**，并打开它的总开关：ENVG-B 像其他夜视仪一样通过目镜成像，双眼合并，支架可调，两个目镜可以各自掰起；热像画在右目镜里，大小和位置按眼睛实际看到的镜片来定。
+- 用旧版 K-3PS-C（最后一个正式版是 1.8.2）或不装：ENVG-B 用游戏原版的全屏夜视，加上本模组的白磷效果，热像铺满整个屏幕。
+- 装了 BorkelRNVG 时：ENVG-B 按它的 PVS-31A 来画（遮罩、镜片、设置），磷光颜色固定为本模组的白磷，BorkelRNVG 的 F12 改不了这个颜色。
+
+Works on its own. With K-3PS-C 1.9.0 beta 1 or later installed and its master switch on, the device is imaged through its eyepieces like the other night vision goggles, and the thermal picture is drawn into the right eyepiece. With an older K-3PS-C or without it, the ENVG-B uses the game's own full-screen night vision, its white phosphor and the thermal picture laid over the whole screen. With BorkelRNVG installed, the ENVG-B is drawn as its PVS-31A (mask, lens, settings), with the phosphor colour fixed to this mod's white phosphor.
+
+## 仓库（开发用）
+
+- `item/`: model pipeline and Unity bundle build
+- `server/`: SPT server mod (item template, trader)
+- `client/`: BepInEx plugin (thermal outline and fusion, symbology, pods)
+- `package.py`: the release zip from the built outputs (checks server and client carry one version)
+
+The purchased model sources are never committed (see 模型来源 above).
