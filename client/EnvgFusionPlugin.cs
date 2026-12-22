@@ -25,7 +25,7 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
 {
     public const string Guid = "justachae.ecotifusion";
     public const string Name = "Justachae's ECOTI Clip-on Thermal";
-    public const string Version = "0.1.104";
+    public const string Version = "0.1.105";
     private const string Section = "ECOTI 夹式热像";
     private const string Advanced = "ECOTI 夹式热像 · 高级";
 
@@ -175,8 +175,8 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
             // ContrastFullTravel); its bar shows while it changes and a moment after
             if (OutlineContrast != null)
             {
-                bool cUp = ContrastUp != null && ContrastUp.Value.IsPressed(), cDown = ContrastDown != null && ContrastDown.Value.IsPressed();
-                bool cTapUp = ContrastUp != null && ContrastUp.Value.IsDown(), cTapDown = ContrastDown != null && ContrastDown.Value.IsDown();
+                bool cUp = ContrastUp != null && KeyCheck.Held(ContrastUp.Value), cDown = ContrastDown != null && KeyCheck.Held(ContrastDown.Value);
+                bool cTapUp = ContrastUp != null && KeyCheck.Down(ContrastUp.Value), cTapDown = ContrastDown != null && KeyCheck.Down(ContrastDown.Value);
                 if (cUp || cDown || cTapUp || cTapDown)
                 {
                     float change = (cTapUp ? 0.05f : 0f) - (cTapDown ? 0.05f : 0f) + ((cUp ? 1f : 0f) - (cDown ? 1f : 0f)) * Time.unscaledDeltaTime / ContrastFullTravel;
@@ -190,7 +190,7 @@ public sealed class EnvgFusionPlugin : BaseUnityPlugin
                     _contrastLive = -1f;
                 }
             }
-            int step = alt || ClipOnLink.TakesModeArrows ? 0 : NextMode != null && NextMode.Value.IsDown() ? 1 : PreviousMode != null && PreviousMode.Value.IsDown() ? -1 : 0;
+            int step = alt || ClipOnLink.TakesModeArrows ? 0 : NextMode != null && KeyCheck.Down(NextMode.Value) ? 1 : PreviousMode != null && KeyCheck.Down(PreviousMode.Value) ? -1 : 0;
             if (step != 0)
             {
                 int at = System.Array.IndexOf(Modes, Show.Value);
