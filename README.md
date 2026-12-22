@@ -1,29 +1,32 @@
-# K-Justachae
+# Justachae 0.5.0
 
-独立商人 Justachae，用于 SPT 4.1.6。一个压缩包里包含商人和他卖的物品模组：ENVG-B、F-PANO、ECOTI 和夹式瞄具（AN/PVS-27、AN/PVS-30、UTC XII）。
+独立商人 Justachae，用于 SPT 4.1.6。这是一个模组：商人和他卖的所有物品（ENVG-B、F-PANO、ECOTI，以及夹式瞄具 AN/PVS-27、AN/PVS-30、UTC XII）都在里面，只有一个名字、一个版本号。
 
-The trader Justachae for SPT 4.1.6. One download holds the trader and the item mods he sells: ENVG-B, F-PANO, ECOTI and the clip-on sights (AN/PVS-27, AN/PVS-30, UTC XII).
+The trader Justachae for SPT 4.1.6. One mod, one name, one version: the trader and every item he sells (ENVG-B, F-PANO, ECOTI and the clip-on sights AN/PVS-27, AN/PVS-30, UTC XII).
 
 ## 安装 / Install
 
-关掉游戏和服务端，把压缩包里的 `BepInEx` 和 `SPT_Runtime` 两个文件夹解压到游戏根目录（和 `EscapeFromTarkov.exe` 同一层），覆盖同名文件。
+关掉游戏和服务端，把压缩包里的 `BepInEx` 和 `SPT_Runtime` 两个文件夹解压到游戏根目录（和 `EscapeFromTarkov.exe` 同一层）。装好后是这两个文件夹：
 
-Close the game and the server, then extract the `BepInEx` and `SPT_Runtime` folders into the game folder (next to `EscapeFromTarkov.exe`), replacing files of the same name.
+- `SPT_Runtime/user/mods/Justachae`（服务端）
+- `BepInEx/plugins/Justachae`（客户端）
 
-| 包含的模组 | 版本 |
-|---|---|
-| Justachae（商人） | 0.4.12 |
-| [K-ENVG-B](https://github.com/UstAchae/K-ENVG-B) | 0.73.82 |
-| [K-FPANO](https://github.com/UstAchae/K-FPANO) | 0.2.136 |
-| K-ECOTI | 0.1.100 |
-| [K-ClipOnSight](https://github.com/UstAchae/K-ClipOnSight) | 0.3.11 |
+Close the game and the server, then extract the `BepInEx` and `SPT_Runtime` folders into the game folder (next to `EscapeFromTarkov.exe`). You get `SPT_Runtime/user/mods/Justachae` (server) and `BepInEx/plugins/Justachae` (client).
 
-单独装过这些模组也没关系，文件夹同名，直接覆盖。装了 Justachae 以后，这些物品只有他卖：维和部队不再卖，也不能在跳蚤市场上架。
-Already have some of these installed? The folders have the same names; just overwrite. With Justachae installed he is their only seller: Peacekeeper no longer sells them and they cannot be listed on the flea market.
+**从旧版本（0.4.8 及以前）升级**：先删掉旧版本的这些文件夹，再解压。旧文件夹留着的话，服务端会跳过整个模组，客户端会重复加载。
 
-游戏里按 F12，这几个物品模组的设置都在一个“Justachae”条目下面。单独安装其中某个模组时，它仍有自己的条目。以前存过的设置会自动带过来。
+**Updating from 0.4.8 or earlier**: delete these folders of the old version first. Left in place, the server skips the whole mod and the client loads the plugins twice.
 
-In the F12 window the settings of all these item mods stand under one entry, "Justachae". Installed without this package, each mod keeps its own entry. Settings saved earlier are carried over.
+- `SPT_Runtime/user/mods/UstAchae-Justachae`、`UstAchae-ENVGB`、`UstAchae-FPANO`、`UstAchae-ECOTI`、`UstAchae-ClipOnSight`
+- `BepInEx/plugins/UstAchae-Justachae`、`JustachaeENVGB`、`JustachaeFPANO`、`JustachaeECOTI`、`UstAchae-ClipOnSight`
+
+ENVG-B、F-PANO 等物品以前单独发布过，装了本模组就不要再单独装它们。装了 Justachae 以后，这些物品只有他卖：维和部队不再卖，也不能在跳蚤市场上架。
+
+ENVG-B, F-PANO and the others were released on their own before; with this mod installed, do not install them separately. Justachae is then their only seller: Peacekeeper no longer sells them and they cannot be listed on the flea market.
+
+游戏里按 F12，所有设置都在一个“Justachae”条目下面。以前存过的设置会自动带过来。
+
+In the F12 window all settings stand under one entry, "Justachae". Settings saved earlier are carried over.
 
 ### AN/PVS-27 和 UTC XII 的模型 / The AN/PVS-27 and UTC XII models
 
@@ -113,10 +116,10 @@ python trader/scripts/export_case.py <存档.json> trader/db/goods.json
 ```
 dotnet build trader -c Release -p:SptPath=<SPT_Runtime 文件夹>
 sh client/build.sh <游戏文件夹>
-python package.py 0.3.0-beta.1 <游戏文件夹>
+python package.py 0.5.0 <游戏文件夹>
 ```
 
-`package.py` 把商人、旁边四个物品模组仓库里编译好的服务端部分和游戏里装好的客户端插件打成 `dist/K-Justachae-<版本>.zip`。
+`package.py` 把商人和旁边四个物品模组仓库里编译好的服务端部分，用 `../Justachae-Collection/build_collection.py --release` 合成一个服务端模组；再把 F12 插件和游戏里装好的物品客户端插件放进一个客户端文件夹，打成 `dist/Justachae-<版本>.zip`。版本号要和 `../Justachae-Collection/ServerSource/Metadata.cs`、`client/JustachaePlugin.cs` 里的一致，不一致会停下。
 
 ## 模型来源 / Model credits
 
