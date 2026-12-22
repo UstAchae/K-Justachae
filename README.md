@@ -13,8 +13,8 @@ Close the game and the server, then extract the `BepInEx` and `SPT_Runtime` fold
 | 包含的模组 | 版本 |
 |---|---|
 | Justachae（商人） | 0.4.12 |
-| [K-ENVG-B](https://github.com/UstAchae/K-ENVG-B) | 0.73.79 |
-| [K-FPANO](https://github.com/UstAchae/K-FPANO) | 0.2.133 |
+| [K-ENVG-B](https://github.com/UstAchae/K-ENVG-B) | 0.73.80 |
+| [K-FPANO](https://github.com/UstAchae/K-FPANO) | 0.2.134 |
 | K-ECOTI | 0.1.99 |
 | [K-ClipOnSight](https://github.com/UstAchae/K-ClipOnSight) | 0.3.11 |
 
