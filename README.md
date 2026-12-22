@@ -24,9 +24,9 @@ ENVG-B、F-PANO 等物品以前单独发布过，装了本模组就不要再单�
 
 ENVG-B, F-PANO and the others were released on their own before; with this mod installed, do not install them separately. Justachae is then their only seller: Peacekeeper no longer sells them and they cannot be listed on the flea market.
 
-游戏里按 F12，所有设置都在一个“Justachae”条目下面。以前存过的设置会自动带过来。
+游戏里按 F12，所有设置都在一个“Justachae”条目下面。以前存过的设置会自动带过来。设置的文字跟随游戏语言：游戏是中文时显示中文，其他语言显示英文。
 
-In the F12 window all settings stand under one entry, "Justachae". Settings saved earlier are carried over.
+In the F12 window all settings stand under one entry, "Justachae". Settings saved earlier are carried over. The settings are shown in English unless the game is set to Chinese.
 
 ### AN/PVS-27 和 UTC XII 的模型 / The AN/PVS-27 and UTC XII models
 
