@@ -6,7 +6,7 @@ Usage: python package.py <version> [game folder]
   game folder  the SPT install the item mods' client plugins are taken from (default: three folders up)
 
 Server: SPT_Runtime/user/mods/Justachae, the trader and the item mods it sells joined into one server mod by
-../Justachae-Collection/build_collection.py --release (one metadata, com.ustachae.collection). The trader's data is
+../Justachae-Collection/build_collection.py --release (one metadata, com.ustachae.justachae.client, the same GUID as the client plugin). The trader's data is
 taken as committed; the item mods' server parts from their own repos beside this one (build them there first).
 Client: BepInEx/plugins/Justachae, the F12 plugin (client/bin) and the item mods' client plugins as installed.
 """
