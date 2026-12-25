@@ -239,7 +239,7 @@ internal static class EnvgUpscaler
         People(cb, _material, heat);
         cb.Blit(heat, _colour, _material, 4);
         _dlss.Execute(cb, Jitter);
-        cb.Blit(_out, result, _material, 1);
+        cb.Blit(_out, result, _material, 6);
     }
 
     internal static void Release()

@@ -149,6 +149,7 @@ internal static class Addon
     }
 
     // ---- the layout, once a frame ----
+    private static readonly HashSet<(string, string)> Told = new();   // (said once for each device on each goggle)
     private static bool PreparedNow => _preparedFrame == Time.frameCount;
 
     private static void Clear()
@@ -210,7 +211,8 @@ internal static class Addon
             _fusingFrame = Time.frameCount;
             field = _fusedField;
             shown = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.85f, 1f, _split)) * (1f - PodGone(tube));
-            Il2.Once($"Eyepieces: {device.Link} on {_device.Node}: tube {tube}, tubes {_fusedTubes}, its field {_fusedField}.");
+            if (Told.Add((device.Link, _device.Node)))
+                Plugin.Log?.LogInfo($"Eyepieces: {device.Link} on {_device.Node}: tube {tube}, tubes {_fusedTubes}, its field {_fusedField}.");
             return true;
         }
         catch (Exception e)

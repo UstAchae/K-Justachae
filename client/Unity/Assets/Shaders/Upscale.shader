@@ -90,6 +90,26 @@ Shader "Justachae/Upscale"
         float4 c = tex2D(_MainTex, uv);
         return float4(toPicture(max(float3(c.r, c.a, c.r), _EnvgUpEnds.x)), 1);
     }
+    // what comes out of the upscaler, as temperatures again (passes 1 and 6)
+    sampler2D _EnvgUpRaw;
+    float4 temperatures(float2 uv)
+    {
+        float3 p = tex2D(_MainTex, uv).rgb;
+        // (an instance just made gives a black first frame, which no picture given to it is: the frame's own heat
+        // then. Read as a temperature it was far below zero, and the lines' gain was off for seconds)
+        if (max(p.r, p.g) < 0.002)
+        {
+            float4 raw = tex2D(_EnvgUpRaw, uv);
+            return float4(max(raw.r, _EnvgUpEnds.x), 0, 0, max(raw.a, _EnvgUpEnds.x));
+        }
+        // (no colder and no hotter than anything there is. The sky lies in the last hundredth of the picture's range:
+        // the upscaler's own overshoot at an edge, less than that, read back as -157 C, and the display's sharp
+        // reading of the pixels beside it (its weights are below zero there) made a tree's edge as bright as skin.
+        // With the head swaying the edges move over the pixels, and these came and went: the user's video,
+        // 2026-12-21, crouching; lying down, nothing moved)
+        float3 h = clamp(toHeat(p), _EnvgUpEnds.x, _EnvgUpEnds.y);
+        return float4(0.5 * (h.r + h.b), 0, 0, h.g);
+    }
     ENDCG
     SubShader
     {
@@ -119,31 +139,13 @@ Shader "Justachae/Upscale"
             }
             ENDCG
         }
-        // 1: what comes out, as temperatures again
+        // 1: what comes out, as temperatures again (over a quad of our own: FSR)
         Pass
         {
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            sampler2D _EnvgUpRaw;
-            float4 frag(v2f i) : SV_Target
-            {
-                float3 p = tex2D(_MainTex, i.uv).rgb;
-                // (an instance just made gives a black first frame, which no picture given to it is: the frame's own heat
-                // then. Read as a temperature it was far below zero, and the lines' gain was off for seconds)
-                if (max(p.r, p.g) < 0.002)
-                {
-                    float4 raw = tex2D(_EnvgUpRaw, i.uv);
-                    return float4(max(raw.r, _EnvgUpEnds.x), 0, 0, max(raw.a, _EnvgUpEnds.x));
-                }
-                // (no colder and no hotter than anything there is. The sky lies in the last hundredth of the picture's range:
-                // the upscaler's own overshoot at an edge, less than that, read back as -157 C, and the display's sharp
-                // reading of the pixels beside it (its weights are below zero there) made a tree's edge as bright as skin.
-                // With the head swaying the edges move over the pixels, and these came and went: the user's video,
-                // 2026-12-21, crouching; lying down, nothing moved)
-                float3 h = clamp(toHeat(p), _EnvgUpEnds.x, _EnvgUpEnds.y);
-                return float4(0.5 * (h.r + h.b), 0, 0, h.g);
-            }
+            float4 frag(v2f i) : SV_Target { return temperatures(i.uv); }
             ENDCG
         }
         // 2: for FSR, what it looks for thin lines in. It holds a line thinner than a pixel only where it is a third
@@ -213,6 +215,16 @@ Shader "Justachae/Upscale"
                 o.depth = d;
                 return o;
             }
+            ENDCG
+        }
+        // 6: the same, for a Blit (DLSS). Its quad runs from 0 to 1 and is brought to the screen by the matrices: drawn with pass 1,
+        // which takes the corners as they are, it filled a quarter of the picture and left the rest as it was (2.0.0-dev.3)
+        Pass
+        {
+            CGPROGRAM
+            #pragma vertex vert_img
+            #pragma fragment frag
+            float4 frag(v2f_img i) : SV_Target { return temperatures(i.uv); }
             ENDCG
         }
     }

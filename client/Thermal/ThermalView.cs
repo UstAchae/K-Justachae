@@ -89,6 +89,10 @@ internal static class ThermalView
             Empty();
     }
 
+    // said once for each device (what is in it changes from frame to frame, so not by its words)
+    private static readonly System.Collections.Generic.HashSet<(ThermalDevice, int, bool)> SaidOf = new();
+    private static bool Said(int what, bool claimed) => SaidOf.Add((_device, what, claimed));
+
     private static void Empty()
     {
         _filled = false;
@@ -311,7 +315,8 @@ internal static class ThermalView
         int width = Mathf.Max(16, Mathf.RoundToInt(_crop.z * fullWidth)), height = Mathf.Max(16, Mathf.RoundToInt(_crop.w * fullHeight));
         int outWidth = _raw ? Mathf.RoundToInt(width * _outScale) : width, outHeight = _raw ? Mathf.RoundToInt(height * _outScale) : height;
         Textures(width, height, outWidth, outHeight);
-        Il2.Once($"{_device.Long}: the thermal picture is worked out at {width}x{height}{(_raw ? $", made {outWidth}x{outHeight} by an upscaler of its own" : "")}, of a frame drawn at {drawnWidth}x{drawnHeight}, {(claimed ? "for the eyepieces" : "over the screen")}.");
+        if (Said(1, claimed))
+            Plugin.Log?.LogInfo($"{_device.Long}: the thermal picture is worked out at {width}x{height}{(_raw ? $", made {outWidth}x{outHeight} by an upscaler of its own" : "")}, of a frame drawn at {drawnWidth}x{drawnHeight}, {(claimed ? "for the eyepieces" : "over the screen")}.");
 
         // the camera's own frame, the only one drawn
         Matrix4x4 drawn = main.projectionMatrix, unjittered = main.nonJitteredProjectionMatrix, worldToCam = main.worldToCameraMatrix;
@@ -856,7 +861,8 @@ internal static class ThermalView
         cb.Blit(i2, dest);
         // (faded in as the device settles, and out as its own eyepiece swings up)
         Compose(cb, i2, dest, width, height, EyepieceLink.Shown * Warmup.Fade, true);
-        Il2.Once($"{_device.Long}: its picture goes into the eyepieces ({width}x{height}, field at {_field.x:F3},{_field.y:F3}, radius {_field.z:F3}).");
+        if (Said(2, true))
+            Plugin.Log?.LogInfo($"{_device.Long}: its picture goes into the eyepieces ({width}x{height}, field at {_field.x:F3},{_field.y:F3}, radius {_field.z:F3}).");
         return true;
     }
 
@@ -895,6 +901,7 @@ internal static class ThermalView
         cb.Blit(OverTempId, frame);
         cb.ReleaseTemporaryRT(OverTempId);
         cb.ReleaseTemporaryRT(UnderTempId);
-        Il2.Once($"{_device.Long}: its picture goes over the screen ({size.width}x{size.height}).");
+        if (Said(3, true))
+            Plugin.Log?.LogInfo($"{_device.Long}: its picture goes over the screen ({size.width}x{size.height}).");
     }
 }

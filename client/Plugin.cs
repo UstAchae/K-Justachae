@@ -14,7 +14,7 @@ namespace UstAchae.Justachae;
 public sealed class Plugin : BasePlugin
 {
     public const string Guid = "com.ustachae.justachae.client";
-    public const string Version = "2.0.0-dev.3";
+    public const string Version = "2.0.0-dev.4";
 
     internal new static ManualLogSource? Log;
 
