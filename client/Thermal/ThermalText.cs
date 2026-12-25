@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Comfort.Common;
 using EFT;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -30,6 +31,10 @@ internal static class ThermalText
     private static readonly Vector3[] Pos = new Vector3[MostQuads * 4];
     private static readonly Vector2[] Uv = new Vector2[MostQuads * 4], Aux = new Vector2[MostQuads * 4];
     private static readonly Color32[] Tint = new Color32[MostQuads * 4];
+    // the same as the game takes them, made once and written over (handing it ours makes four new ones each time: 65 KB a frame)
+    private static Il2CppStructArray<Vector3>? _pos;
+    private static Il2CppStructArray<Vector2>? _uv, _aux;
+    private static Il2CppStructArray<Color32>? _tint;
     private static int _quads;
     // the display's own colour (alpha 0); the battery's cells green, as the device shows its charge
     private static readonly Color32 Own = new(0, 0, 0, 0), Charge = new(70, 255, 60, 255), GainColour = new(255, 214, 110, 255);
@@ -351,10 +356,14 @@ internal static class ThermalText
             Pos[i] = new Vector3(v.x / width * 2f - 1f, flip * (v.y / height * 2f - 1f), v.z);
         }
         Array.Clear(Pos, used, Pos.Length - used);
-        _mesh.vertices = Pos;
-        _mesh.uv = Uv;
-        _mesh.uv2 = Aux;
-        _mesh.colors32 = Tint;
+        Pos.CopyTo((_pos ??= new Il2CppStructArray<Vector3>(Pos.Length)).AsSpan());
+        Uv.CopyTo((_uv ??= new Il2CppStructArray<Vector2>(Uv.Length)).AsSpan());
+        Aux.CopyTo((_aux ??= new Il2CppStructArray<Vector2>(Aux.Length)).AsSpan());
+        Tint.CopyTo((_tint ??= new Il2CppStructArray<Color32>(Tint.Length)).AsSpan());
+        _mesh.vertices = _pos;
+        _mesh.uv = _uv;
+        _mesh.uv2 = _aux;
+        _mesh.colors32 = _tint;
         _mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 4f);
         cb.DrawMesh(_mesh, Matrix4x4.identity, m, 0, pass);
         if (!_said)
