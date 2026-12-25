@@ -36,9 +36,16 @@ internal static class SightLayer
         public bool Late;
         public SphericalHarmonicsL2 Light;  // the light probes' where it stands
         public bool Scope;                  // a housing drawn late for a magnified scope's lens
+        public bool Placed;                 // ours are on the renderer now
     }
 
     private static readonly List<Part> _parts = new List<Part>();
+    // Every part made for the sights on the gun, those not in use as well: a sight's other mode, or the next aim, has its
+    // copies ready. (Made anew each time, 24 of them, it was felt; and K-3PS-C, which draws the gun for the eye that aims,
+    // was left with copies already thrown away.)
+    private static readonly Dictionary<(IntPtr Renderer, bool Housing), Part> _kept = new Dictionary<(IntPtr, bool), Part>();
+    private static readonly List<ScopePrefabCache> _keptOf = new List<ScopePrefabCache>();   // the sights they are of
+    private static int _made, _told;
     private static MaterialList? _nowList;   // (made when first used: the game's own kind of list)
     private static MaterialList _now => _nowList ??= new MaterialList();
     private static readonly int[] ShA = { Shader.PropertyToID("unity_SHAr"), Shader.PropertyToID("unity_SHAg"), Shader.PropertyToID("unity_SHAb") };
@@ -125,7 +132,17 @@ internal static class SightLayer
         {
             // (a part whose materials something else keeps changing is left to the game after a few times)
             _tries++;
-            Drop();
+            bool others = _listed.Count != _keptOf.Count;
+            for (int i = 0; !others && i < _listed.Count; i++)
+                others = !Il2.Same(_listed[i], _keptOf[i]);
+            _keptOf.Clear();
+            _keptOf.AddRange(_listed);
+            long began = System.Diagnostics.Stopwatch.GetTimestamp();
+            _made = 0;
+            _parts.Clear();
+            _sights.Clear();
+            _windows.Clear();
+            _windowFaces.Clear();
             _sights.AddRange(_listed);
             foreach (ScopePrefabCache sight in _sights)
             {
@@ -144,6 +161,12 @@ internal static class SightLayer
             }
             if (lens != null)
                 Ahead(lens, player?.ProceduralWeaponAnimation?.CurrentScope?.Bone);
+            PutBack(others);
+            if (_told < 20)
+            {
+                _told++;
+                Note("the gun's sights gone through in " + System.Diagnostics.Stopwatch.GetElapsedTime(began).TotalMilliseconds.ToString("0.0") + " ms: " + _parts.Count + " part(s), " + _made + " of them made anew");
+            }
         }
         _again = !Begin(out int late);
         _steady = _again ? 0 : _steady + 1;
@@ -246,6 +269,22 @@ internal static class SightLayer
         foreach (Part known in _parts)
             if (Il2.Same(known.Renderer, r))
                 return false;
+        if (_kept.TryGetValue((r.Pointer, !housing), out Part? otherwise) && otherwise.Placed)
+        {
+            Put(otherwise, null);
+            otherwise.Placed = false;
+        }
+        if (_kept.TryGetValue((r.Pointer, housing), out Part? kept))
+        {
+            if (Fits(kept))
+            {
+                if (!kept.Placed)
+                    Place(kept);
+                _parts.Add(kept);
+                return true;
+            }
+            Drop(kept);
+        }
         var shared = r.sharedMaterials;
         var game = new Material?[shared.Length];
         for (int i = 0; i < game.Length; i++)
@@ -268,8 +307,62 @@ internal static class SightLayer
         if (!any)
             return false;
         Put(part, part.Own);
+        part.Placed = true;
+        _kept[(r.Pointer, housing)] = part;
+        _made++;
         _parts.Add(part);
         return true;
+    }
+
+    // the renderer has still what it had when the copies were made (or left), and they are all there
+    private static bool Fits(Part part)
+    {
+        if (part.Renderer == null)
+            return false;
+        part.Renderer.GetSharedMaterials(_now);
+        if (_now.Count != part.Game.Length)
+            return false;
+        for (int i = 0; i < part.Game.Length; i++)
+        {
+            Material? own = part.Own[i], should = part.Placed && own is not null ? own : part.Game[i];
+            if (own is not null && own == null || (should is null ? _now[i] != null : !Il2.Same(_now[i], should)))
+                return false;
+        }
+        return true;
+    }
+
+    // the kept copies on again, as the game's own are now
+    private static void Place(Part part)
+    {
+        for (int i = 0; i < part.Own.Length; i++)
+            if (part.Own[i] is { } own && part.Game[i] is { } game && game != null)
+            {
+                own.CopyPropertiesFromMaterial(game);
+                own.SetShaderPassEnabled("Deferred", true);   // (whatever the last frame it was used in left)
+            }
+        Put(part, part.Own);
+        part.Placed = true;
+    }
+
+    // what was gathered before and is not now has the game's materials again; with other sights on the gun its copies go
+    private static readonly List<Part> _leaving = new List<Part>();
+    private static void PutBack(bool others)
+    {
+        _leaving.Clear();
+        foreach (Part part in _kept.Values)
+            if (!_parts.Contains(part) && (part.Placed || others))
+                _leaving.Add(part);
+        foreach (Part part in _leaving)
+        {
+            if (others || part.Renderer == null)
+            {
+                Drop(part);
+                continue;
+            }
+            Put(part, null);
+            part.Placed = false;
+        }
+        _leaving.Clear();
     }
 
     // ours where there is one, the game's elsewhere
@@ -288,10 +381,25 @@ internal static class SightLayer
         part.Renderer.sharedMaterials = set;
     }
 
+    // no thermal picture for now: the game's own materials back, ours kept for the next one
+    internal static void Leave()
+    {
+        _parts.Clear();
+        PutBack(false);
+        _sights.Clear();
+        _windows.Clear();
+        _windowFaces.Clear();
+        _again = false;
+    }
+
     internal static void Drop()
     {
-        foreach (Part part in _parts)
+        _keptOf.Clear();
+        _leaving.Clear();
+        _leaving.AddRange(_kept.Values);
+        foreach (Part part in _leaving)
             Drop(part);
+        _leaving.Clear();
         _parts.Clear();
         _sights.Clear();
         _windows.Clear();
@@ -301,8 +409,10 @@ internal static class SightLayer
 
     private static void Drop(Part part)
     {
-        if (part.Renderer != null)
+        if (part.Placed && part.Renderer != null)
             Put(part, null);
+        part.Placed = false;
+        _kept.Remove((part.Renderer!.Pointer, part.Scope));
         foreach (Material? m in part.Own)
             if (m != null)
                 Object.Destroy(m);

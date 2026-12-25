@@ -99,7 +99,7 @@ internal static class ThermalView
         _surfaces?.Clear();
         _scene?.Clear();
         _grass?.Clear();
-        SightLayer.Drop();
+        SightLayer.Leave();
     }
 
     internal static void PostRender(Camera camera)
@@ -111,6 +111,7 @@ internal static class ThermalView
     private static void Release()
     {
         Empty();
+        SightLayer.Drop();
         if (_on != null)
         {
             if (_surfaces != null) _on.RemoveCommandBuffer(CameraEvent.AfterGBuffer, _surfaces);
