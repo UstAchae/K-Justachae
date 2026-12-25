@@ -69,5 +69,43 @@ Shader "Justachae/MeshRead"
             }
             ENDCG
         }
+
+        // The positions alone, of many meshes into one target: this one's first at pixel _First (its w: the index in the
+        // whole target + 1). For the thermal picture's window glass.
+        Pass
+        {
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma geometry geom
+            #pragma fragment frag
+            #pragma target 4.0
+            float _Width, _Height, _First;
+            struct G { float4 clip : SV_POSITION; nointerpolation float4 pos : TEXCOORD0; };
+
+            float3 vert(float4 pos : POSITION) : TEXCOORD0 { return pos.xyz; }
+
+            [maxvertexcount(12)]
+            void geom(triangle float3 v[3] : TEXCOORD0, uint id : SV_PrimitiveID, inout TriangleStream<G> stream)
+            {
+                static const float2 corners[4] = { float2(0, 0), float2(1, 0), float2(0, 1), float2(1, 1) };
+                for (uint j = 0; j < 3; j++)
+                {
+                    uint k = (uint)_First + id * 3 + j;
+                    float2 pixel = float2(k % (uint)_Width, k / (uint)_Width);
+                    G g;
+                    g.pos = float4(v[j], k + 1);
+                    for (uint c = 0; c < 4; c++)
+                    {
+                        float2 t = (pixel + corners[c]) / float2(_Width, _Height);
+                        g.clip = float4(t * 2 - 1, 0.5, 1);
+                        stream.Append(g);
+                    }
+                    stream.RestartStrip();
+                }
+            }
+
+            float4 frag(G g) : SV_Target { return g.pos; }
+            ENDCG
+        }
     }
 }

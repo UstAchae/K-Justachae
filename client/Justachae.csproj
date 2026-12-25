@@ -21,6 +21,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="*.cs" />
+    <Compile Include="Thermal\*.cs" />
     <EmbeddedResource Include="..\items\fpano\item\railink_fit.json" LogicalName="railink_fit.json" />
     <EmbeddedResource Include="..\items\fpano\item\railink_hide.json" LogicalName="railink_hide.json" />
     <EmbeddedResource Include="..\items\fpano\item\railink_headsets.json" LogicalName="railink_headsets.json" />

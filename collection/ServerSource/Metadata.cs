@@ -11,7 +11,7 @@ public record ModMetadata : IModMetadata
     public string Name { get; init; } = "Justachae";
     public string Author { get; init; } = "UstAchae";
     public List<string>? Contributors { get; init; }
-    public SemanticVersioning.Version Version { get; init; } = new("2.0.0-dev.2");
+    public SemanticVersioning.Version Version { get; init; } = new("2.0.0-dev.3");
     public SemanticVersioning.Range SptVersion { get; init; } = new("~5.0.0");
     public bool HasPrepatcher { get; init; }
     // If any pack is also installed as its own mod, SPT skips this collection instead of loading items twice.

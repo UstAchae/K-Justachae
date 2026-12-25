@@ -29,6 +29,23 @@ internal static class Railink
     private static readonly Quaternion SlotTurn = Quaternion.Euler(90f, 0f, 0f);   // what the game gives a part in a slot
 
     internal static bool IsRails(Item? item) => Il2.Kind(item) is RailsA or RailsB;
+    // The F-PANO has its power from the rails (their battery): on the rails themselves, or on a helmet that has them on
+    // (or in the old separate mount on such a helmet).
+    internal static bool Unpowered(Item goggle)
+    {
+        Item? holder = goggle.CurrentAddress?.Container?.ParentItem;
+        if (Il2.Kind(holder) is MountA or MountB)
+            holder = holder!.CurrentAddress?.Container?.ParentItem;
+        if (holder == null || IsRails(holder))
+            return holder == null;
+        if (holder.TryCast<CompoundItem>() is not { } helmet || helmet.Slots == null)
+            return true;
+        foreach (Slot slot in helmet.Slots)
+            if (slot != null && IsRails(slot.ContainedItem))
+                return false;
+        return true;
+    }
+
     private static bool IsGoggle(string kind) => kind is GoggleA or GoggleB or MountA or MountB;
 
     // ---- the tables ----

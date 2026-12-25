@@ -9,7 +9,7 @@ Server: SPT_Runtime/user/mods/Justachae, the trader and the item mods it sells j
 ../Justachae-Collection/build_collection.py --release (one metadata, com.ustachae.justachae.client, the same GUID as the client plugin). The trader's data is
 taken as committed; the item mods' server parts from their own repos beside this one (build them there first).
 Client: BepInEx/plugins/Justachae, one plugin (client/_build/bin), its shaders (client/_build/bundle) and the headsets'
-shapes on the RAILINK (bundles/). The thermal devices' pictures and the clip-ons' client part are still to be ported.
+shapes on the RAILINK (bundles/). The clip-ons' client part is still to be ported.
 """
 import json
 import os

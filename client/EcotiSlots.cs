@@ -64,6 +64,56 @@ internal static class EcotiSlots
 
     internal static bool IsEcoti(Item? item) => Il2.Kind(item) == EcotiId;
 
+    // The ECOTI on this goggle, null when it has none.
+    private static Item? In(Item? goggle)
+    {
+        if (goggle?.TryCast<CompoundItem>() is not { } compound || compound.Slots == null)
+            return null;
+        foreach (Slot slot in compound.Slots)
+            if (slot != null && slot.ID.StartsWith(Prefix, StringComparison.Ordinal) && slot.ContainedItem is { } there && IsEcoti(there))
+                return there;
+        return null;
+    }
+
+    internal static bool On(Item goggle) => In(goggle) != null;
+
+    // ---- its model on the worn goggle, for the eyepieces ----
+    private static readonly List<(Item Of, Transform Model)> Seen = new();
+    private static Transform? _fitted;
+    private static IntPtr _fittedOn;
+    private static int _lookAt;
+
+    internal static void Inserted(Item item, Transform model)
+    {
+        if (!IsEcoti(item))
+            return;
+        for (int i = Seen.Count - 1; i >= 0; i--)
+            if (Seen[i].Model == null || Il2.Same(Seen[i].Model, model))
+                Seen.RemoveAt(i);
+        Seen.Add((item, model));
+        _lookAt = 0;
+    }
+
+    internal static Transform? Fitted(Item? goggle, EFT.Player? wearer)
+    {
+        if (goggle == null || wearer == null)
+            return null;
+        if (_fitted != null && _fittedOn == goggle.Pointer && _fitted.gameObject.activeInHierarchy)
+            return _fitted;
+        // (looked for a few times a second until it is there: the game makes the model a little after)
+        if (_fittedOn == goggle.Pointer && Time.frameCount < _lookAt)
+            return null;
+        _lookAt = Time.frameCount + 15;
+        _fittedOn = goggle.Pointer;
+        _fitted = null;
+        Item? own = In(goggle);
+        Transform head = wearer.transform;
+        foreach ((Item of, Transform model) in Seen)
+            if (model != null && Il2.Same(of, own) && model.gameObject.activeInHierarchy && model.IsChildOf(head))
+                _fitted = model;
+        return _fitted;
+    }
+
     // (The server's "conflicts with itself" is looked at by the game only on worn gear.)
     internal static void Check(Slot slot, Item item, ref Option<bool> result)
     {

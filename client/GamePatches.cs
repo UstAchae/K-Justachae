@@ -32,22 +32,29 @@ internal static class GamePatches
         Patch(harmony, AccessTools.DeclaredMethod(typeof(ItemIconCreator), "PoseModelByPivot"), "ItemIconCreator.PoseModelByPivot", prefix: Mine(nameof(IconPosed)));
         Patch(harmony, AccessTools.DeclaredMethod(typeof(IconsHash), "GetItemHash"), "IconsHash.GetItemHash", postfix: Mine(nameof(IconHashed)));
         Patch(harmony, AccessTools.DeclaredMethod(typeof(Player), "SwitchHeadLights"), "Player.SwitchHeadLights", Mine(nameof(HeadLightsPrefix)), Mine(nameof(HeadLightsPostfix)));
+        // The thermal devices: their work goes in before the game (and K-3PS-C) write the image effects, over the screen after them all.
+        HarmonyMethod last = Mine(nameof(EffectsWritten));
+        last.priority = Priority.Last;
+        Patch(harmony, AccessTools.DeclaredMethod(typeof(RenderStackStructure.Core.ImageEffects), "Render", Type.EmptyTypes), "ImageEffects.Render", Mine(nameof(EffectsStarting)), last);
+        ThermalScene.Hook(harmony);
     }
 
-    private static void Patch(Harmony harmony, MethodBase? target, string name, HarmonyMethod? prefix = null, HarmonyMethod? postfix = null)
+    internal static bool Patch(Harmony harmony, MethodBase? target, string name, HarmonyMethod? prefix = null, HarmonyMethod? postfix = null)
     {
         if (target == null || target.CustomAttributes.Any(a => a.AttributeType.Name == "SharedBodyAttribute"))
         {
             Plugin.Log?.LogWarning($"Not patched ({name}): {(target == null ? "the game method was not found" : "other game methods share its machine code")}.");
-            return;
+            return false;
         }
         try
         {
             harmony.Patch(target, prefix, postfix);
+            return true;
         }
         catch (Exception e)
         {
             Plugin.Log?.LogError($"Patching {name} failed: {e}");
+            return false;
         }
     }
 
@@ -75,6 +82,7 @@ internal static class GamePatches
             return;
         Railink.Inserted(bone, __0, __1.transform);
         Lights.Inserted(__0, __1);
+        EcotiSlots.Inserted(__0, __1.transform);
     });
 
     private static void Removing(ContainerCollectionView.SlotView __instance) => Il2.Safely("Taking a part off", () =>
@@ -156,4 +164,29 @@ internal static class GamePatches
     }
 
     private static void HeadLightsPostfix(Player __instance, bool __0) => Il2.Safely("Showing the head's lights", () => LightKeys.Switched(__instance, __0));
+
+    private static void EffectsStarting(RenderStackStructure.Core.ImageEffects __instance) => ThermalGuard.Run("The thermal picture", __instance, ThermalView.Prepare);
+
+    private static void EffectsWritten(RenderStackStructure.Core.ImageEffects __instance) => ThermalGuard.Run("Laying the thermal picture over the screen", __instance, ThermalView.Finish);
+}
+
+// The thermal picture's steps: one that keeps failing is given up rather than tried every frame.
+internal static class ThermalGuard
+{
+    private static int _failed;
+
+    internal static void Run<T>(string what, T with, Action<T> act)
+    {
+        if (_failed >= 5)
+            return;
+        try
+        {
+            act(with);
+        }
+        catch (Exception e)
+        {
+            _failed++;
+            Plugin.Log?.LogError($"{what} failed{(_failed >= 5 ? " and is given up until the game is started again" : "")}: {e}");
+        }
+    }
 }

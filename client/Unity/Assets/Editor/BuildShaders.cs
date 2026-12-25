@@ -12,7 +12,8 @@ public static class BuildShaders
         var build = new AssetBundleBuild
         {
             assetBundleName = "justachae.bundle",
-            assetNames = new[] { "Assets/Shaders/MeshRead.shader", "Assets/Shaders/StrobeGlow.shader", "Assets/Shaders/DomeLit.shader" },
+            assetNames = new[] { "Assets/Shaders/MeshRead.shader", "Assets/Shaders/StrobeGlow.shader", "Assets/Shaders/DomeLit.shader",
+                "Assets/Shaders/OutlineEnvg.shader", "Assets/Shaders/OutlineFpano.shader", "Assets/Shaders/OutlineEcoti.shader", "Assets/Shaders/BodyMask.shader", "Assets/Shaders/GlassSurface.shader", "Assets/Shaders/Upscale.shader" },
         };
         if (BuildPipeline.BuildAssetBundles(Out, new[] { build }, BuildAssetBundleOptions.ChunkBasedCompression | BuildAssetBundleOptions.StrictMode, BuildTarget.StandaloneWindows64) == null)
             throw new System.Exception("Build failed");
