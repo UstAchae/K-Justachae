@@ -19,7 +19,7 @@ internal static class ClipOnTube
     private const float Red = 0.45f, Green = 0.45f, Blue = 0.10f;
 
     private static readonly int PictureId = Shader.PropertyToID("_ClipOnPicture"), ParamsId = Shader.PropertyToID("_ClipOnTubeParams"), TintId = Shader.PropertyToID("_ClipOnTubeTint"),
-        SpectralId = Shader.PropertyToID("_ClipOnTubeSpectral"), BlurId = Shader.PropertyToID("_ClipOnBlur"), SupplyId = Shader.PropertyToID("_ClipOnSupply"), SupplyById = Shader.PropertyToID("_ClipOnSupplyBy"), ScreensId = Shader.PropertyToID("_ClipOnScreens"), RowsId = Shader.PropertyToID("_JustachaeClipScreens");
+        SpectralId = Shader.PropertyToID("_ClipOnTubeSpectral"), LastId = Shader.PropertyToID("_ClipOnLast"), BlurId = Shader.PropertyToID("_ClipOnBlur"), SupplyId = Shader.PropertyToID("_ClipOnSupply"), SupplyById = Shader.PropertyToID("_ClipOnSupplyBy"), ScreensId = Shader.PropertyToID("_ClipOnScreens"), RowsId = Shader.PropertyToID("_JustachaeClipScreens");
     private static readonly int SceneId = Shader.PropertyToID("_JustachaeClipScene"), TubeId = Shader.PropertyToID("_JustachaeClipTube"), AId = Shader.PropertyToID("_JustachaeClipA"), BId = Shader.PropertyToID("_JustachaeClipB"), NextId = Shader.PropertyToID("_JustachaeClipSupply");
 
     private static float _knob = 1f;
@@ -53,6 +53,7 @@ internal static class ClipOnTube
         cb.SetGlobalVector(ParamsId, new Vector4(gain, noise, grain, Time.time % 3600f));
         cb.SetGlobalVector(TintId, new Vector4(profile.Phosphor.r, profile.Phosphor.g, profile.Phosphor.b, 1f));
         cb.SetGlobalVector(PictureId, new Vector4(1f / size.width, 1f / size.height, size.width, size.height));
+        cb.SetGlobalFloat(LastId, blur <= 0.05f ? 1f : 0f);
         if (blur <= 0.05f)
             cb.Blit(SceneId, to, material, 0);
         else
@@ -70,6 +71,7 @@ internal static class ClipOnTube
             cb.SetGlobalVector(BlurId, new Vector4(blur, 0f, 0f, 0f));
             cb.Blit(AId, BId, material, 1);
             cb.SetGlobalVector(BlurId, new Vector4(blur * 0.6f, 0.39f, 0f, 0f));
+            cb.SetGlobalFloat(LastId, 1f);
             cb.Blit(BId, to, material, 1);
             cb.ReleaseTemporaryRT(BId);
             cb.ReleaseTemporaryRT(AId);

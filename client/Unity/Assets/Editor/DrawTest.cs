@@ -50,6 +50,7 @@ public static class DrawTest
     // other way round in black hot, dark outside the sensor.
     static void ClipOns(AssetBundle bundle, StringBuilder log, Texture2D source, RenderTexture to, RenderTexture back)
     {
+        Shader.SetGlobalFloat("_ClipOnLast", 1f);
         var tube = new Material(bundle.LoadAsset<Shader>("Assets/Shaders/ClipOnTube.shader"));
         Shader.SetGlobalVector("_ClipOnPicture", new Vector4(1f / N, 1f / N, N, N));
         Shader.SetGlobalVector("_ClipOnTubeTint", new Vector4(0.39f, 1f, 0.27f, 1f));

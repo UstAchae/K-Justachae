@@ -442,10 +442,11 @@ internal static class ClipOns
         return true;
     }
 
-    // In the eyepiece there is no scope: none of the effects the last one left set. True when ours is all there is.
+    // In the eyepiece there is no scope: none of the effects the last one left set. A tube sees the scene itself, not the
+    // picture the game has graded from it for the screen. True when ours is all there is.
     internal static bool Alone(GameEffects effects)
     {
-        if (!_eyepiece || !Ours(effects))
+        if (!Ours(effects) || (!_eyepiece && _through!.Heat != null))
             return false;
         CommandBuffer cb = effects._commandBuffer;
         cb.Clear();
@@ -453,13 +454,14 @@ internal static class ClipOns
         InjectionPoint point = effects._injectionPoint;
         RenderTargetIdentifier drawn = context.GetCurrentActive(point);
         Lay(cb, drawn, effects.HasEnabledEffects ? context.GetCameraTarget(point) : drawn, context.GetActiveTargetDescriptor(point));
-        _drawnAt = Time.frameCount;
+        if (_eyepiece)
+            _drawnAt = Time.frameCount;
         return true;
     }
 
     internal static void Over(GameEffects effects)
     {
-        if (_eyepiece || !Ours(effects))
+        if (_eyepiece || !Ours(effects) || _through!.Heat == null)
             return;
         FeatureContext context = effects._featureContext;
         InjectionPoint point = effects._injectionPoint;
