@@ -23,7 +23,7 @@ internal static class EnvgUpscaler
     private static bool _failed, _noted, _notedFsr, _acquired;
     internal static Vector2 Jitter;             // the frame's sub-pixel offset, in its own pixels
     internal static float Ratio = 1.5f;         // the screen's pixels to one of the frame's
-    private static readonly int RangeId = Shader.PropertyToID("_EnvgUpRange"), RawId = Shader.PropertyToID("_EnvgUpRaw");
+    private static readonly int RangeId = Shader.PropertyToID("_EnvgUpRange"), RawId = Shader.PropertyToID("_EnvgUpRaw"), SharpId = Shader.PropertyToID("_EnvgUpSharp");
 
     // On 4.1.6 the library had one set of sizes for making an upscaler, read when the render thread came to its first
     // use: ours asked for just beside the game's own, the game's was made at our sizes and its picture was black (the
@@ -239,6 +239,7 @@ internal static class EnvgUpscaler
         People(cb, _material, heat);
         cb.Blit(heat, _colour, _material, 4);
         _dlss.Execute(cb, Jitter);
+        cb.SetGlobalFloat(SharpId, DlssPreset.On ? 1f : 0f);
         cb.Blit(_out, result, _material, 6);
     }
 

@@ -92,6 +92,32 @@ Shader "Justachae/Upscale"
     }
     // what comes out of the upscaler, as temperatures again (passes 1 and 6)
     sampler2D _EnvgUpRaw;
+    // The cheap model (DlssPreset.cs) leaves thin lines soft while the view moves, and as clear as they should be while it
+    // stands: so sharpened by how far the point moved, none below a tenth of a pixel. What stands out from the eight
+    // about it stands out more, past them by no more than 0.15 of their span, and past the display's range not at all
+    // (the sky and a face have their own ends there).
+    float4 _MainTex_TexelSize;
+    float _EnvgUpSharp;    // 1: with the cheap model
+    float3 sharper(float2 uv, float3 p)
+    {
+        float d = tex2Dlod(_EnvgDepth, float4(uv, 0, 0)).r;
+        float moved = length((uv - previous(uv, d > 0.0 ? d : 1000.0)) * _MainTex_TexelSize.zw);
+        float strength = 0.8 * smoothstep(0.1, 0.6, moved);
+        if (strength <= 0.0)
+            return p;
+        float3 round = 0.0, lo = p, hi = p;
+        [unroll] for (int y = -1; y <= 1; y++)
+            [unroll] for (int x = -1; x <= 1; x++)
+                if (x != 0 || y != 0)
+                {
+                    float3 c = tex2Dlod(_MainTex, float4(uv + float2(x, y) * _MainTex_TexelSize.xy, 0, 0)).rgb;
+                    round += c * (x == 0 || y == 0 ? 2.0 : 1.0) / 12.0;
+                    lo = min(lo, c);
+                    hi = max(hi, c);
+                }
+        float3 past = 0.15 * (hi - lo);
+        return clamp(p + strength * (p - round), max(lo - past, min(lo, 0.15)), min(hi + past, max(hi, 0.85)));
+    }
     float4 temperatures(float2 uv)
     {
         float3 p = tex2D(_MainTex, uv).rgb;
@@ -107,6 +133,8 @@ Shader "Justachae/Upscale"
         // reading of the pixels beside it (its weights are below zero there) made a tree's edge as bright as skin.
         // With the head swaying the edges move over the pixels, and these came and went: the user's video,
         // 2026-12-21, crouching; lying down, nothing moved)
+        if (_EnvgUpSharp > 0.5)
+            p = sharper(uv, p);
         float3 h = clamp(toHeat(p), _EnvgUpEnds.x, _EnvgUpEnds.y);
         return float4(0.5 * (h.r + h.b), 0, 0, h.g);
     }
@@ -157,7 +185,6 @@ Shader "Justachae/Upscale"
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            float4 _MainTex_TexelSize;
             float4 frag(v2f i) : SV_Target
             {
                 float here = toPicture(tex2D(_MainTex, i.uv).rrr).r, round = 0.0;

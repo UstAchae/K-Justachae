@@ -14,7 +14,7 @@ namespace UstAchae.Justachae;
 public sealed class Plugin : BasePlugin
 {
     public const string Guid = "com.ustachae.justachae.client";
-    public const string Version = "2.0.0-dev.4";
+    public const string Version = "2.0.0-dev.6";
 
     internal new static ManualLogSource? Log;
 
@@ -29,6 +29,7 @@ public sealed class Plugin : BasePlugin
         Key(lights, 1, "右侧照明切换模式", KeyCode.RightArrow, "切换 RAILINK 右侧前灯的模式。", v => LightKeys.Right = v);
         EnvgChain.Note = text => Log.LogInfo(text);
         ThermalDevice.Bind(Config);
+        DlssPreset.Bind(Config);
         GamePatches.Install();
         AddComponent<Host>();
         Log.LogInfo($"Justachae {Version} loaded.");
@@ -91,6 +92,7 @@ public sealed class Host : MonoBehaviour
         try
         {
             LightKeys.Update();
+            DlssPreset.Update();
             Lights.Update();
             ThermalDevice.Update();
             ThermalScene.Tick();
