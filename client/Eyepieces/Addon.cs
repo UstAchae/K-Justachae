@@ -182,6 +182,8 @@ internal static class Addon
     {
         field = default;
         shown = 0f;
+        if (_off && Time.unscaledTime >= _tryAgainAt)
+            _off = false;
         if (_off || !NewCameraSwitch.Enabled || _broken || !FilterOff || !EFTNewCamera.Il2.Same(camera, NewCameraSwitch.GameCamera))
             return false;
         // (From here on the game's night vision is off the frame, and so is what would lie over it.)
@@ -223,11 +225,21 @@ internal static class Addon
         }
     }
 
+    // Let go of for a moment and tried again (the eyepieces as they are laid out anew); for good only if it goes on failing.
+    private const float TryAgainSeconds = 0.25f, FailuresWithin = 60f;
+    private const int MostFailures = 5;
+    private static float _failedAt = float.NegativeInfinity, _tryAgainAt = float.PositiveInfinity;
+    private static int _failures;
+
     private static void Off(Exception e)
     {
         _off = true;
+        float now = Time.unscaledTime;
+        _failures = now - _failedAt > FailuresWithin ? 1 : _failures + 1;
+        _failedAt = now;
+        _tryAgainAt = _failures < MostFailures ? now + TryAgainSeconds : float.PositiveInfinity;
         LetGo();
-        Plugin.Log?.LogError($"K-3PS-C's eyepieces: the thermal picture could not be put into them, and goes over the screen from now on: {e}");
+        Plugin.Log?.LogError($"K-3PS-C's eyepieces: the thermal picture could not be put into them, and goes over the screen {(_failures < MostFailures ? "for a moment" : "from now on")}: {e}");
     }
 
     private static void LetGo()
