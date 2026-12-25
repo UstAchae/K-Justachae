@@ -7,8 +7,6 @@ Shader "Justachae/ClipOnTube"
     Properties { _MainTex ("source", 2D) = "white" {} }
     CGINCLUDE
     #include "UnityCG.cginc"
-    #include "ClipOnFilm.cginc"
-    float _ClipOnLast;          // 1 in the last step of the picture: the one that goes to the screen
     sampler2D _MainTex;
     float4 _ClipOnPicture;   // the source's: 1 / width, 1 / height, width, height
     sampler2D _ClipOnSupply;    // one pixel. x: the share of the full gain the tube's supply allows, y: the one it is on its way to
@@ -64,11 +62,7 @@ Shader "Justachae/ClipOnTube"
             CGPROGRAM
             #pragma vertex vert_img
             #pragma fragment frag
-            float4 frag(v2f_img i) : SV_Target
-            {
-                float3 c = amplify(tex2D(_MainTex, i.uv).rgb, i.uv * _ClipOnPicture.zw);
-                return float4(_ClipOnLast > 0.5 ? ClipOnFilm(c) : c, 1);
-            }
+            float4 frag(v2f_img i) : SV_Target { return float4(amplify(tex2D(_MainTex, i.uv).rgb, i.uv * _ClipOnPicture.zw), 1); }
             ENDCG
         }
         // 1: a 16-tap disc whose radius grows evenly from zero; run twice, the second time turned
@@ -96,8 +90,7 @@ Shader "Justachae/ClipOnTube"
                     sum += tex2D(_MainTex, i.uv + o * across) * w;
                     weight += w;
                 }
-                sum /= weight;
-                return float4(_ClipOnLast > 0.5 ? ClipOnFilm(sum.rgb) : sum.rgb, sum.a);
+                return sum / weight;
             }
             ENDCG
         }

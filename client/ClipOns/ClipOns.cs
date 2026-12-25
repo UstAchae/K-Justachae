@@ -443,7 +443,7 @@ internal static class ClipOns
     }
 
     // In the eyepiece there is no scope: none of the effects the last one left set. A tube sees the scene itself, not the
-    // picture the game has graded from it for the screen. True when ours is all there is.
+    // picture the game has graded from it for the screen: its own picture is graded once, with the frame, as in SPT 4.1.x. True when ours is all there is.
     internal static bool Alone(GameEffects effects)
     {
         if (!Ours(effects) || (!_eyepiece && _through!.Heat != null))

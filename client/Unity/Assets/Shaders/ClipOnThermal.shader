@@ -5,7 +5,6 @@ Shader "Justachae/ClipOnThermal"
     Properties { _MainTex ("source", 2D) = "black" {} }
     CGINCLUDE
     #include "UnityCG.cginc"
-    #include "ClipOnFilm.cginc"
     sampler2D _MainTex;
     #define LEAST -3.0     // degrees over the air: colder is the sky
     #define MOST 3.5       // and warmer a person
@@ -111,7 +110,7 @@ Shader "Justachae/ClipOnThermal"
                 float v = _ClipOnField.z > 0.5 ? 0.88 - 0.42 * scene - 0.45 * hot : 0.16 + 0.36 * scene + 0.34 * hot;
                 // The way to the screen (the day scope's lens, the game's grading) is a film's curve: darks more than
                 // halved, middles kept, brights held back (measured on the same walls in both modes, 2026-12-21). Its
-                // inverse, so the picture arrives as in the video. (The curve itself is put on below.)
+                // inverse, so the picture arrives as in the video.
                 float3 colour = GammaToLinearSpace(saturate(v) * lerp(float3(0.89, 1.0, 0.98), float3(0.945, 1.0, 0.993), smoothstep(0.7, 0.9, v)));
                 colour = colour / (1.0 - 0.55 * colour) + 0.028 * colour / (colour + 0.02);
                 float2 off = (_ClipOnField.xy - abs(i.uv - 0.5)) / fwidth(i.uv);
@@ -119,7 +118,7 @@ Shader "Justachae/ClipOnThermal"
                 // back of the housing, centimetres away and so blurred to nothing but an even haze over the whole view.
                 float3 outside = tex2Dlod(_ClipOnAround, float4(0.5, 0.5, 0, 8)).rgb;
                 float3 haze = lerp(dot(outside, float3(0.2126, 0.7152, 0.0722)).xxx, outside, 0.5) * _ClipOnField.w;
-                return float4(ClipOnFilm(colour * saturate(min(off.x, off.y) + 0.5) + haze), 1);
+                return float4(colour * saturate(min(off.x, off.y) + 0.5) + haze, 1);
             }
             ENDCG
         }
