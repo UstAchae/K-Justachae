@@ -185,6 +185,9 @@ public static class EnvgbBuilder {
    var box=cup.AddComponent<BoxCollider>();box.center=mesh.bounds.center;box.size=mesh.bounds.size;box.enabled=false;
   }
   var lodGroup=root.AddComponent<LODGroup>();lodGroup.SetLODs(new[]{new LOD(0.01f,rs.ToArray())});lodGroup.size=0.1f;
+  // The game hides what is on the player's own head in first person by the Dress of each model there: without one the
+  // cups hung before the vanilla camera (the user's, 2026-12-25; seen with K-3PS-C's master switch off).
+  var dress=root.AddComponent<Dress>();dress.DecalTextureType=1;dress.Renderers=rs.ToArray();
   var cb=rs[0].bounds;foreach(var r in rs)cb.Encapsulate(r.bounds);
   var pivot=root.AddComponent<PreviewPivot>();
   pivot.pivotPosition=cb.center;pivot.pivotRotation=new Quaternion(0.0074694254f,0.98476535f,0.04375f,-0.16812912f);pivot.scale=Vector3.one;

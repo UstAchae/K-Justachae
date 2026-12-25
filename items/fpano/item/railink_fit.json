@@ -211,37 +211,37 @@
  },
  "5c17a7ed2e2216152142459c": {
   "pos": [
-   8e-05,
-   0.00714,
-   -0.0237
+   0.00013,
+   0.00026,
+   -0.03434
   ],
   "rot": [
-   0.108867,
+   0.106871,
    0.0,
    0.0,
-   0.994056
+   0.994273
   ],
   "scale": [
-   0.91,
-   0.91,
-   0.91
+   0.85,
+   0.85,
+   0.85
   ],
   "prefab": "assets/content/items/equipment/helmet_crye_airframe/item_equipment_helmet_crye_airframe_tan.bundle",
   "shape": "helmet_crye_airframe",
   "left": [
-   -0.0133,
+   -0.0396,
    0.0,
    0.0
   ],
   "right": [
-   0.0122,
+   0.0367,
    0.0,
    0.0
   ],
   "back": [
    0.0,
    0.0,
-   -0.019
+   -0.0403
   ]
  },
  "5d5e7d28a4b936645d161203": {
@@ -1257,6 +1257,216 @@
    0.0,
    0.0,
    -0.0312
+  ]
+ },
+ "69cbfe1f6dbaa9badb0c6b13": {
+  "pos": [
+   0.00013,
+   0.00026,
+   -0.03434
+  ],
+  "rot": [
+   0.106871,
+   0.0,
+   0.0,
+   0.994273
+  ],
+  "scale": [
+   0.85,
+   0.85,
+   0.85
+  ],
+  "prefab": "assets/content/items/equipment/helmet_crye_airframe/item_equipment_helmet_crye_airframe_mesh_green_bp03.bundle",
+  "shape": "helmet_crye_airframe",
+  "left": [
+   -0.0396,
+   0.0,
+   0.0
+  ],
+  "right": [
+   0.0367,
+   0.0,
+   0.0
+  ],
+  "back": [
+   0.0,
+   0.0,
+   -0.0403
+  ]
+ },
+ "6a567ae55cbe811cbe0136a8": {
+  "pos": [
+   0.00013,
+   0.00026,
+   -0.03434
+  ],
+  "rot": [
+   0.106871,
+   0.0,
+   0.0,
+   0.994273
+  ],
+  "scale": [
+   0.85,
+   0.85,
+   0.85
+  ],
+  "prefab": "assets/content/items/equipment/helmet_crye_airframe/item_equipment_helmet_crye_airframe_multicam_black_bp_04.bundle",
+  "shape": "helmet_crye_airframe",
+  "left": [
+   -0.0396,
+   0.0,
+   0.0
+  ],
+  "right": [
+   0.0367,
+   0.0,
+   0.0
+  ],
+  "back": [
+   0.0,
+   0.0,
+   -0.0403
+  ]
+ },
+ "69cbfe34c293038df7002963": {
+  "pos": [
+   0.00013,
+   0.00026,
+   -0.03434
+  ],
+  "rot": [
+   0.106871,
+   0.0,
+   0.0,
+   0.994273
+  ],
+  "scale": [
+   0.85,
+   0.85,
+   0.85
+  ],
+  "prefab": "assets/content/items/equipment/helmet_crye_airframe/item_equipment_helmet_crye_airframe_olivedrab.bundle",
+  "shape": "helmet_crye_airframe",
+  "left": [
+   -0.0396,
+   0.0,
+   0.0
+  ],
+  "right": [
+   0.0367,
+   0.0,
+   0.0
+  ],
+  "back": [
+   0.0,
+   0.0,
+   -0.0403
+  ]
+ },
+ "69cbfe3a2f657c59da06e262": {
+  "pos": [
+   0.00013,
+   0.00026,
+   -0.03434
+  ],
+  "rot": [
+   0.106871,
+   0.0,
+   0.0,
+   0.994273
+  ],
+  "scale": [
+   0.85,
+   0.85,
+   0.85
+  ],
+  "prefab": "assets/content/items/equipment/helmet_crye_airframe/item_equipment_helmet_crye_airframe_shark_bp03.bundle",
+  "shape": "helmet_crye_airframe",
+  "left": [
+   -0.0396,
+   0.0,
+   0.0
+  ],
+  "right": [
+   0.0367,
+   0.0,
+   0.0
+  ],
+  "back": [
+   0.0,
+   0.0,
+   -0.0403
+  ]
+ },
+ "69cbfe44897389c1870b2337": {
+  "pos": [
+   0.00013,
+   0.00026,
+   -0.03434
+  ],
+  "rot": [
+   0.106871,
+   0.0,
+   0.0,
+   0.994273
+  ],
+  "scale": [
+   0.85,
+   0.85,
+   0.85
+  ],
+  "prefab": "assets/content/items/equipment/helmet_crye_airframe/item_equipment_helmet_crye_airframe_snake_skin_bp03.bundle",
+  "shape": "helmet_crye_airframe",
+  "left": [
+   -0.0396,
+   0.0,
+   0.0
+  ],
+  "right": [
+   0.0367,
+   0.0,
+   0.0
+  ],
+  "back": [
+   0.0,
+   0.0,
+   -0.0403
+  ]
+ },
+ "69c26722bf4ff19f50057643": {
+  "pos": [
+   0.00013,
+   -0.00447,
+   -0.03508
+  ],
+  "rot": [
+   0.106177,
+   0.0,
+   0.0,
+   0.994347
+  ],
+  "scale": [
+   0.85,
+   0.85,
+   0.85
+  ],
+  "prefab": "assets/content/items/equipment/item_equipment_helmet_team_wendy_exfil_gen2_multicam_bp03/item_equipment_helmet_team_wendy_exfil_multicam_bp03.bundle",
+  "shape": "item_equipment_helmet_team_wendy_exfil_gen2_multicam_bp03",
+  "left": [
+   -0.0342,
+   0.0,
+   0.0
+  ],
+  "right": [
+   0.0293,
+   0.0,
+   0.0
+  ],
+  "back": [
+   0.0,
+   0.0,
+   -0.0293
   ]
  }
 }

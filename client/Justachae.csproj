@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Justachae's client for SPT 5.0.0 (EFT 1.3.5, IL2CPP, BepInEx 6): how the trader's items sit on the gear. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>UstAchae.Justachae.Client</AssemblyName>
+    <RootNamespace>UstAchae.Justachae</RootNamespace>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <DebugType>none</DebugType>
+    <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildProjectDirectory)=Justachae</PathMap>
+    <BaseIntermediateOutputPath>_build\obj\</BaseIntermediateOutputPath>
+    <OutputPath>_build\bin\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <Game Condition="'$(Game)' == ''">D:\games\SPT-5.0.0</Game>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <EmbeddedResource Include="..\items\fpano\item\railink_fit.json" LogicalName="railink_fit.json" />
+    <EmbeddedResource Include="..\items\fpano\item\railink_hide.json" LogicalName="railink_hide.json" />
+    <EmbeddedResource Include="..\items\fpano\item\railink_headsets.json" LogicalName="railink_headsets.json" />
+    <EmbeddedResource Include="..\items\fpano\item\railink_headset_meshes.json" LogicalName="railink_headset_meshes.json" />
+    <EmbeddedResource Include="..\items\ecoti\server\db\items.json" LogicalName="ecoti_items.json" />
+    <EmbeddedResource Include="..\items\fpano\item\ui\slot_mod_equipment_railink.png" LogicalName="slot_mod_equipment_railink.png" />
+    <EmbeddedResource Include="..\items\ecoti\item\ui\slot_mod_ecoti.png" LogicalName="slot_mod_ecoti.png" />
+    <EmbeddedResource Include="..\items\envgb\item\ui\slot_mod_eyecup.png" LogicalName="slot_mod_eyecup.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="$(Game)\BepInEx\core\BepInEx.Core.dll;$(Game)\BepInEx\core\BepInEx.Unity.IL2CPP.dll;$(Game)\BepInEx\core\Il2CppInterop.Runtime.dll;$(Game)\BepInEx\core\Il2CppInterop.Common.dll;$(Game)\BepInEx\core\0Harmony.dll" Private="false" />
+    <Reference Include="$(Game)\BepInEx\interop\*.dll" Exclude="$(Game)\BepInEx\interop\netstandard.dll" Private="false" />
+  </ItemGroup>
+</Project>

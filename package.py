@@ -1,15 +1,15 @@
 """Build the Justachae release zip: ONE mod, one name, one version, one folder on each side.
 
-Usage: python package.py <version> [game folder] [--server]
-  --server     only the server part, into build/Justachae (the 5.0.0 port: the client plugins are not ported yet)
+Usage: python package.py <version> [--folders]
+  --folders    both parts as folders in build/ (Justachae, client), no zip
   version      e.g. 0.5.0 (the zip's name; the server mod's own version, in ../Justachae-Collection/ServerSource/Metadata.cs,
-               and the F12 plugin's, in client/JustachaePlugin.cs, must say the same)
-  game folder  the SPT install the item mods' client plugins are taken from (default: three folders up)
+               and the client's, in client/Plugin.cs, must say the same)
 
 Server: SPT_Runtime/user/mods/Justachae, the trader and the item mods it sells joined into one server mod by
 ../Justachae-Collection/build_collection.py --release (one metadata, com.ustachae.justachae.client, the same GUID as the client plugin). The trader's data is
 taken as committed; the item mods' server parts from their own repos beside this one (build them there first).
-Client: BepInEx/plugins/Justachae, the F12 plugin (client/bin) and the item mods' client plugins as installed.
+Client: BepInEx/plugins/Justachae, one plugin (client/_build/bin), its shaders (client/_build/bundle) and the headsets'
+shapes on the RAILINK (bundles/). The thermal devices' pictures and the clip-ons' client part are still to be ported.
 """
 import json
 import os
@@ -25,10 +25,11 @@ CLIENT = "BepInEx/plugins/Justachae"
 BUNDLES = os.path.join(HERE, "bundles")   # the models, re-pointed to the 5.0.0 game by tools/repoint.py (not in git)
 COLLECTION = os.path.join(HERE, "collection")   # the server joining code, in this repository
 
-# The item mods' client plugin folders, as installed (each plugin finds its effects bundle beside its own DLL, so they
-# can share one folder: the bundle names differ).
+# The client's files.
+CLIENT_FILES = ["client/_build/bin/UstAchae.Justachae.Client.dll", "client/_build/bundle/justachae.bundle", "bundles/ustachae_fpano/railink_headsets.bundle"]
+# The plugin folders of the releases for SPT 4.1.x.
 CLIENTS = ["JustachaeENVGB", "JustachaeFPANO", "JustachaeECOTI", "UstAchae-ClipOnSight"]
-# Their server parts: the folder name build_collection.py expects, then the folder with db and bundles.json, and the
+# The item mods' server parts: the folder name build_collection.py expects, then the folder with db and bundles.json, and the
 # built DLL (tools/build_server.sh).
 SERVERS = [
     ("UstAchae-ENVGB", "items/envgb/server", "items/envgb/server/src/bin/Release/UstAchae.Envgb.dll"),
@@ -95,18 +96,16 @@ def version_in(path, pattern):
 
 
 def main():
-    server_only = "--server" in sys.argv
-    if server_only: sys.argv.remove("--server")
+    folders = "--folders" in sys.argv
+    if folders: sys.argv.remove("--folders")
     version = sys.argv[1]
-    game = os.path.abspath(sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, "..", ".."))
     trader = os.path.join(HERE, "trader")
     dll = os.path.join(trader, "bin", "Release", "UstAchae.Justachae.dll")
-    f12 = os.path.join(HERE, "client", "bin", "UstAchae.Justachae.Client.dll")
     meta = os.path.join(COLLECTION, "ServerSource", "Metadata.cs")
-    for path, pattern in ((meta, r'Version \{ get; init; \} = new\("([^"]+)"\)'), *([] if server_only else [(os.path.join(HERE, "client", "JustachaePlugin.cs"), r'Version = "([^"]+)"')])):
+    for path, pattern in ((meta, r'Version \{ get; init; \} = new\("([^"]+)"\)'), (os.path.join(HERE, "client", "Plugin.cs"), r'Version = "([^"]+)"')):
         if version_in(path, pattern) != version:
             sys.exit(f"{path} says {version_in(path, pattern)}, not {version}")
-    for need in [dll] + ([] if server_only else [f12] + [os.path.join(game, CLIENT[:-len("Justachae")], m) for m in CLIENTS]) + [os.path.join(HERE, p) for _, src, d in SERVERS for p in (src, d)]:
+    for need in [dll] + [os.path.join(HERE, p) for p in CLIENT_FILES] + [os.path.join(HERE, p) for _, src, d in SERVERS for p in (src, d)]:
         if not os.path.exists(need):
             sys.exit(f"missing: {need}")
 
@@ -129,25 +128,19 @@ def main():
     if any("6a5b0e0a" in open(os.path.join(r, f), encoding="utf-8", errors="ignore").read()
            for r, _, fs in os.walk(joined) for f in fs if f.endswith((".json", ".txt"))) or os.path.exists(os.path.join(joined, "packs", "cliponsight-pvs22")):
         sys.exit("the bow or the AN/PVS-22 got in")
-    if server_only:
-        print(joined)
+    client = os.path.join(work, "client")
+    os.makedirs(client)
+    for f in CLIENT_FILES:
+        shutil.copy2(os.path.join(HERE, f), client)
+    if folders:
+        print(joined, client, sep="\n")
         return
 
     os.makedirs(os.path.join(HERE, "dist"), exist_ok=True)
     out = os.path.join(HERE, "dist", f"Justachae-{version}.zip")
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
         print(f"{SERVER}: {add_tree(z, joined, SERVER)} files")
-        z.write(f12, f"{CLIENT}/UstAchae.Justachae.Client.dll")
-        names = set()
-        for m in CLIENTS:
-            src = os.path.join(game, CLIENT[:-len("Justachae")], m)
-            for f in sorted(os.listdir(src)):
-                if f.endswith(".log") or f in names:
-                    sys.exit(f"{m}/{f}: a log, or a name two plugins share") if f in names else None
-                    continue
-                names.add(f)
-                z.write(os.path.join(src, f), f"{CLIENT}/{f}")
-        print(f"{CLIENT}: {len(names) + 1} files")
+        print(f"{CLIENT}: {add_tree(z, client, CLIENT)} files")
         z.write(os.path.join(HERE, "README.md"), "Justachae-README.md")
     print(out)
 

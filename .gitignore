@@ -9,3 +9,8 @@ collection/**/obj/
 collection/package/
 collection/build-report.json
 /bundles/
+client/_build/
+client/Unity/Library/
+client/Unity/Temp/
+client/Unity/Logs/
+client/Unity/UserSettings/
