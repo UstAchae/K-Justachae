@@ -7,6 +7,7 @@
     <RootNamespace>UstAchae.Justachae.Eyepieces</RootNamespace>
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <EnableDefaultItems>false</EnableDefaultItems>
     <ImplicitUsings>disable</ImplicitUsings>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
@@ -19,6 +20,10 @@
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <Game Condition="'$(Game)' == ''">D:\games\SPT-5.0.0</Game>
   </PropertyGroup>
+  <PropertyGroup>
+    <FastAlso>"$(MSBuildProjectDirectory)\..\_build\bin" "$(MSBuildProjectDirectory)\..\_build\k3psc"</FastAlso>
+  </PropertyGroup>
+  <Import Project="..\..\tools\Fast\Fast.targets" />
   <ItemGroup>
     <Compile Include="*.cs" />
   </ItemGroup>
