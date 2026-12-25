@@ -15,7 +15,7 @@ To update one pack: drop its newly built mod folder into the source dir and reru
 import json, shutil, subprocess, sys
 from pathlib import Path
 
-ROOT = Path(r"D:/games/SPT-4.1.6")
+ROOT = Path(r"D:/games/SPT-5.0.0")
 W = Path(__file__).resolve().parent
 args = sys.argv[1:]
 RELEASE = None

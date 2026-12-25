@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <!-- The SPT_Runtime folder of an SPT 5.0.0 install: dotnet build -p:SptPath=... -->
+    <SptPath Condition="'$(SptPath)' == ''">D:\games\SPT-5.0.0\SPT_Runtime</SptPath>
+  </PropertyGroup>
+</Project>

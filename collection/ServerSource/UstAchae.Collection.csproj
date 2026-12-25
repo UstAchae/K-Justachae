@@ -12,19 +12,19 @@
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="SemanticVersioning">
-      <HintPath>D:\games\SPT-4.1.6\SPT_Runtime\SemanticVersioning.dll</HintPath>
+      <HintPath>$(SptPath)\SemanticVersioning.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="SPTarkov.Common">
-      <HintPath>D:\games\SPT-4.1.6\SPT_Runtime\SPTarkov.Common.dll</HintPath>
+      <HintPath>$(SptPath)\SPTarkov.Common.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="SPTarkov.DI">
-      <HintPath>D:\games\SPT-4.1.6\SPT_Runtime\SPTarkov.DI.dll</HintPath>
+      <HintPath>$(SptPath)\SPTarkov.DI.dll</HintPath>
       <Private>false</Private>
     </Reference>
     <Reference Include="SPTarkov.Server.Core">
-      <HintPath>D:\games\SPT-4.1.6\SPT_Runtime\SPTarkov.Server.Core.dll</HintPath>
+      <HintPath>$(SptPath)\SPTarkov.Server.Core.dll</HintPath>
       <Private>false</Private>
     </Reference>
   </ItemGroup>

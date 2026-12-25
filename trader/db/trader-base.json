@@ -1,6 +1,7 @@
 {
   "_id": "687a10c20f6f6243b4a00001",
   "working": true,
+  "isAvailableInPVE": true,
   "availableInRaid": false,
   "items_buy": { "category": [], "id_list": [] },
   "items_buy_prohibited": { "category": [], "id_list": [] },

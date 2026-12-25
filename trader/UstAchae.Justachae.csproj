@@ -9,8 +9,6 @@
     <RootNamespace>UstAchae.Justachae</RootNamespace>
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
-    <!-- The SPT_Runtime folder of an SPT 4.1.6 install: dotnet build -p:SptPath=... -->
-    <SptPath Condition="'$(SptPath)' == ''">..\..\..\SPT_Runtime</SptPath>
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="scripts/**;db/**" />

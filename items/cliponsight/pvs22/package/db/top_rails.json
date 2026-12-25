@@ -2453,6 +2453,9 @@
   "mod_mount_002": false,
   "mod_mount_003": false
  },
+ "6087e0336d0bd7580617bb7a": {
+  "mod_tactical": true
+ },
  "609a4b4fe2ff132951242d04": {
   "mod_scope": false
  },

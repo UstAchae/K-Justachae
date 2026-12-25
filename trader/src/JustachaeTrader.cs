@@ -24,7 +24,7 @@ public record ModMetadata : IModMetadata
     public string Author { get; init; } = "UstAchae";
     public List<string>? Contributors { get; init; }
     public SemanticVersioning.Version Version { get; init; } = new("0.4.12");  // bump on every change, with client/JustachaePlugin.cs
-    public SemanticVersioning.Range SptVersion { get; init; } = new("~4.1.6");
+    public SemanticVersioning.Range SptVersion { get; init; } = new("~5.0.0");
     public bool HasPrepatcher { get; init; }
     public List<string>? Incompatibilities { get; init; }
     public Dictionary<string, SemanticVersioning.Range>? ModDependencies { get; init; }
@@ -229,15 +229,16 @@ public class JustachaeTrader(
     record Own(double Price, bool Barter, List<(MongoId, int)>? Recipe, bool Single, bool Flea);
 
     static List<List<BarterScheme>> Roubles_(double price) =>
-        [[new BarterScheme { Count = Math.Max(1, Math.Round(price)), Template = new MongoId(Roubles) }]];
+        [[new BarterScheme { Type = "ItemRequirement", Count = Math.Max(1, Math.Round(price)), Template = new MongoId(Roubles) }]];
 
+    // Type: every price of the 5.0.0 traders says what it asks for; left out it would be sent as null.
     // The fixed barter lists, plus goods worth up to fillValue for the rest (Fill); the same goods merged into one count.
     static List<List<BarterScheme>> Barter(List<(MongoId, int)> fixedGoods, double fillValue, List<MongoId> goods, Dictionary<MongoId, double> prices)
     {
         var all = new List<(MongoId, int)>(fixedGoods);
         if (fillValue >= (goods.Count > 0 ? prices[goods[^1]] : double.MaxValue)) all.AddRange(Fill(fillValue, goods, prices));
         if (all.Count == 0 && goods.Count > 0) all.Add((goods[^1], 1));
-        return [all.GroupBy(g => g.Item1).Select(g => new BarterScheme { Count = g.Sum(x => x.Item2), Template = g.Key }).ToList()];
+        return [all.GroupBy(g => g.Item1).Select(g => new BarterScheme { Type = "ItemRequirement", Count = g.Sum(x => x.Item2), Template = g.Key }).ToList()];
     }
 
     // Goods (at most three kinds, at most 30 of each) worth no more than target: of the picks within 3% under it,

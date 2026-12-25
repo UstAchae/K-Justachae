@@ -15,10 +15,10 @@ import numpy as np
 import UnityPy
 
 W = Path(__file__).resolve().parent
-ITEMS = Path(r'D:/games/SPT-4.1.6/SPT_Runtime/SPT_Data/database/templates/items.json')
-GAME = Path(r'D:/games/SPT-4.1.6/EscapeFromTarkov_Data/StreamingAssets/Windows')
-MODS = Path(r'D:/games/SPT-4.1.6/SPT_Runtime/user/mods')
-SERVER = 'https://127.0.0.1:6969/client/items'
+ITEMS = Path(r'D:/games/SPT-5.0.0/SPT_Runtime/SPT_Data/database/templates/items.json')
+GAME = Path(r'D:/games/SPT-5.0.0/EscapeFromTarkov_Data/StreamingAssets/Windows')
+MODS = Path(r'D:/games/SPT-5.0.0/SPT_Runtime/user/mods')
+SERVER = 'https://127.0.0.1:16975/client/items'
 # Rails that point down although they are the top of their own part: the KRISS Vector's Mk5 rail goes on the
 # foregrip slot, the KAC M5 RAS lower is a lower handguard.
 DOWN = {'041b41f150f15b4100000000', '68a63ce2e1fb670852024667'}

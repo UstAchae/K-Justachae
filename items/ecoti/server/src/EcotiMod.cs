@@ -21,7 +21,7 @@ public record ModMetadata : IModMetadata
     public string Author { get; init; } = "UstAchae";
     public List<string>? Contributors { get; init; }
     public SemanticVersioning.Version Version { get; init; } = new("0.1.100");  // one version for the whole K-ECOTI mod (client and server); bump on every change
-    public SemanticVersioning.Range SptVersion { get; init; } = new("~4.1.6");
+    public SemanticVersioning.Range SptVersion { get; init; } = new("~5.0.0");
     public bool HasPrepatcher { get; init; }
     public List<string>? Incompatibilities { get; init; }
     public Dictionary<string, SemanticVersioning.Range>? ModDependencies { get; init; }
@@ -150,7 +150,7 @@ public class EcotiMod(
         });
         trader.Assort.BarterScheme[assortId] =
         [
-            [new BarterScheme { Count = listing["price"]!.GetValue<double>(), Template = new MongoId(listing["currency"]!.GetValue<string>()) }]
+            [new BarterScheme { Type = "ItemRequirement", Count = listing["price"]!.GetValue<double>(), Template = new MongoId(listing["currency"]!.GetValue<string>()) }]
         ];
         trader.Assort.LoyalLevelItems[assortId] = listing["loyalty"]!.GetValue<int>();
     }

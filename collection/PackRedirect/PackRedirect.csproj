@@ -6,6 +6,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
   <ItemGroup>
-    <Reference Include="Mono.Cecil"><HintPath>D:\games\SPT-4.1.6\SPT_Runtime\Mono.Cecil.dll</HintPath></Reference>
+    <Reference Include="Mono.Cecil"><HintPath>$(SptPath)\Mono.Cecil.dll</HintPath></Reference>
   </ItemGroup>
 </Project>

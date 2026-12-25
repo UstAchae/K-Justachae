@@ -21,7 +21,7 @@ public record ModMetadata : IModMetadata
     public string Author { get; init; } = "UstAchae";
     public List<string>? Contributors { get; init; }
     public SemanticVersioning.Version Version { get; init; } = new("0.2.136");  // one version for the whole K-FPANO mod (client and server); bump on every change
-    public SemanticVersioning.Range SptVersion { get; init; } = new("~4.1.6");
+    public SemanticVersioning.Range SptVersion { get; init; } = new("~5.0.0");
     public bool HasPrepatcher { get; init; }
     public List<string>? Incompatibilities { get; init; }
     public Dictionary<string, SemanticVersioning.Range>? ModDependencies { get; init; }
@@ -46,7 +46,7 @@ public class FpanoMod(
     TemplateTable templateTable, TradersTable tradersTable, LocaleTable localeTable
 ) : IOnLoad
 {
-    const string Head = "5a341c4086f77401f2541505", SlotProto = "55d30c4c4bdc2db4468b457e";
+    const string SlotProto = "55d30c4c4bdc2db4468b457e";
     int _slotCounter;
     internal static readonly Dictionary<MongoId, List<(string Slot, MongoId Light)>> BuiltIn = new();   // rails -> their own lights
     internal static readonly HashSet<MongoId> Lights = [];
@@ -180,7 +180,7 @@ public class FpanoMod(
         var pushedOut = new Dictionary<MongoId, HashSet<MongoId>>();   // item -> the rail helmets whose headset slot took it
         foreach (var it in templateTable.Items.Values)
         {
-            if (it.Parent != Head || it.Properties?.Slots is not { } hs || !railHelmets.Contains(it.Id)) continue;
+            if (!railHelmets.Contains(it.Id) || it.Properties?.Slots is not { } hs) continue;
             var headsetSlot = hs.FirstOrDefault(s => (s.Properties?.Filters ?? []).Any(f => f.Filter?.Any(headsets.Contains) == true));
             if (headsetSlot is not null)
             {
@@ -299,7 +299,7 @@ public class FpanoMod(
         if (BuiltIn.TryGetValue(item, out var own))
             foreach (var (slot, light) in own)
                 trader.Assort.Items.Add(new Item { Id = new MongoId(assortId.ToString()[..^3] + (0x800 + Convert.ToInt32(assortId.ToString()[^2..], 16) * 8 + part++).ToString("x3")), Template = light, ParentId = assortId.ToString(), SlotId = slot });
-        trader.Assort.BarterScheme[assortId] = [[new BarterScheme { Count = price, Template = new MongoId(currency) }]];
+        trader.Assort.BarterScheme[assortId] = [[new BarterScheme { Type = "ItemRequirement", Count = price, Template = new MongoId(currency) }]];
         trader.Assort.LoyalLevelItems[assortId] = loyalty;
     }
 }
