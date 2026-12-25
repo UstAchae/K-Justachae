@@ -145,7 +145,7 @@ Shader "Justachae/ClipOnThermal"
             float4 frag(v2f_img i) : SV_Target
             {
                 float bin = floor(i.uv.x * 64.0), n = 0;
-                for (int k = 0; k < 64; k++)
+                [loop] for (int k = 0; k < 64; k++)
                 {
                     float t = tex2Dlod(_MainTex, float4(0.5 + (float2((k + 0.5) / 64.0, i.uv.y) - 0.5) * _ClipOnMeter.xy, 0, 0)).r;
                     n += floor((t - LEAST) / (MOST - LEAST) * 64.0) == bin;
@@ -164,7 +164,7 @@ Shader "Justachae/ClipOnThermal"
             float4 frag(v2f_img i) : SV_Target
             {
                 float n = 0;
-                for (int k = 0; k < 64; k++) n += tex2Dlod(_MainTex, float4(i.uv.x, (k + 0.5) / 64.0, 0, 0)).r;
+                [loop] for (int k = 0; k < 64; k++) n += tex2Dlod(_MainTex, float4(i.uv.x, (k + 0.5) / 64.0, 0, 0)).r;
                 return n;
             }
             ENDCG
@@ -187,12 +187,12 @@ Shader "Justachae/ClipOnThermal"
                 {
                     float all = 0;
                     int k;
-                    for (k = 0; k < 64; k++) all += count(k);
+                    [loop] for (k = 0; k < 64; k++) all += count(k);
                     if (all >= 4096.0 / 25.0)
                     {
                         float3 share = float3(0.05, 0.5, 0.95) * all, at = 0;   // where these many are colder
                         float sum = 0;
-                        for (k = 0; k < 64; k++)
+                        [loop] for (k = 0; k < 64; k++)
                         {
                             float n = count(k);
                             at = (sum <= share && sum + n > share) ? k + (share - sum) / max(n, 1e-3) : at;

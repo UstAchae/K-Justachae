@@ -58,6 +58,8 @@ public static class DrawTest
         var light = new RenderTexture(256, 256, 0, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear) { useMipMap = true, autoGenerateMips = false };
         light.Create();
         RenderTexture dot = One(), next = One();
+        var rows = new RenderTexture(64, 16, 0, RenderTextureFormat.RHalf, RenderTextureReadWrite.Linear) { filterMode = FilterMode.Point };
+        var screens = new RenderTexture(64, 1, 0, RenderTextureFormat.RHalf, RenderTextureReadWrite.Linear) { filterMode = FilterMode.Point };
         foreach (float bright in new[] { 0.001f, 0.05f, 2f })
         {
             var even = new Texture2D(1, 1, TextureFormat.RGBAFloat, false, true);
@@ -65,14 +67,16 @@ public static class DrawTest
             even.Apply();
             Graphics.Blit(even, light);
             light.GenerateMips();
-            Shader.SetGlobalTexture("_ClipOnLight", light);
             Shader.SetGlobalVector("_ClipOnSupplyBy", new Vector4(30f, 1f, 1f, 1f));
-            Graphics.Blit(dot, next, tube, 2);
+            Graphics.Blit(light, rows, tube, 2);
+            Graphics.Blit(rows, screens, tube, 3);
+            Shader.SetGlobalTexture("_ClipOnScreens", screens);
+            Graphics.Blit(dot, next, tube, 4);
             Color c = Pixel(next);
             log.AppendLine("DRAWTEST supply at light " + bright + ": share " + c.r + ", screen " + (1f - Mathf.Exp(-bright * 30f * c.r)));
         }
         Shader.SetGlobalVector("_ClipOnSupplyBy", new Vector4(30f, 0f, 0.5f, 0.5f));
-        Graphics.Blit(next, dot, tube, 2);
+        Graphics.Blit(next, dot, tube, 4);
         log.AppendLine("DRAWTEST supply without weighing keeps " + Pixel(dot).r);
         Shader.SetGlobalTexture("_ClipOnSupply", Texture2D.whiteTexture);
         float a, b;

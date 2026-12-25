@@ -94,53 +94,76 @@ Shader "Justachae/ClipOnTube"
             }
             ENDCG
         }
-        // 2: the supply (one pixel). It holds the mean brightness of the screen under a limit: the brightness is what pass 0
-        // makes of the light, saturation included, so a lamp in the field counts as one white spot and does not black out the
-        // rest. It only ever takes gain away: in the dark the tube stays at its full gain.
+        // The supply. It holds the mean brightness of the screen under a limit: the brightness is what pass 0 makes of the
+        // light, saturation included, so a lamp in the field counts as one white spot and does not black out the rest. It only
+        // ever takes gain away: in the dark the tube stays at its full gain. In three short steps, which every graphics driver
+        // makes ready at once (one long search in a single pixel took it a third of a second).
+        // 2: 64 x 16: how bright a row of the light's 16 x 16 cells is, at 64 shares of the gain from all of it to a 500th
         Pass
         {
             CGPROGRAM
             #pragma vertex vert_img
             #pragma fragment frag
             #pragma target 3.5
-            sampler2D _ClipOnLight;     // the scene, its fifth picture 16 x 16
             float4 _ClipOnSupplyBy;     // x: the full gain, y: 1 to weigh the light anew, z and w: how far it goes in this frame, down and up
-            #define CELLS 16
-            static float light[CELLS * CELLS];
-            float screen(float gain)
-            {
-                float sum = 0;
-                for (int i = 0; i < CELLS * CELLS; i++) sum += light[i] < 0 ? 0 : 1 - exp(-light[i] * gain);
-                return sum;
-            }
             float4 frag(v2f_img v) : SV_Target
             {
+                float3 w = max(_ClipOnTubeSpectral.rgb, 0); w /= max(dot(w, 1), 1e-4);
+                float gain = _ClipOnSupplyBy.x * pow(500.0, -floor(v.uv.x * 64.0) / 63.0), sum = 0;
+                [loop] for (int i = 0; i < 16; i++)
+                {
+                    float2 at = float2((i + 0.5) / 16.0, v.uv.y);
+                    float light = min(dot(max(tex2Dlod(_MainTex, float4(at, 0, 4)).rgb, 0), w), 1e4);
+                    // (the round field only)
+                    sum += dot(at - 0.5, at - 0.5) <= 0.25 ? 1.0 - exp(-light * gain) : 0.0;
+                }
+                return sum;
+            }
+            ENDCG
+        }
+        // 3: 64 x 1: its rows together, a share of the field's 208 cells
+        Pass
+        {
+            CGPROGRAM
+            #pragma vertex vert_img
+            #pragma fragment frag
+            #pragma target 3.5
+            float4 frag(v2f_img v) : SV_Target
+            {
+                float sum = 0;
+                [loop] for (int i = 0; i < 16; i++) sum += tex2Dlod(_MainTex, float4(v.uv.x, (i + 0.5) / 16.0, 0, 0)).r;
+                return sum / 208.0;
+            }
+            ENDCG
+        }
+        // 4: one pixel: the most of the gain that keeps under the limit, and the way there
+        Pass
+        {
+            CGPROGRAM
+            #pragma vertex vert_img
+            #pragma fragment frag
+            #pragma target 3.5
+            sampler2D _ClipOnScreens;
+            float4 _ClipOnSupplyBy;
+            float4 frag(v2f_img v) : SV_Target
+            {
+                const float limit = 0.30;
                 float2 before = tex2Dlod(_MainTex, float4(0.5, 0.5, 0, 0)).rg;
                 float wanted = before.y;
                 if (_ClipOnSupplyBy.y > 0.5)
                 {
-                    float3 w = max(_ClipOnTubeSpectral.rgb, 0); w /= max(dot(w, 1), 1e-4);
-                    float count = 0;
-                    for (int i = 0; i < CELLS * CELLS; i++)
+                    float step = 63.0, last = 0.0;
+                    [loop] for (int k = 0; k < 64; k++)
                     {
-                        float2 at = (float2(i % CELLS, i / CELLS) + 0.5) / CELLS;
-                        // (the round field only)
-                        bool seen = dot(at - 0.5, at - 0.5) <= 0.25;
-                        light[i] = seen ? min(dot(max(tex2Dlod(_ClipOnLight, float4(at, 0, 4)).rgb, 0), w), 1e4) : -1;
-                        count += seen;
-                    }
-                    float most = 0.30 * count;
-                    wanted = 1;
-                    if (screen(_ClipOnSupplyBy.x) > most)
-                    {
-                        float lo = 0, hi = 1;
-                        for (int k = 0; k < 12; k++)
+                        float here = tex2Dlod(_ClipOnScreens, float4((k + 0.5) / 64.0, 0.5, 0, 0)).r;
+                        if (here <= limit)
                         {
-                            wanted = (lo + hi) * 0.5;
-                            if (screen(_ClipOnSupplyBy.x * wanted) > most) hi = wanted; else lo = wanted;
+                            step = k == 0 ? 0.0 : k - 1 + (last - limit) / max(last - here, 1e-5);
+                            break;
                         }
+                        last = here;
                     }
-                    wanted = max(wanted, 0.002);
+                    wanted = pow(500.0, -step / 63.0);
                 }
                 return float4(lerp(before.x, wanted, wanted < before.x ? _ClipOnSupplyBy.z : _ClipOnSupplyBy.w), wanted, 0, 1);
             }

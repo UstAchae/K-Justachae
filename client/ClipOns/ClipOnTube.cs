@@ -19,7 +19,7 @@ internal static class ClipOnTube
     private const float Red = 0.45f, Green = 0.45f, Blue = 0.10f;
 
     private static readonly int PictureId = Shader.PropertyToID("_ClipOnPicture"), ParamsId = Shader.PropertyToID("_ClipOnTubeParams"), TintId = Shader.PropertyToID("_ClipOnTubeTint"),
-        SpectralId = Shader.PropertyToID("_ClipOnTubeSpectral"), BlurId = Shader.PropertyToID("_ClipOnBlur"), SupplyId = Shader.PropertyToID("_ClipOnSupply"), SupplyById = Shader.PropertyToID("_ClipOnSupplyBy"), LightId = Shader.PropertyToID("_ClipOnLight");
+        SpectralId = Shader.PropertyToID("_ClipOnTubeSpectral"), BlurId = Shader.PropertyToID("_ClipOnBlur"), SupplyId = Shader.PropertyToID("_ClipOnSupply"), SupplyById = Shader.PropertyToID("_ClipOnSupplyBy"), ScreensId = Shader.PropertyToID("_ClipOnScreens"), RowsId = Shader.PropertyToID("_JustachaeClipScreens");
     private static readonly int SceneId = Shader.PropertyToID("_JustachaeClipScene"), TubeId = Shader.PropertyToID("_JustachaeClipTube"), AId = Shader.PropertyToID("_JustachaeClipA"), BId = Shader.PropertyToID("_JustachaeClipB"), NextId = Shader.PropertyToID("_JustachaeClipSupply");
 
     private static float _knob = 1f;
@@ -106,12 +106,23 @@ internal static class ClipOnTube
             cb.GenerateMips((RenderTargetIdentifier)_light);
         }
         float time = Time.unscaledDeltaTime;
-        cb.SetGlobalTexture(LightId, _light);
         cb.SetGlobalVector(SupplyById, new Vector4(full, weigh ? 1f : 0f, fresh ? 1f : 1f - Mathf.Exp(-time / Fall), fresh ? 1f : 1f - Mathf.Exp(-time / Rise)));
+        if (weigh)
+        {
+            cb.GetTemporaryRT(RowsId, 64, 16, 0, FilterMode.Point, RenderTextureFormat.RHalf, RenderTextureReadWrite.Linear);
+            cb.GetTemporaryRT(ScreensId, 64, 1, 0, FilterMode.Point, RenderTextureFormat.RHalf, RenderTextureReadWrite.Linear);
+            cb.Blit(_light, RowsId, material, 2);
+            cb.Blit(RowsId, ScreensId, material, 3);
+        }
         cb.GetTemporaryRT(NextId, 1, 1, 0, FilterMode.Point, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear);
-        cb.Blit(_supply, NextId, material, 2);
+        cb.Blit(_supply, NextId, material, 4);
         cb.CopyTexture(NextId, _supply);
         cb.ReleaseTemporaryRT(NextId);
+        if (weigh)
+        {
+            cb.ReleaseTemporaryRT(ScreensId);
+            cb.ReleaseTemporaryRT(RowsId);
+        }
         cb.SetGlobalTexture(SupplyId, _supply);
     }
 

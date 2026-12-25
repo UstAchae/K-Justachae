@@ -106,6 +106,7 @@ internal static class ClipOns
     {
         if (ClipOn.All.Count == 0)
             return;
+        ClipOnWarm.Step();
         TakesArrows = ClipOnTube.InUse && Aiming;
         TakesModeArrows = ClipOnHeat.InUse && Aiming;
         PVS22.TubeGain.Arrows = TakesArrows;
