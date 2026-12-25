@@ -94,6 +94,13 @@ public class JustachaeTrader(
                 skipped.Add($"{root} (missing {string.Join(", ", missing)})");
                 continue;
             }
+            // Slots other mods add (the dual dovetail's left eye is K-3PS-C's): without that mod the part has no place.
+            string? lostSlot = LostSlot(tree);
+            if (lostSlot is not null)
+            {
+                skipped.Add($"{root} (no {lostSlot}: the mod that adds it is not installed)");
+                continue;
+            }
             double price = 0, rest = 0;   // rest: the parts with no barter list of their own
             bool barter = false;
             var recipes = new List<(MongoId, int)>();
@@ -224,6 +231,22 @@ public class JustachaeTrader(
         logger.Success($"Justachae loaded: {sold} offers ({sold - singles} of {goods.Count} presets)");
         foreach (var s in skipped) logger.Warning($"Justachae: skipped {s}");
         return Task.CompletedTask;
+    }
+
+    // The first slot an offer's part goes in that its host does not have, or null.
+    string? LostSlot(JsonArray tree)
+    {
+        var tplOf = tree.ToDictionary(x => x!["_id"]!.GetValue<string>(), x => new MongoId(x!["_tpl"]!.GetValue<string>()));
+        foreach (var part in tree)
+        {
+            if (part!["parentId"]?.GetValue<string>() is not { } parent || !tplOf.TryGetValue(parent, out var host)) continue;
+            string slot = part["slotId"]!.GetValue<string>();
+            var props = templates.Items[host].Properties;
+            if (props?.Slots?.Any(s => s.Name == slot) != true && props?.Chambers?.Any(s => s.Name == slot) != true
+                && props?.Cartridges?.Any(s => s.Name == slot) != true)
+                return $"{templates.Items[host].Name}/{slot}";
+        }
+        return null;
     }
 
     record Own(double Price, bool Barter, List<(MongoId, int)>? Recipe, bool Single, bool Flea);
