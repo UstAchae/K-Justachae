@@ -1,71 +1,67 @@
 using System;
+using System.IO;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using UnityEngine;
-using UnityEngine.Rendering;
+
+[assembly: InternalsVisibleTo("UstAchae.Justachae.Eyepieces")]
 
 namespace UstAchae.Justachae;
 
-// K-3PS-C's eyepieces (its EFTNewCamera.Interop.EyepieceFusion, version 2: SPT 5.0.0), found by name so that neither mod
-// needs the other. Each device is registered once with what draws its picture; on a frame the eyepieces show the device
-// (Claim, asked before the thermal picture is worked out) they call it with the tubes' picture, and lay what it makes into
-// the right tube; nothing is drawn over the screen then. Without K-3PS-C, or with it switched off: over the screen.
+// K-3PS-C's eyepieces, by an addon of this mod's own beside this DLL (client/Eyepieces), loaded only when K-3PS-C is there:
+// neither mod needs the other, and K-3PS-C is not changed. On a frame the eyepieces show the device (Claim, asked before
+// the thermal picture is worked out) the addon calls ThermalView.Picture with the tubes' picture, and it is shown in the right
+// tube; nothing is drawn over the screen then. Without K-3PS-C, or with it switched off: over the screen.
 internal static class EyepieceLink
 {
-    private const string TypeName = "EFTNewCamera.Interop.EyepieceFusion", AssemblyName = "JustachaeThirdPersonCamera";
+    private const string Theirs = "JustachaeThirdPersonCamera", Ours = "UstAchae.Justachae.Eyepieces";
 
-    private delegate bool ClaimCall(string device, Camera camera, out Vector4 field, out float shown);
-    private static ClaimCall? _claim;
-    private static Action<string, float>? _setGain;
-    private static Action<string, Transform?>? _fit;
-    private static Transform? _fitted;
-    private static ThermalDevice? _gainOf;
-    private static float _gain = -1f;
+    internal delegate bool ClaimCall(ThermalDevice device, Camera camera, out Vector4 field, out float shown);
+    internal static ClaimCall? Claimer;     // the addon's
+    internal static Action? LetGo;          // what it holds, once no device is worn
     private static int _claimedAt = -10, _askedAt = -1;
 
-    internal static bool Bound => _claim != null;
+    internal static bool Bound => Claimer != null;
     internal static bool ClaimedNow => _claimedAt == Time.frameCount;
-    internal static bool ClaimedRecently => Time.frameCount - _claimedAt <= 1;
 
     // where the device's field is on the screen (xy its middle, z its radius in uv of the height, w the aspect), and how
     // far it is before the eye (1 all the way down, its own eyepiece not swung away)
     internal static Vector4 Field { get; private set; }
     internal static float Shown { get; private set; } = 1f;
 
+    internal static float Gain { get; private set; } = 1f;          // the tubes' (1 full, 0 dark)
+    internal static Transform? Fitted { get; private set; }         // the ECOTI's model as it hangs on the worn goggle
+
     internal static void Bind()
     {
-        Type? type = null;
+        Assembly? theirs = null;
         foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
-            if (assembly.GetName().Name == AssemblyName)
-                type = assembly.GetType(TypeName, false);
-        if (type == null)
+            if (assembly.GetName().Name == Theirs)
+                theirs = assembly;
+        if (theirs == null)
         {
-            Plugin.Log?.LogInfo("No eyepieces of K-3PS-C's that take a thermal picture: it goes over the screen.");
+            Plugin.Log?.LogInfo("K-3PS-C is not here: the thermal picture goes over the screen.");
             return;
         }
+        string why;
         try
         {
-            if (type.GetField("Version")?.GetValue(null) is not 2)
+            Assembly addon = Assembly.LoadFrom(Path.Combine(Path.GetDirectoryName(typeof(EyepieceLink).Assembly.Location) ?? "", Ours + ".dll"));
+            MethodInfo bind = addon.GetType(Ours + ".Addon", true)!.GetMethod("Bind", BindingFlags.NonPublic | BindingFlags.Static) ?? throw new MissingMethodException("Bind");
+            var said = new object?[1];
+            if (bind.Invoke(null, said) is true)
             {
-                Plugin.Log?.LogWarning("K-3PS-C's eyepieces speak another version: the thermal picture goes over the screen.");
+                Plugin.Log?.LogInfo("The thermal picture goes into K-3PS-C's eyepieces.");
                 return;
             }
-            T Call<T>(string name) where T : Delegate => (T)Delegate.CreateDelegate(typeof(T), type.GetMethod(name, BindingFlags.Public | BindingFlags.Static) ?? throw new MissingMethodException(TypeName, name));
-            var register = Call<Action<string, float, Func<CommandBuffer, RenderTargetIdentifier, RenderTargetIdentifier, int, int, bool>, Action<CommandBuffer, RenderTargetIdentifier, int, int>>>("Register");
-            _setGain = Call<Action<string, float>>("SetGain");
-            _fit = Call<Action<string, Transform?>>("FitClipOn");
-            var claim = Call<ClaimCall>("Claim");
-            foreach (ThermalDevice device in ThermalDevice.All)
-                register(device.Link, device.ClipOn ? device.FieldDegrees : 0f, ThermalView.Picture, ThermalView.Writing);
-            _claim = claim;
-            Plugin.Log?.LogInfo("The thermal picture goes into K-3PS-C's eyepieces.");
+            why = said[0] as string ?? "";
         }
         catch (Exception e)
         {
-            _claim = null;
-            _setGain = null;
-            _fit = null;
-            Plugin.Log?.LogError($"K-3PS-C's eyepieces could not be reached: the thermal picture goes over the screen. {e}");
+            why = e.ToString();
         }
+        Claimer = null;
+        Plugin.Log?.LogWarning($"This version of K-3PS-C is not one the thermal picture can be put into: it goes over the screen. ({why})");
     }
 
     // Once a frame, before the thermal picture is worked out: do the eyepieces show the device in it?
@@ -74,7 +70,7 @@ internal static class EyepieceLink
         if (_askedAt == Time.frameCount)
             return ClaimedNow;
         _askedAt = Time.frameCount;
-        if (_claim == null || !_claim(device.Link, camera, out Vector4 field, out float shown))
+        if (Claimer == null || !Claimer(device, camera, out Vector4 field, out float shown))
             return false;
         _claimedAt = _askedAt;
         Field = field;
@@ -82,23 +78,11 @@ internal static class EyepieceLink
         return true;
     }
 
-    // the tubes' gain (1 full, 0 dark), told when it changes
     internal static void SetGain(ThermalDevice device, float gain)
     {
-        if (_setGain == null || !device.HasGain || _gainOf == device && Mathf.Approximately(gain, _gain))
-            return;
-        _gainOf = device;
-        _gain = gain;
-        _setGain(device.Link, gain);
+        if (device.HasGain)
+            Gain = gain;
     }
 
-    // the ECOTI's model as it hangs on the worn goggle (null: none), told when it changes
-    internal static void Fit(Transform? model)
-    {
-        if (_fit == null || (model == null ? _fitted is null : Il2.Same(model, _fitted)))
-            return;
-        _fitted = model;
-        _fit(ThermalDevice.Ecoti.Link, model);
-        Plugin.Log?.LogInfo(model != null ? $"The eyepieces are told where the ECOTI hangs ({model.name})." : "The eyepieces are told the ECOTI is off.");
-    }
+    internal static void Fit(Transform? model) => Fitted = model;
 }

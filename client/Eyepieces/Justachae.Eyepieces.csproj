@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The addon for K-3PS-C (its own release, untouched): the thermal picture into its eyepieces. Loaded by the client only when
+       K-3PS-C is there. Built after the client, against K-3PS-C's DLL made public (tools/Publicize; a reference only). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>UstAchae.Justachae.Eyepieces</AssemblyName>
+    <RootNamespace>UstAchae.Justachae.Eyepieces</RootNamespace>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <DebugType>none</DebugType>
+    <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildProjectDirectory)=Eyepieces</PathMap>
+    <BaseIntermediateOutputPath>..\_build\obj-eyepieces\</BaseIntermediateOutputPath>
+    <OutputPath>..\_build\bin-eyepieces\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <Game Condition="'$(Game)' == ''">D:\games\SPT-5.0.0</Game>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="..\_build\bin\UstAchae.Justachae.Client.dll" Private="false" />
+    <Reference Include="..\_build\k3psc\JustachaeThirdPersonCamera.dll" Private="false" />
+    <Reference Include="$(Game)\BepInEx\core\BepInEx.Core.dll;$(Game)\BepInEx\core\BepInEx.Unity.IL2CPP.dll;$(Game)\BepInEx\core\Il2CppInterop.Runtime.dll;$(Game)\BepInEx\core\Il2CppInterop.Common.dll;$(Game)\BepInEx\core\0Harmony.dll" Private="false" />
+    <Reference Include="$(Game)\BepInEx\interop\*.dll" Exclude="$(Game)\BepInEx\interop\netstandard.dll" Private="false" />
+  </ItemGroup>
+</Project>

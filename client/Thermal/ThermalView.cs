@@ -117,6 +117,7 @@ internal static class ThermalView
         EnvgChain.Release();
         EnvgChain.ResetHistory();
         EnvgUpscaler.Release();
+        EyepieceLink.LetGo?.Invoke();
         ThermalBodies.Forget();
         Free(ref _heatRaw); Free(ref _picture); Free(ref _normals); Free(ref _depth); Free(ref _albedo); Free(ref _heat2x); Free(ref _seams); Free(ref _geoSource); Free(ref _geoAcross); Free(ref _geoNear);
         Free(ref _geoFar); Free(ref _historyB); Free(ref _across); Free(ref _blurred); Free(ref _surround); Free(ref _edges); Free(ref _ridge); Free(ref _motion); Free(ref _normalsSoft); Free(ref _foliage);
