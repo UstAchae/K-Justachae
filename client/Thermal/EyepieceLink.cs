@@ -14,7 +14,8 @@ namespace UstAchae.Justachae;
 // tube; nothing is drawn over the screen then. Without K-3PS-C, or with it switched off: over the screen.
 internal static class EyepieceLink
 {
-    private const string Theirs = "JustachaeThirdPersonCamera", Ours = "UstAchae.Justachae.Eyepieces";
+    private const string Theirs = "JustachaeThirdPersonCamera";
+    internal const string Ours = "UstAchae.Justachae.Eyepieces";
 
     internal delegate bool ClaimCall(ThermalDevice device, Camera camera, out Vector4 field, out float shown);
     internal static ClaimCall? Claimer;     // the addon's

@@ -14,7 +14,7 @@ namespace UstAchae.Justachae;
 public sealed class Plugin : BasePlugin
 {
     public const string Guid = "com.ustachae.justachae.client";
-    public const string Version = "2.0.0-dev.12";
+    public const string Version = "2.0.0-dev.14";
 
     internal new static ManualLogSource? Log;
 
@@ -91,6 +91,7 @@ public sealed class Host : MonoBehaviour
     {
         try
         {
+            Early.Update(static text => Plugin.Log?.LogInfo(text), static assembly => assembly.GetName().Name == EyepieceLink.Ours);
             LightKeys.Update();
             DlssPreset.Update();
             Lights.Update();
