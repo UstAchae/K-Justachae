@@ -219,12 +219,13 @@ internal sealed class ThermalDevice
         // (not while a menu, the inventory or the map has the cursor)
         if (!Down || Cursor.visible)
             return;
-        int step = KeyCheck.Down(_next) ? 1 : KeyCheck.Down(_previous) ? -1 : 0;
+        // (while a clip-on sight is aimed through, the arrows are its own: up and down for a tube, left and right for the thermal)
+        int step = ClipOns.TakesModeArrows ? 0 : KeyCheck.Down(_next) ? 1 : KeyCheck.Down(_previous) ? -1 : 0;
         if (step != 0 && Show != null)
             Show.Value = Modes[(Array.IndexOf(Modes, Mode) + step + Modes.Length) % Modes.Length].Name;
         if (Knob(_contrastUp, _contrastDown, 0.05f, Contrast, ContrastSet, ref _contrastLive))
             ContrastShownUntil = Time.unscaledTime + BarShown;
-        if (HasGain && Knob(_gainUp, _gainDown, 0.03f, Gain, GainSet, ref _gainLive))
+        if (HasGain && !ClipOns.TakesArrows && Knob(_gainUp, _gainDown, 0.03f, Gain, GainSet, ref _gainLive))
             GainShownUntil = Time.unscaledTime + BarShown;
     }
 

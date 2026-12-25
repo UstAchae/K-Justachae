@@ -26,6 +26,106 @@ public static class DrawTest
         return p;
     }
 
+    static RenderTexture One() { var t = new RenderTexture(1, 1, 0, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear) { filterMode = FilterMode.Point }; t.Create(); return t; }
+
+    static Color Pixel(RenderTexture t)
+    {
+        var was = RenderTexture.active;
+        RenderTexture.active = t;
+        var r = new Texture2D(1, 1, TextureFormat.RGBAFloat, false, true);
+        r.ReadPixels(new Rect(0, 0, 1, 1), 0, 0);
+        RenderTexture.active = was;
+        return r.GetPixel(0, 0);
+    }
+
+    static float Mean(RenderTexture t, out float least, out float most)
+    {
+        float sum = 0f; least = 1e9f; most = -1e9f;
+        var all = Read(t);
+        foreach (Color c in all) { sum += c.g; least = Mathf.Min(least, c.g); most = Mathf.Max(most, c.g); }
+        return sum / all.Length;
+    }
+
+    // The tube: brighter with light and gain, noisy; its blur keeps the mean. The thermal: warm above cold in white hot, the
+    // other way round in black hot, dark outside the sensor.
+    static void ClipOns(AssetBundle bundle, StringBuilder log, Texture2D source, RenderTexture to, RenderTexture back)
+    {
+        var tube = new Material(bundle.LoadAsset<Shader>("Assets/Shaders/ClipOnTube.shader"));
+        Shader.SetGlobalVector("_ClipOnPicture", new Vector4(1f / N, 1f / N, N, N));
+        Shader.SetGlobalVector("_ClipOnTubeTint", new Vector4(0.39f, 1f, 0.27f, 1f));
+        Shader.SetGlobalVector("_ClipOnTubeSpectral", new Vector4(0.45f, 0.45f, 0.10f, 0f));
+        // the supply: from a dark, a middling and a bright scene; the share, and what the screen's mean comes to
+        var light = new RenderTexture(256, 256, 0, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear) { useMipMap = true, autoGenerateMips = false };
+        light.Create();
+        RenderTexture dot = One(), next = One();
+        foreach (float bright in new[] { 0.001f, 0.05f, 2f })
+        {
+            var even = new Texture2D(1, 1, TextureFormat.RGBAFloat, false, true);
+            even.SetPixel(0, 0, new Color(bright, bright, bright, 1f));
+            even.Apply();
+            Graphics.Blit(even, light);
+            light.GenerateMips();
+            Shader.SetGlobalTexture("_ClipOnLight", light);
+            Shader.SetGlobalVector("_ClipOnSupplyBy", new Vector4(30f, 1f, 1f, 1f));
+            Graphics.Blit(dot, next, tube, 2);
+            Color c = Pixel(next);
+            log.AppendLine("DRAWTEST supply at light " + bright + ": share " + c.r + ", screen " + (1f - Mathf.Exp(-bright * 30f * c.r)));
+        }
+        Shader.SetGlobalVector("_ClipOnSupplyBy", new Vector4(30f, 0f, 0.5f, 0.5f));
+        Graphics.Blit(next, dot, tube, 2);
+        log.AppendLine("DRAWTEST supply without weighing keeps " + Pixel(dot).r);
+        Shader.SetGlobalTexture("_ClipOnSupply", Texture2D.whiteTexture);
+        float a, b;
+        foreach (float gain in new[] { 0f, 5f, 30f })
+        {
+            Shader.SetGlobalVector("_ClipOnTubeParams", new Vector4(gain, 1f, 1.5f, 3.2f));
+            Draw(source, to, tube, 0);
+            float mean = Mean(to, out a, out b);
+            log.AppendLine("DRAWTEST tube, gain " + gain + ": mean " + mean + " from " + a + " to " + b);
+        }
+        Shader.SetGlobalVector("_ClipOnBlur", new Vector4(4f, 0.39f, 0f, 0f));
+        Draw(to, back, tube, 1);
+        float soft = Mean(back, out a, out b);
+        log.AppendLine("DRAWTEST tube blurred: mean " + soft + " from " + a + " to " + b);
+        var heat = new Material(bundle.LoadAsset<Shader>("Assets/Shaders/ClipOnThermal.shader"));
+        var degrees = new Texture2D(N, N, TextureFormat.RGBAFloat, false, true) { filterMode = FilterMode.Point };
+        for (int y = 0; y < N; y++)
+            for (int x = 0; x < N; x++)
+                degrees.SetPixel(x, y, new Color(x < N / 2 ? 0f : 2f, 0f, 0f, 0f));
+        degrees.Apply();
+        Shader.SetGlobalVector("_ClipOnSensor", new Vector4(0f, 0f, 1f / N, 1f / N));
+        Shader.SetGlobalTexture("_ClipOnBefore", Texture2D.blackTexture);
+        Draw(degrees, to, heat, 1);
+        Color[] seen = Read(to);
+        log.AppendLine("DRAWTEST sensor: cold " + seen[N * N / 2 + 8].r + " warm " + seen[N * N / 2 + N - 8].r);
+        // the gain control: a ramp of 0 to 2 degrees with a tenth of people (19) in it
+        var ramp = new Texture2D(N, N, TextureFormat.RGBAFloat, false, true) { filterMode = FilterMode.Point };
+        for (int y = 0; y < N; y++)
+            for (int x = 0; x < N; x++)
+                ramp.SetPixel(x, y, new Color(y < 6 ? 19f : 2f * (x + 0.5f) / N, 0f, 0f, 0f));
+        ramp.Apply();
+        var counts = new RenderTexture(N, 1, 0, RenderTextureFormat.RHalf, RenderTextureReadWrite.Linear) { filterMode = FilterMode.Point };
+        counts.Create();
+        Shader.SetGlobalVector("_ClipOnMeter", new Vector4(1f, 1f, 0f, 0f));
+        Draw(ramp, to, heat, 4);
+        Graphics.Blit(to, counts, heat, 5);
+        Shader.SetGlobalTexture("_ClipOnCounts", counts);
+        Shader.SetGlobalVector("_ClipOnGainBy", new Vector4(1f, 1f, 0f, 0f));
+        Graphics.Blit(dot, next, heat, 6);
+        log.AppendLine("DRAWTEST gain control (middle 1.00, span 2.07 wanted): " + Pixel(next).r + ", " + Pixel(next).g);
+        Shader.SetGlobalTexture("_ClipOnGain", next);
+        Shader.SetGlobalTexture("_ClipOnAround", Texture2D.blackTexture);
+        for (int hot = 0; hot < 2; hot++)
+        {
+            Shader.SetGlobalVector("_ClipOnLevel", new Vector4(0f, 0f, 1f, 0f));
+            Shader.SetGlobalVector("_ClipOnField", new Vector4(0.3f, 0.3f, hot, 0f));
+            Draw(degrees, to, heat, 2);
+            seen = Read(to);
+            int row = N * N / 2;
+            log.AppendLine("DRAWTEST display, black hot " + hot + ": outside " + seen[row + 4].g + " cold " + seen[row + N / 2 - 8].g + " warm " + seen[row + N / 2 + 8].g + " blue " + seen[row + N / 2 + 8].b);
+        }
+    }
+
     static void Draw(Texture from, RenderTexture to, Material m, int pass)
     {
         var cb = new CommandBuffer();
@@ -81,6 +181,7 @@ public static class DrawTest
             }
             log.AppendLine("DRAWTEST there and back by pass " + pass + ": " + 100 * right / a.Length + "% of the points right, the worst off by " + worst);
         }
+        ClipOns(bundle, log, source, to, back);
         Debug.Log(log.ToString());
         bundle.Unload(true);
     }

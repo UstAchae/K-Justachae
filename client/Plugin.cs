@@ -9,12 +9,12 @@ using UnityEngine;
 namespace UstAchae.Justachae;
 
 // Justachae's client for SPT 5.0.0: how the trader's items sit on the gear, their slots and the RAILINK's lights. The
-// thermal devices' pictures are in Thermal. (The clip-on sights are still to come.) The version is the whole mod's.
+// thermal devices' pictures are in Thermal. The clip-on sights are in ClipOns. The version is the whole mod's.
 [BepInPlugin(Guid, "Justachae", Version)]
 public sealed class Plugin : BasePlugin
 {
     public const string Guid = "com.ustachae.justachae.client";
-    public const string Version = "2.0.0-dev.15";
+    public const string Version = "2.0.0-dev.17";
 
     internal new static ManualLogSource? Log;
 
@@ -30,6 +30,7 @@ public sealed class Plugin : BasePlugin
         EnvgChain.Note = text => Log.LogInfo(text);
         ThermalDevice.Bind(Config);
         DlssPreset.Bind(Config);
+        ClipOns.Bind(Config);
         GamePatches.Install();
         AddComponent<Host>();
         Log.LogInfo($"Justachae {Version} loaded.");
@@ -98,10 +99,23 @@ public sealed class Host : MonoBehaviour
             ThermalDevice.Update();
             ThermalScene.Tick();
             ThermalView.Update();
+            ClipOns.Update();
         }
         catch (Exception e)
         {
             Il2.Once($"The frame's update failed (said once): {e}");
+        }
+    }
+
+    public void LateUpdate()
+    {
+        try
+        {
+            ClipOns.LateUpdate();
+        }
+        catch (Exception e)
+        {
+            Il2.Once($"The end of the frame failed (said once): {e}");
         }
     }
 }

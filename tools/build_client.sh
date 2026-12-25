@@ -5,6 +5,7 @@ D=${DOTNET:-D:/vssm-work/tools/dotnet/dotnet.exe}
 GAME=${GAME:-D:/games/SPT-5.0.0}
 K3PSC=${K3PSC:-$GAME/BepInEx/plugins/UstAchae-K3PSC/JustachaeThirdPersonCamera.dll}
 b() { "$D" build "$@" -c Release -nologo -v q -clp:NoSummary </dev/null || exit 1; }
+b client/ClipOnLink/ClipOnLink.csproj
 b client/Justachae.csproj
 b tools/Publicize/Publicize.csproj
 mkdir -p client/_build/k3psc

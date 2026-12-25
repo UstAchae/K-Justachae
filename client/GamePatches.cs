@@ -37,6 +37,7 @@ internal static class GamePatches
         last.priority = Priority.Last;
         Patch(harmony, AccessTools.DeclaredMethod(typeof(RenderStackStructure.Core.ImageEffects), "Render", Type.EmptyTypes), "ImageEffects.Render", Mine(nameof(EffectsStarting)), last);
         ThermalScene.Hook(harmony);
+        ClipOnPatches.Install(harmony);
     }
 
     internal static bool Patch(Harmony harmony, MethodBase? target, string name, HarmonyMethod? prefix = null, HarmonyMethod? postfix = null)
@@ -83,12 +84,16 @@ internal static class GamePatches
         Railink.Inserted(bone, __0, __1.transform);
         Lights.Inserted(__0, __1);
         EcotiSlots.Inserted(__0, __1.transform);
+        ClipOnFit.Inserted(bone, __1.transform);
     });
 
     private static void Removing(ContainerCollectionView.SlotView __instance) => Il2.Safely("Taking a part off", () =>
     {
-        if (__instance.Item is { } item && __instance.Bone is { } bone && bone != null)
-            Railink.Removing(bone, item);
+        if (__instance.Item is not { } item || __instance.Bone is not { } bone || bone == null)
+            return;
+        Railink.Removing(bone, item);
+        if (__instance.ItemView is { } model && model != null)
+            ClipOnFit.Removing(bone, model);
     });
 
     private static void MeshChanged(CustomItem __instance) => Il2.Safely("The helmet's other mesh", () => Railink.MeshChanged(__instance.transform));
@@ -115,10 +120,12 @@ internal static class GamePatches
 
     private static void ModdingSlotShown(ModdingScreenSlotView __instance, Slot __2) => Il2.Safely("A slot in the modding screen", () => SlotPictures.ShownModding(__instance, __2));
 
-    private static void IconPosed(GameObject __0, PreviewPivot.IconSettings __3) => Il2.Safely("The RAILINK's icon", () =>
+    private static void IconPosed(GameObject __0, PreviewPivot.IconSettings __3) => Il2.Safely("An icon with our parts", () =>
     {
-        if (__0 != null)
-            Railink.PoseIcon(__0, __3);
+        if (__0 == null)
+            return;
+        Railink.PoseIcon(__0, __3);
+        ClipOnFit.Pictured(__0.transform);
     });
 
     // The game keeps its icons on disk by this number. Those with our parts on them are told apart from the ones 2.0.0-dev.1
@@ -129,7 +136,7 @@ internal static class GamePatches
     {
         try
         {
-            if (__0 != null && __0.TryCast<Weapon>() == null && HasOurs(__0, 0))
+            if (__0 != null && (__0.TryCast<Weapon>() != null ? HasClipOn(__0, 0) : HasOurs(__0, 0)))
                 __result ^= Pictures;
         }
         catch (Exception e)
@@ -140,12 +147,25 @@ internal static class GamePatches
 
     private static bool HasOurs(Item item, int deep)
     {
-        if (Railink.IsRails(item) || EcotiSlots.IsEcoti(item))
+        if (Railink.IsRails(item) || EcotiSlots.IsEcoti(item) || ClipOnFit.IsOurs(item))
             return true;
         if (deep > 5 || item.TryCast<CompoundItem>() is not { } compound || compound.Slots == null)
             return false;
         foreach (Slot slot in compound.Slots)
             if (slot?.ContainedItem is { } inside && HasOurs(inside, deep + 1))
+                return true;
+        return false;
+    }
+
+    // (on a weapon the picture is another for a clip-on's place, which goes by the scope behind it)
+    private static bool HasClipOn(Item item, int deep)
+    {
+        if (ClipOnFit.IsOurs(item))
+            return true;
+        if (deep > 8 || item.TryCast<CompoundItem>() is not { } compound || compound.Slots == null)
+            return false;
+        foreach (Slot slot in compound.Slots)
+            if (slot?.ContainedItem is { } inside && HasClipOn(inside, deep + 1))
                 return true;
         return false;
     }

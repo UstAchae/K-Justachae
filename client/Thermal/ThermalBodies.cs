@@ -28,7 +28,7 @@ internal static class ThermalBodies
         public bool Again;
     }
 
-    private static readonly Dictionary<IntPtr, Worn> People = new();
+    private static readonly Dictionary<IntPtr, Worn> Known = new();
     private static readonly List<IntPtr> Gone = new();
     private static IntPtr _world;
     private static bool _saidBodies, _saidCorpse;
@@ -45,7 +45,7 @@ internal static class ThermalBodies
 
     internal static void Forget()
     {
-        People.Clear();
+        Known.Clear();
         Machines.Clear();
         _world = IntPtr.Zero;
     }
@@ -163,7 +163,7 @@ internal static class ThermalBodies
                 Machines.Clear();
             Machines[machine.Pointer] = known = (machine, pieces.ToArray());
             if (SaidMachines.Add(what))
-                Plugin.Log?.LogInfo($"{FusionTag.Long} body heat: the {what} is warm in the picture ({pieces.Count} renderers).");
+                Plugin.Log?.LogInfo($"Body heat: the {what} is warm in the picture ({pieces.Count} renderers).");
         }
         cb.SetGlobalVector(PartId, new Vector4(warm, 0f, 0f, 0f));
         foreach (Piece p in known.Pieces)
@@ -230,6 +230,21 @@ internal static class ThermalBodies
         cb.SetRenderTarget(mask);
         cb.ClearRenderTarget(false, true, Color.clear);
         cb.SetGlobalTexture(BodyId, mask);
+        if (!Anyone())
+            return;
+        cb.GetTemporaryRT(FullId, -1, -1, 0, FilterMode.Bilinear, RenderTextureFormat.RG16);
+        cb.SetRenderTarget(FullId, BuiltinRenderTextureType.CameraTarget);
+        cb.ClearRenderTarget(false, true, Color.clear);
+        People(cb);
+        cb.Blit(FullId, mask, copy, 25);
+        cb.ReleaseTemporaryRT(FullId);
+    }
+
+    private static bool Anyone() => Singleton<GameWorld>.Instance is { } world && world != null && world.AllAlivePlayersList is { Count: > 0 };
+
+    // into the target set (over the frame's depth)
+    internal static void People(CommandBuffer cb)
+    {
         GameWorld? world = Singleton<GameWorld>.Instance;
         Material? material = Effects.Of("Justachae/BodyMask");
         var living = world != null ? world.AllAlivePlayersList : null;
@@ -240,9 +255,6 @@ internal static class ThermalBodies
             Forget();
             _world = world.Pointer;
         }
-        cb.GetTemporaryRT(FullId, -1, -1, 0, FilterMode.Bilinear, RenderTextureFormat.RG16);
-        cb.SetRenderTarget(FullId, BuiltinRenderTextureType.CameraTarget);
-        cb.ClearRenderTarget(false, true, Color.clear);
         cb.SetGlobalFloat(CoolId, 0f);
         int frame = Time.frameCount, drawn = 0, count = living.Count;
         for (int i = 0; i < count; i++)
@@ -250,8 +262,8 @@ internal static class ThermalBodies
             Player player = living[i];
             if (player == null)
                 continue;
-            if (!People.TryGetValue(player.Pointer, out Worn? worn) || worn.Of == null)
-                People[player.Pointer] = worn = new Worn { Of = player, Again = true };
+            if (!Known.TryGetValue(player.Pointer, out Worn? worn) || worn.Of == null)
+                Known[player.Pointer] = worn = new Worn { Of = player, Again = true };
             worn.Seen = frame;
             PlayerBody? body = player.PlayerBody;
             if (body == null)
@@ -275,12 +287,10 @@ internal static class ThermalBodies
                 Machine(cb, material, flare, 1f, "airdrop's flare");
         }
         Dead(cb, material, frame);
-        cb.Blit(FullId, mask, copy, 25);
-        cb.ReleaseTemporaryRT(FullId);
         if (!_saidBodies && drawn > 0)
         {
             _saidBodies = true;
-            Plugin.Log?.LogInfo($"{FusionTag.Long} body heat: {drawn} renderers of {count} people drawn into the mask.");
+            Plugin.Log?.LogInfo($"Body heat: {drawn} renderers of {count} people drawn into the mask.");
         }
     }
 
@@ -288,7 +298,7 @@ internal static class ThermalBodies
     private static void Dead(CommandBuffer cb, Material material, int frame)
     {
         double now = -1.0;
-        foreach (var (key, worn) in People)
+        foreach (var (key, worn) in Known)
         {
             if (worn.Seen == frame)
                 continue;
@@ -319,12 +329,12 @@ internal static class ThermalBodies
             if (Draw(cb, material, worn, dead, false) > 0 && !_saidCorpse)
             {
                 _saidCorpse = true;
-                Plugin.Log?.LogInfo($"{FusionTag.Long} body heat: a body in the mask, {(now - worn.DiedAt) / 60.0:F0} game minutes after death, warmth {left:F2}.");
+                Plugin.Log?.LogInfo($"Body heat: a body in the mask, {(now - worn.DiedAt) / 60.0:F0} game minutes after death, warmth {left:F2}.");
             }
         }
         cb.SetGlobalFloat(CoolId, 0f);
         foreach (IntPtr key in Gone)
-            People.Remove(key);
+            Known.Remove(key);
         Gone.Clear();
     }
 }
