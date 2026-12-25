@@ -2,6 +2,7 @@ using System;
 using EFT.UI.WeaponModding;
 using HarmonyLib;
 using RenderStackStructure.Core;
+using RenderStackStructure.GlobalFogStructure;
 using RenderStackStructure.ThermalVisionStructure;
 using UnityEngine;
 using GameEffects = RenderStackStructure.Core.ImageEffects;
@@ -20,6 +21,7 @@ internal static class ClipOnPatches
         GamePatches.Patch(harmony, AccessTools.DeclaredMethod(typeof(GameEffects), "Render", Type.EmptyTypes), "ImageEffects.Render (clip-ons)", Mine(nameof(EffectsStarting), Priority.Last), Mine(nameof(EffectsWritten), Priority.Last));
         GamePatches.Patch(harmony, AccessTools.DeclaredMethod(typeof(GameNightVision), "Render"), "NightVision.Render", Mine(nameof(FilterDrawn)));
         GamePatches.Patch(harmony, AccessTools.DeclaredMethod(typeof(ThermalVisionRenderer), "Render", Type.EmptyTypes), "ThermalVisionRenderer.Render", postfix: Mine(nameof(HeatWritten)));
+        GamePatches.Patch(harmony, AccessTools.DeclaredMethod(typeof(GlobalFogRenderer), "Render", Type.EmptyTypes), "GlobalFogRenderer.Render", Mine(nameof(FogDrawn)));
         GamePatches.Patch(harmony, AccessTools.DeclaredMethod(typeof(ShaderReplacer), "Replace"), "ShaderReplacer.Replace", Mine(nameof(ShadersReplacing)), Mine(nameof(ShadersReplaced)));
         GamePatches.Patch(harmony, AccessTools.DeclaredMethod(typeof(WeaponPreview), "SetPreviewMaskToChildrenLights"), "WeaponPreview.SetPreviewMaskToChildrenLights", Mine(nameof(PreviewPlaced)));
     }
@@ -67,6 +69,22 @@ internal static class ClipOnPatches
             return true;
         __result = RenderResult.Skip;
         return false;
+    }
+
+    private static bool FogDrawn(GlobalFogRenderer __instance)
+    {
+        try
+        {
+            if (!ClipOns.SkipsFog(__instance))
+                return true;
+            __instance._commandBuffer.Clear();   // (its own first step; what it drew last is not to stay)
+            return false;
+        }
+        catch (Exception e)
+        {
+            Il2.Once($"Keeping the fog out of a clip-on's picture failed (said once): {e}");
+            return true;
+        }
     }
 
     private static void HeatWritten(ThermalVisionRenderer __instance)

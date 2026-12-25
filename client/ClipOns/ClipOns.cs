@@ -481,6 +481,12 @@ internal static class ClipOns
     // The game's own green filter: not drawn on the scope camera while a tube of ours is.
     internal static bool SkipsFilter(GameNightVision effect) => _through is { Heat: null } && Il2.Same(effect._camera, _optic);
 
+    // This game draws the level's fog over its scope camera's scene, which 4.1.x did not: a grey veil a tube brightens with the
+    // rest (measured in the hideout's range in both, 2026-12-25: without it the two scenes are the same). The weather's own
+    // haze is another step, and stays.
+    internal static bool SkipsFog(RenderStackStructure.GlobalFogStructure.GlobalFogRenderer renderer) =>
+        (_through != null || _eyepiece) && Il2.Same(renderer._context?.Camera, _optic);
+
     internal static void HeatWritten(ThermalVisionRenderer renderer)
     {
         if (_through is { Heat: not null } && Il2.Same(renderer._featureContext?.Camera, _optic))
