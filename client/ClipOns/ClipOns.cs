@@ -298,7 +298,8 @@ internal static class ClipOns
             if (heat is { On: true })
                 heat.SetImmediate(false);
             ClipOnHeat.LeaveHeat();
-            Night(night, true);
+            // (with some of the eyepiece seen, the light it brings is the tube's alone: ClipOnNear)
+            Night(night, !ClipOnNear.Partly);
             return;
         }
         Night(night, false);
