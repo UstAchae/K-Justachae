@@ -106,6 +106,7 @@ internal static class ClipOnBack
         _at = new Vector4(off.x, off.y, away * tan * aspect, away * tan);
         _size = new Vector4(one.GlassRadius, Mathf.Min(EyePupil * Mathf.Max(power, 1f), _objective), Spans, 0f);
         _set = true;
+        ClipOnCheck.Step(_card, _graded, _ungrade, _back);
         if (_toldOf != one || (off - _told).sqrMagnitude > 0.002f * 0.002f)
         {
             _toldOf = one;

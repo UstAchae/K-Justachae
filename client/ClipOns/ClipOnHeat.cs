@@ -23,7 +23,8 @@ internal static class ClipOnHeat
         GainId = Id("_ClipOnGain"), GainById = Id("_ClipOnGainBy"), CountsId = Id("_ClipOnCounts"), RowsId = Id("_JustachaeClipRows"), NextId = Id("_JustachaeClipGain");
 
     internal static readonly int AroundId = Id("_ClipOnAround");
-    internal static Texture? Light => _around;
+    internal static RenderTexture? Light => _around;
+    internal static RenderTexture? Gain => _gain;
     private static float _readAt = -10f, _usedAt = -10f;
     private static int _takenAt = -10;
     private static RenderTexture? _heat, _sensor, _gain, _around;

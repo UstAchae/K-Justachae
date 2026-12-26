@@ -25,8 +25,11 @@ Shader "Justachae/ClipOnBack"
             {
                 float3 n = normalize(i.n);
                 float up = dot(n, _ClipOnBackUp.xyz), edge = 1.0 - saturate(dot(n, _ClipOnBackOut.xyz));
-                // (black paint shines a little where it is seen at a slant)
-                return float4(tex2D(_MainTex, i.uv).rgb * _Color.rgb * (0.6 + 0.4 * up) + 0.10 * edge * edge * (0.6 + 0.4 * up), 1);
+                // What it sends back of the light: its colour's share and its surface's shine, 4 % seen straight on and more at a
+                // slant: black paint is a grey of 5 %. (Up to dev.31 its colour's value alone: five times too dark.)
+                float3 share = (pow(saturate(tex2D(_MainTex, i.uv).rgb * _Color.rgb), 2.2) + 0.04 + 0.08 * edge * edge) * (0.65 + 0.35 * up);
+                // beside a scene's usual 20 %, on the screen's own scale, halved to fit
+                return float4(0.5 * pow(share / 0.20, 1.0 / 2.2), 1);
             }
             ENDCG
         }
@@ -73,10 +76,10 @@ Shader "Justachae/ClipOnBack"
                     weight += w;
                 }
                 sum /= weight;
-                // the light around: a scene's surfaces are about 0.48 on the screen's own scale
+                // the light around, as the scene's surfaces show it
                 float3 light = tex2Dlod(_ClipOnAround, float4(0.5, 0.5, 0, 8)).rgb;
                 light = lerp(dot(light, float3(0.2126, 0.7152, 0.0722)).xxx, light, 0.5);
-                float3 back = saturate(sum.rgb / 0.48 * light + (1.0 - sum.a) * light);
+                float3 back = saturate(sum.rgb * 2.0 * light + (1.0 - sum.a) * light);
                 if (_ClipOnBackSize.w > 0.5)
                     back = float3(tex2Dlod(_ClipOnUngrade, float4(back.r * 0.996 + 0.002, 0.75, 0, 0)).r, tex2Dlod(_ClipOnUngrade, float4(back.g * 0.996 + 0.002, 0.75, 0, 0)).g, tex2Dlod(_ClipOnUngrade, float4(back.b * 0.996 + 0.002, 0.75, 0, 0)).b);
                 return float4(back * off, saturate(on / most));
