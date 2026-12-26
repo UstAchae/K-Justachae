@@ -165,13 +165,24 @@ internal static class ThermalBodies
     // warms the hull through), the airdrop's plane (its engines, against the cold sky) and a landed crate's burning flare.
     private static readonly Dictionary<IntPtr, (GameObject Of, Piece[] Pieces)> Machines = new();
 
+    // What only darkens the ground is no part of a machine: the BTR stands on a see-through box wider than itself, on which the
+    // game paints its soft shadow (BTRShadow/ShadowCube), and it was drawn warm with the hull: a rectangle on the ground (the
+    // user's picture, 2026-12-26). Nor are the unseen meshes that only cast a shadow.
+    private static bool OnlyShadow(Renderer r)
+    {
+        if (r.shadowCastingMode == ShadowCastingMode.ShadowsOnly)
+            return true;
+        Material? material = r.sharedMaterial;
+        return material != null && material.shader != null && material.shader.name == "Global Fog/Transparent Blob Shadow";
+    }
+
     private static void Machine(CommandBuffer cb, Material material, GameObject machine, float warm, string what)
     {
         if (!Machines.TryGetValue(machine.Pointer, out var known) || known.Of == null)
         {
             var pieces = new List<Piece>();
             foreach (Renderer r in machine.GetComponentsInChildren<Renderer>(true))
-                if (r != null && (r.TryCast<MeshRenderer>() != null || r.TryCast<SkinnedMeshRenderer>() != null))
+                if (r != null && (r.TryCast<MeshRenderer>() != null || r.TryCast<SkinnedMeshRenderer>() != null) && !OnlyShadow(r))
                     pieces.Add(new Piece { Of = r, Subs = Mathf.Max(1, r.sharedMaterials.Length) });
             if (Machines.Count > 16)
                 Machines.Clear();
