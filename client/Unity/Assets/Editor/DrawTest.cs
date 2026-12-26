@@ -119,15 +119,128 @@ public static class DrawTest
         log.AppendLine("DRAWTEST gain control (middle 1.00, span 2.07 wanted): " + Pixel(next).r + ", " + Pixel(next).g);
         Shader.SetGlobalTexture("_ClipOnGain", next);
         Shader.SetGlobalTexture("_ClipOnAround", Texture2D.blackTexture);
+        // (the picture 16 degrees high and wide, the sensor 6 by 4.5)
+        float wide = Mathf.Tan(8f * Mathf.Deg2Rad);
+        Shader.SetGlobalVector("_ClipOnAcross", new Vector4(wide, 0f, 0f, 0f));
+        Shader.SetGlobalVector("_ClipOnUpright", new Vector4(0f, wide, 0f, 0f));
+        Shader.SetGlobalVector("_ClipOnAlong", new Vector4(0f, 0f, 1f, 0f));
         for (int hot = 0; hot < 2; hot++)
         {
             Shader.SetGlobalVector("_ClipOnLevel", new Vector4(0f, 0f, 1f, 0f));
-            Shader.SetGlobalVector("_ClipOnField", new Vector4(0.3f, 0.3f, hot, 0f));
+            Shader.SetGlobalVector("_ClipOnField", new Vector4(Mathf.Tan(3f * Mathf.Deg2Rad), Mathf.Tan(2.25f * Mathf.Deg2Rad), hot, 0f));
             Draw(degrees, to, heat, 2);
             seen = Read(to);
             int row = N * N / 2;
             log.AppendLine("DRAWTEST display, black hot " + hot + ": outside " + seen[row + 4].g + " cold " + seen[row + N / 2 - 8].g + " warm " + seen[row + N / 2 + 8].g + " blue " + seen[row + N / 2 + 8].b);
         }
+    }
+
+    // The housing's back: a box high on the device must be high in its picture, seen from behind; the light let through must fall
+    // as the scope goes off the axis; and greys put through a grading's curve must come back.
+    static void Back(AssetBundle bundle, StringBuilder log)
+    {
+        var m = new Material(bundle.LoadAsset<Shader>("Assets/Shaders/ClipOnBack.shader"));
+        var back = new RenderTexture(128, 128, 16, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear) { useMipMap = true, autoGenerateMips = false, filterMode = FilterMode.Trilinear };
+        back.Create();
+        const float spans = 0.064f;
+        GameObject Box(Vector3 at, Vector3 size, Color c)
+        {
+            var g = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            g.transform.position = at;
+            g.transform.localScale = size;
+            g.GetComponent<Renderer>().sharedMaterial = new Material(m) { color = c };
+            return g;
+        }
+        // seen along +Z: a grey housing 70 mm across, a red block above, a green one to the right
+        var boxes = new[] { Box(Vector3.zero, new Vector3(0.07f, 0.07f, 0.02f), Color.gray), Box(new Vector3(0f, 0.045f, 0f), new Vector3(0.02f, 0.02f, 0.02f), Color.red), Box(new Vector3(0.045f, 0f, 0f), new Vector3(0.02f, 0.02f, 0.02f), Color.green) };
+        var cb = new CommandBuffer();
+        cb.SetRenderTarget(back);
+        cb.ClearRenderTarget(true, true, Color.clear);
+        cb.SetViewProjectionMatrices(Matrix4x4.Scale(new Vector3(1f, 1f, -1f)) * Matrix4x4.TRS(new Vector3(0f, 0f, -0.1f), Quaternion.identity, Vector3.one).inverse, Matrix4x4.Ortho(-spans, spans, -spans, spans, 0.01f, 0.5f));
+        cb.SetGlobalVector("_ClipOnBackUp", Vector3.up);
+        cb.SetGlobalVector("_ClipOnBackOut", Vector3.back);
+        foreach (GameObject g in boxes) cb.DrawRenderer(g.GetComponent<Renderer>(), g.GetComponent<Renderer>().sharedMaterial, 0, 0);
+        cb.GenerateMips(back);
+        Graphics.ExecuteCommandBuffer(cb);
+        cb.Release();
+        foreach (GameObject g in boxes) Object.DestroyImmediate(g);
+        // read as the pass reads it
+        RenderTexture seen = Rt();
+        Graphics.Blit(back, seen);
+        Color[] p = Read(seen);
+        Color At(float x, float y) => p[(int)((y / spans * 0.5f + 0.5f) * N) * N + (int)((x / spans * 0.5f + 0.5f) * N)];
+        log.AppendLine("DRAWTEST back: above " + At(0f, 0.05f) + ", right " + At(0.05f, 0f) + ", below " + At(0f, -0.05f) + ", middle " + At(0f, 0f));
+
+        var light = new RenderTexture(256, 256, 0, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear) { useMipMap = true, autoGenerateMips = false };
+        light.Create();
+        var even = new Texture2D(1, 1, TextureFormat.RGBAFloat, false, true);
+        even.SetPixel(0, 0, new Color(0.3f, 0.3f, 0.3f, 1f));
+        even.Apply();
+        Graphics.Blit(even, light);
+        light.GenerateMips();
+        Shader.SetGlobalTexture("_ClipOnAround", light);
+        Shader.SetGlobalTexture("_ClipOnBackPicture", back);
+        // the UTC's eyepiece (16.5 mm) before a 1-6x24, at 1x, 3x and 6x; the scope higher by so many mm
+        foreach (float power in new[] { 1f, 3f, 6f })
+            foreach (float high in new[] { 0f, 3f, 6f, 10f, 13f, 20f, 28f })
+            {
+                float away = 0.08f + 0.06f / (power * power), tan = Mathf.Tan(12.5f / power * Mathf.Deg2Rad);
+                Shader.SetGlobalVector("_ClipOnBackAt", new Vector4(0f, high * 0.001f, away * tan, away * tan));
+                Shader.SetGlobalVector("_ClipOnBackSize", new Vector4(0.0165f, Mathf.Min(0.0025f * power, 0.012f), spans, 0f));
+                RenderTexture to = Rt();
+                float[] tell = new float[6];
+                for (int white = 0; white < 2; white++)
+                {
+                    var c = new CommandBuffer();
+                    c.SetRenderTarget(to);
+                    c.ClearRenderTarget(false, true, white == 1 ? Color.white : Color.clear);
+                    c.Blit(Texture2D.blackTexture, to, m, 1);
+                    Graphics.ExecuteCommandBuffer(c);
+                    c.Release();
+                    Color[] q = Read(to);
+                    int k = 0;
+                    foreach (int row in new[] { N / 8, N / 2, N - N / 8 }) { tell[k + 3 * white] = q[row * N + N / 2].g; k++; }
+                }
+                log.AppendLine($"DRAWTEST back {power}x, {high} mm high: housing low {tell[0]:F3} middle {tell[1]:F3} high {tell[2]:F3}; picture let through low {tell[3] - tell[0]:F2} middle {tell[4] - tell[1]:F2} high {tell[5] - tell[2]:F2}");
+                if (high == 0f || high == 13f) Save(to, $"back_{power}x_{high}mm.png");
+            }
+        // a grading that darkens darks and lifts lights, given as the greys' card would leave it
+        RenderTexture card = new RenderTexture(256, 4, 0, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear), turned = new RenderTexture(256, 2, 0, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear);
+        Graphics.Blit(Texture2D.blackTexture, card, m, 2);
+        Color[] cards = Strip(card);
+        float Curve(float v) => 0.02f + 0.98f * v * v / (v * v + 0.1f);
+        var graded = new Texture2D(256, 1, TextureFormat.RGBAFloat, false, true);
+        for (int k = 0; k < 256; k++) { float v = Curve(cards[k].g); graded.SetPixel(k, 0, new Color(v, v, v, 1f)); }
+        graded.Apply();
+        Graphics.Blit(graded, turned, m, 3);
+        Color[] rows = Strip(turned);
+        float worst = 0f, worstOver = 0f;
+        for (int k = 0; k < 230; k++)
+        {
+            float want = k / 255f;
+            if (want > 0.02f) worst = Mathf.Max(worst, Mathf.Abs(Curve(rows[k].g) - want));
+            worstOver = Mathf.Max(worstOver, Mathf.Abs(Curve(rows[256 + k].g) - (0.02f + want * 0.98f)));
+        }
+        log.AppendLine($"DRAWTEST grading turned round: card {cards[0].g} to {cards[255].g}; off by at most {worst}, over its black {worstOver}");
+    }
+
+    static Color[] Strip(RenderTexture t)
+    {
+        var was = RenderTexture.active;
+        RenderTexture.active = t;
+        var r = new Texture2D(t.width, t.height, TextureFormat.RGBAFloat, false, true);
+        r.ReadPixels(new Rect(0, 0, t.width, t.height), 0, 0);
+        RenderTexture.active = was;
+        return r.GetPixels();
+    }
+
+    static void Save(RenderTexture t, string name)
+    {
+        var r = new Texture2D(t.width, t.height, TextureFormat.RGBA32, false, true);
+        Color[] p = Strip(t);
+        for (int i = 0; i < p.Length; i++) p[i].a = 1f;
+        r.SetPixels(p);
+        File.WriteAllBytes("../_build/" + name, r.EncodeToPNG());
     }
 
     static void Draw(Texture from, RenderTexture to, Material m, int pass)
@@ -186,6 +299,7 @@ public static class DrawTest
             log.AppendLine("DRAWTEST there and back by pass " + pass + ": " + 100 * right / a.Length + "% of the points right, the worst off by " + worst);
         }
         ClipOns(bundle, log, source, to, back);
+        Back(bundle, log);
         Debug.Log(log.ToString());
         bundle.Unload(true);
     }

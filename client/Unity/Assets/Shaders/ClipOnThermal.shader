@@ -90,8 +90,10 @@ Shader "Justachae/ClipOnThermal"
             #pragma fragment frag
             sampler2D _ClipOnGain;  // one pixel. x: the middle of what is seen, y: its span, both in degrees; z and w: those it is on its way to
             float4 _ClipOnLevel;    // z: time, w: noise in degrees
-            float4 _ClipOnField;    // xy: half the sensor's field as a share of the picture, z: 1 black hot, w: the housing's share of the light around
-            sampler2D _ClipOnAround;
+            float4 _ClipOnField;    // xy: the tangents of half the sensor's field, z: 1 black hot, w: 1 with the game's grading known
+            float4 _ClipOnAcross, _ClipOnUpright, _ClipOnAlong;     // the device's right, up and axis, for (x, y, 1) with x and y from -1 to 1 over the picture
+            sampler2D _ClipOnUngrade;
+            float given(float v) { return v * 0.996 + 0.002; }
             float T(float2 uv) { return tex2Dlod(_MainTex, float4(uv, 0, 0)).r; }
             float4 frag(v2f_img i) : SV_Target
             {
@@ -100,7 +102,7 @@ Shader "Justachae/ClipOnThermal"
                 float2 px = _ClipOnSensor.zw, cell = floor(i.uv / px);
                 float here = T(i.uv);
                 float around = (T(i.uv + px * float2(1.5, 0.5)) + T(i.uv + px * float2(-0.5, 1.5)) + T(i.uv + px * float2(-1.5, -0.5)) + T(i.uv + px * float2(0.5, -1.5))) * 0.25;
-                float noise = gauss(cell, floor(_ClipOnLevel.z * 60.0)) + 0.5 * gauss(float2(cell.x, 7.0), 3.0);
+                float noise = gauss(cell, floor(_ClipOnLevel.z * 60.0)) + 0.25 * gauss(float2(cell.x, 7.0), 3.0)   /* and each column's own small error */;
                 float s = 0.5 + (here + noise * _ClipOnLevel.w - level.x) * level.y;
                 s += clamp((here - around) * level.y * 0.4, -0.15, 0.15);
                 // the scene takes part of the display; what is hotter than all of it, the people, the rest of the way
@@ -108,17 +110,18 @@ Shader "Justachae/ClipOnThermal"
                 // clothes at 9 and a face at 19)
                 float scene = clamp(s, -0.15, 1.0), hot = saturate(log(1.0 + max(s - 1.0, 0.0) / level.y) / log(19.0));
                 float v = _ClipOnField.z > 0.5 ? 0.88 - 0.42 * scene - 0.45 * hot : 0.16 + 0.36 * scene + 0.34 * hot;
-                // The way to the screen (the day scope's lens, the game's grading) is a film's curve: darks more than
-                // halved, middles kept, brights held back (measured on the same walls in both modes, 2026-12-21). Its
-                // inverse, so the picture arrives as in the video.
-                float3 colour = GammaToLinearSpace(saturate(v) * lerp(float3(0.89, 1.0, 0.98), float3(0.945, 1.0, 0.993), smoothstep(0.7, 0.9, v)));
-                colour = colour / (1.0 - 0.55 * colour) + 0.028 * colour / (colour + 0.02);
-                float2 off = (_ClipOnField.xy - abs(i.uv - 0.5)) / fwidth(i.uv);
-                // The day scope's objective (42 mm) is wider than the clip-on's eyepiece (26 mm): the rest of it looks at the
-                // back of the housing, centimetres away and so blurred to nothing but an even haze over the whole view.
-                float3 outside = tex2Dlod(_ClipOnAround, float4(0.5, 0.5, 0, 8)).rgb;
-                float3 haze = lerp(dot(outside, float3(0.2126, 0.7152, 0.0722)).xxx, outside, 0.5) * _ClipOnField.w;
-                return float4(colour * saturate(min(off.x, off.y) + 0.5) + haze, 1);
+                float3 shown = saturate(v) * lerp(float3(0.89, 1.0, 0.98), float3(0.945, 1.0, 0.993), smoothstep(0.7, 0.9, v)), colour;
+                // The game grades the whole frame for the screen after us, each level in its own way. What comes out as wanted
+                // is given instead (ClipOnBack's pass 3), so the picture arrives as in the video.
+                if (_ClipOnField.w > 0.5)
+                    colour = float3(tex2Dlod(_ClipOnUngrade, float4(given(shown.r), 0.25, 0, 0)).r, tex2Dlod(_ClipOnUngrade, float4(given(shown.g), 0.25, 0, 0)).g, tex2Dlod(_ClipOnUngrade, float4(given(shown.b), 0.25, 0, 0)).b);
+                else
+                    colour = shown;
+                // the sensor's edges, straight wherever it is looked into from
+                float3 way = float3(i.uv * 2.0 - 1.0, 1.0);
+                float2 from = abs(float2(dot(way, _ClipOnAcross.xyz), dot(way, _ClipOnUpright.xyz)) / max(dot(way, _ClipOnAlong.xyz), 1e-4));
+                float2 off = (_ClipOnField.xy - from) / max(fwidth(from), 1e-6);
+                return float4(colour * saturate(min(off.x, off.y) + 0.5), 1);
             }
             ENDCG
         }

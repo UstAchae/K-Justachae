@@ -11,9 +11,7 @@ namespace UstAchae.Justachae;
 internal static class ClipOnHeat
 {
     private const float PixelsPerDegree = 480f / 4.5f, FieldWidth = 6f, FieldHeight = 4.5f;
-    // The back of the housing in the day scope's view: black paint (5 % against a scene's usual 20 %), half in its own shade,
-    // before 60 % of the objective.
-    private const float Haze = 0.05f / 0.20f * 0.5f * 0.6f;
+    private static readonly float HalfWide = Mathf.Tan(FieldWidth * 0.5f * Mathf.Deg2Rad), HalfHigh = Mathf.Tan(FieldHeight * 0.5f * Mathf.Deg2Rad);
     private const float LagSeconds = 0.010f;                 // an uncooled sensor's own
     private const float NoiseDegrees = 0.04f;
     private const float Follow = 0.35f, Period = 0.1f;       // seconds: the gain control's own, and between its readings (in the shader)
@@ -21,9 +19,11 @@ internal static class ClipOnHeat
 
     private static int Id(string name) => Shader.PropertyToID(name);
     private static readonly int BodyId = Id("_ClipOnBody"), BeforeId = Id("_ClipOnBefore"), SensorId = Id("_ClipOnSensor"), LevelId = Id("_ClipOnLevel"), FieldId = Id("_ClipOnField"), MeterId = Id("_ClipOnMeter"),
-        NormalsId = Id("_ClipOnNormals"), SpecularId = Id("_ClipOnSpecular"), ToWorldId = Id("_ClipOnToWorld"), EyeId = Id("_ClipOnEye"), AroundId = Id("_ClipOnAround"), NowId = Id("_JustachaeClipNow"),
+        NormalsId = Id("_ClipOnNormals"), SpecularId = Id("_ClipOnSpecular"), ToWorldId = Id("_ClipOnToWorld"), EyeId = Id("_ClipOnEye"), AcrossId = Id("_ClipOnAcross"), UprightId = Id("_ClipOnUpright"), AlongId = Id("_ClipOnAlong"), NowId = Id("_JustachaeClipNow"),
         GainId = Id("_ClipOnGain"), GainById = Id("_ClipOnGainBy"), CountsId = Id("_ClipOnCounts"), RowsId = Id("_JustachaeClipRows"), NextId = Id("_JustachaeClipGain");
 
+    internal static readonly int AroundId = Id("_ClipOnAround");
+    internal static Texture? Light => _around;
     private static float _readAt = -10f, _usedAt = -10f;
     private static int _takenAt = -10;
     private static RenderTexture? _heat, _sensor, _gain, _around;
@@ -65,7 +65,7 @@ internal static class ClipOnHeat
         _surfaces ??= new CommandBuffer { name = "Justachae clip-on surfaces" };
         if (!Il2.Same(_on, camera))
         {
-            Leave();
+            LeaveHeat();
             camera.AddCommandBuffer(CameraEvent.AfterGBuffer, _surfaces);
             _on = camera;
         }
@@ -76,15 +76,21 @@ internal static class ClipOnHeat
         _surfaces.Blit(BuiltinRenderTextureType.GBuffer1, SpecularId);
     }
 
-    internal static void Leave()
+    // The scope camera is a tube's.
+    internal static void LeaveHeat()
     {
         if (_on != null && _surfaces != null)
             _on.RemoveCommandBuffer(CameraEvent.AfterGBuffer, _surfaces);
         _on = null;
+        _takenAt = -10;
+    }
+
+    internal static void Leave()
+    {
+        LeaveHeat();
         if (_lightOn != null && _light != null)
             _lightOn.RemoveCommandBuffer(CameraEvent.BeforeForwardAlpha, _light);
         _lightOn = null;
-        _takenAt = -10;
     }
 
     internal static void Release()
@@ -145,8 +151,8 @@ internal static class ClipOnHeat
     }
 
     // ---- the sensor and its display, over the scope camera's finished picture ----
-    // scope: seen through a day scope (the sensor's edges and the housing's back in view); the eyepiece cuts its own round field.
-    internal static void Draw(CommandBuffer cb, RenderTargetIdentifier to, float field, float aspect, bool scope)
+    // scope: seen through a day scope; else in the eyepiece, by an eye that may look in aslant (one: the device, eye: the camera).
+    internal static void Draw(CommandBuffer cb, RenderTargetIdentifier to, float field, float aspect, bool scope, ClipOn one, Transform eye)
     {
         Material? material = Effects.Of("Justachae/ClipOnThermal");
         if (material == null || _heat == null || _takenAt != Time.frameCount)
@@ -166,8 +172,22 @@ internal static class ClipOnHeat
         cb.ReleaseTemporaryRT(NowId);
         Meter(cb, material, sensor, half);
         cb.SetGlobalVector(LevelId, new Vector4(0f, 0f, Time.time % 1000f, NoiseDegrees));
-        cb.SetGlobalVector(FieldId, new Vector4(half.x, half.y, ClipOns.BlackHot ? 1f : 0f, scope && _around != null ? Haze : 0f));
-        cb.SetGlobalTexture(AroundId, _around != null ? _around : Texture2D.blackTexture);
+        cb.SetGlobalVector(FieldId, new Vector4(HalfWide, HalfHigh, ClipOns.BlackHot ? 1f : 0f, ClipOnBack.KnownNow));
+        ClipOnBack.Give(cb);
+        // the device's own axes, for the picture's points
+        float tan = Mathf.Tan(field * 0.5f * Mathf.Deg2Rad);
+        Vector3 along = Vector3.forward, across = Vector3.right, upright = Vector3.up;
+        if (!scope && one.GlassAt != null)
+        {
+            Quaternion back = Quaternion.Inverse(eye.rotation);
+            Vector3 axis = -one.GlassAt.up, up = Vector3.ProjectOnPlane(one.Root.up, axis).normalized;
+            along = back * axis;
+            upright = back * up;
+            across = back * Vector3.Cross(up, axis);
+        }
+        cb.SetGlobalVector(AcrossId, new Vector4(across.x * tan * aspect, across.y * tan, across.z, 0f));
+        cb.SetGlobalVector(UprightId, new Vector4(upright.x * tan * aspect, upright.y * tan, upright.z, 0f));
+        cb.SetGlobalVector(AlongId, new Vector4(along.x * tan * aspect, along.y * tan, along.z, 0f));
         cb.Blit(sensor, to, material, 2);
     }
 

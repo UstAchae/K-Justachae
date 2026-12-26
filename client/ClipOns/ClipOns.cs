@@ -218,7 +218,7 @@ internal static class ClipOns
         else if (Il2.Same(camera, _main))
         {
             Eyepieces(camera);
-            if (_through is { Heat: not null } && !_eyepiece)
+            if (_through != null && !_eyepiece)
                 ClipOnHeat.Around(camera);
         }
     }
@@ -277,6 +277,7 @@ internal static class ClipOns
         camera.nearClipPlane = near;
         _field = camera.fieldOfView;
         _grain = 1f;
+        ClipOnBack.Place(one, sight!, _opticAt!, _field, camera.pixelWidth / (float)Mathf.Max(camera.pixelHeight, 1));
         Switch(one, camera);
         if (!_saidScope)
         {
@@ -294,7 +295,7 @@ internal static class ClipOns
         {
             if (heat is { On: true })
                 heat.SetImmediate(false);
-            ClipOnHeat.Leave();
+            ClipOnHeat.LeaveHeat();
             Night(night, true);
             return;
         }
@@ -504,8 +505,25 @@ internal static class ClipOns
         return true;
     }
 
+    private static IntPtr _mainEffects;
+
+    // The main camera's image effects, which grade the frame a clip-on's picture is in.
+    private static void Graded(GameEffects effects)
+    {
+        if (_through == null || _main == null)
+            return;
+        if (effects.Pointer != _mainEffects)
+        {
+            if (effects.Pointer == _opticEffects || !Il2.Same(effects._featureContext.Camera, _main) || !effects._effectsByType.ContainsKey(Il2CppType.Of<GameNightVision>()))
+                return;
+            _mainEffects = effects.Pointer;
+        }
+        ClipOnBack.Ungrade(effects);
+    }
+
     internal static void Over(GameEffects effects)
     {
+        Graded(effects);
         if (_eyepiece || !Ours(effects) || _through!.Heat == null)
             return;
         FeatureContext context = effects._featureContext;
@@ -518,9 +536,11 @@ internal static class ClipOns
     {
         ClipOn one = _through!;
         if (one.Heat != null)
-            ClipOnHeat.Draw(cb, to, _field, size.width / (float)Mathf.Max(size.height, 1), !_eyepiece);
+            ClipOnHeat.Draw(cb, to, _field, size.width / (float)Mathf.Max(size.height, 1), !_eyepiece, one, _opticAt!);
         else
             ClipOnTube.Draw(cb, from, to, size, one.Profile, _eyepiece ? 1f : ClipOnProfile.Power(_field), _grain);
+        if (!_eyepiece)
+            ClipOnBack.Lay(cb, to, ClipOnHeat.Light);
     }
 
     // The game's own green filter: not drawn on the scope camera while a tube of ours is.

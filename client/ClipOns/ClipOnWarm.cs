@@ -7,7 +7,7 @@ namespace UstAchae.Justachae;
 // pictures is drawn once into a few pixels, one a frame, as soon as a weapon carries one: not at the first aim through it.
 internal static class ClipOnWarm
 {
-    private static readonly string[] Shaders = { "Justachae/ClipOnTube", "Justachae/ClipOnThermal" };
+    private static readonly string[] Shaders = { "Justachae/ClipOnTube", "Justachae/ClipOnThermal", "Justachae/ClipOnBack" };
     private static readonly RenderTextureFormat[] Formats = { RenderTextureFormat.ARGBHalf, RenderTextureFormat.RHalf };
     private static int _shader, _pass;
     private static RenderTexture?[]? _into;
