@@ -305,7 +305,7 @@ internal static class ThermalView
     {
         // With the eyepieces: nothing sized until they have the device all the way down, or everything is made at the
         // screen's size and straight after again at the rectangle's. At most 3 s, in case they do not show it.
-        if (EyepieceLink.Bound && _cropKept.z <= 0f && Warmup.SinceFlip < 3f && (!claimed || EyepieceLink.Shown < 0.99f))
+        if (EyepieceLink.Awaited && _cropKept.z <= 0f && Warmup.SinceFlip < 3f && (!claimed || EyepieceLink.Shown < 0.99f))
         {
             Warmup.Waiting();
             return false;

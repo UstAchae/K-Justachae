@@ -1,32 +1,34 @@
-# Justachae 1.0.0
+# Justachae 2.0.0
 
-独立商人 Justachae，用于 SPT 4.1.6。这是一个模组：商人和他卖的所有物品（ENVG-B、F-PANO、ECOTI，以及夹式瞄具 AN/PVS-27、AN/PVS-30、UTC XII）都在里面，只有一个名字、一个版本号。
+独立商人 Justachae，用于 **SPT 5.0.0**。这是一个模组：商人和他卖的所有物品（ENVG-B、F-PANO、ECOTI、RAILINK，以及夹式瞄具 AN/PVS-27、AN/PVS-30、UTC XII）都在里面。SPT 4.1.x 请用 [1.0.0](https://github.com/UstAchae/K-Justachae/releases/tag/v1.0.0)，两个版本不能混用。
 
-The trader Justachae for SPT 4.1.6. One mod, one name, one version: the trader and every item he sells (ENVG-B, F-PANO, ECOTI and the clip-on sights AN/PVS-27, AN/PVS-30, UTC XII).
+The trader Justachae for **SPT 5.0.0**. One mod: the trader and every item he sells (ENVG-B, F-PANO, ECOTI, RAILINK and the clip-on sights AN/PVS-27, AN/PVS-30, UTC XII). For SPT 4.1.x use [1.0.0](https://github.com/UstAchae/K-Justachae/releases/tag/v1.0.0); the two cannot be mixed.
 
 ## 安装 / Install
 
-关掉游戏和服务端，把压缩包里的 `BepInEx` 和 `SPT_Runtime` 两个文件夹解压到游戏根目录（和 `EscapeFromTarkov.exe` 同一层）。装好后是这两个文件夹：
+关掉游戏和服务端，把压缩包里的 `BepInEx` 和 `SPT_Runtime` 两个文件夹解压到游戏根目录（和 `EscapeFromTarkov.exe` 同一层）。装好后是这两个文件夹，缺一不可：
 
 - `SPT_Runtime/user/mods/Justachae`（服务端）
 - `BepInEx/plugins/Justachae`（客户端）
 
-Close the game and the server, then extract the `BepInEx` and `SPT_Runtime` folders into the game folder (next to `EscapeFromTarkov.exe`). You get `SPT_Runtime/user/mods/Justachae` (server) and `BepInEx/plugins/Justachae` (client).
+Close the game and the server, then extract the `BepInEx` and `SPT_Runtime` folders into the game folder (next to `EscapeFromTarkov.exe`). You get `SPT_Runtime/user/mods/Justachae` (server) and `BepInEx/plugins/Justachae` (client); both are needed.
 
-**从旧版本（0.4.8 及以前）升级**：先删掉旧版本的这些文件夹，再解压。旧文件夹留着的话，服务端会跳过整个模组，客户端会重复加载。
+游戏里按 F12，所有设置都在一个“Justachae”条目下面。设置的文字跟随游戏语言：游戏是中文时显示中文，其他语言显示英文。
 
-**Updating from 0.4.8 or earlier**: delete these folders of the old version first. Left in place, the server skips the whole mod and the client loads the plugins twice.
+In the F12 window all settings stand under one entry, "Justachae". They are shown in English unless the game is set to Chinese.
 
-- `SPT_Runtime/user/mods/UstAchae-Justachae`、`UstAchae-ENVGB`、`UstAchae-FPANO`、`UstAchae-ECOTI`、`UstAchae-ClipOnSight`
-- `BepInEx/plugins/UstAchae-Justachae`、`JustachaeENVGB`、`JustachaeFPANO`、`JustachaeECOTI`、`UstAchae-ClipOnSight`
+## 和夜视仪模组一起用 / With the night-vision mods
 
-ENVG-B、F-PANO 等物品以前单独发布过，装了本模组就不要再单独装它们。装了 Justachae 以后，这些物品只有他卖：维和部队不再卖，也不能在跳蚤市场上架。
+ENVG-B、F-PANO 和 ECOTI 不需要别的模组也能用，这时画面盖在整个屏幕上。装了下面任意一个，画面就显示在夜视仪的目镜里；两个都装时，用 K-3PS-C 的总开关选用哪一个：
 
-ENVG-B, F-PANO and the others were released on their own before; with this mod installed, do not install them separately. Justachae is then their only seller: Peacekeeper no longer sells them and they cannot be listed on the flea market.
+The ENVG-B, F-PANO and ECOTI work without any other mod; their picture is then laid over the whole screen. With either of these installed it is shown inside the goggles' eyepieces; with both, K-3PS-C's master switch picks which one is used:
 
-游戏里按 F12，所有设置都在一个“Justachae”条目下面。以前存过的设置会自动带过来。设置的文字跟随游戏语言：游戏是中文时显示中文，其他语言显示英文。
+- [K-3PS-C 3.1.0](https://github.com/UstAchae/K-3PS-C/releases/tag/v3.1.0)
+- [K-3PS-C's NVGs for Vanilla 1.1.0](https://github.com/UstAchae/K-NVGs-for-Vanilla/releases/tag/v1.1.0)
 
-In the F12 window all settings stand under one entry, "Justachae". Settings saved earlier are carried over. The settings are shown in English unless the game is set to Chinese.
+两套带左眼 PVS-14 的货需要 K-3PS-C 的服务端部分（左眼槽位由它提供），没装就不上架。
+
+The two sets with a PVS-14 on the left eye need K-3PS-C's server part, which adds the left-eye slot; without it they are not listed.
 
 ### AN/PVS-27 和 UTC XII 的模型 / The AN/PVS-27 and UTC XII models
 
@@ -78,30 +80,21 @@ Loyalty 1, unlimited stock, sets and the risers for the clip-on sights only. Bla
 作为参照：游戏里 T-7 热成像目镜卖 17,388,000 卢布，最贵的热成像瞄具 FLIR RS-32 卖 676,550 卢布。
 
 - **夜视仪**：ENVG-B（黑色、沙色，带眼罩）；F-PANO 装在 RAILINK 上（黑色、沙色，带灯和频闪灯）；单独的 RAILINK（黑色、沙色）。灯和频闪灯是 RAILINK 的一部分，不单独卖。
-- **头盔整套**：凯门鳄头盔 + RAILINK + F-PANO；EXFIL 头盔（狼棕色）+ RAILINK + PVS-14 + ECOTI。
+- **头盔整套**：凯门鳄头盔 + RAILINK + F-PANO；EXFIL 头盔（狼棕色）+ RAILINK + PVS-14 + ECOTI；EXFIL 头盔（黑色）+ RAILINK + F-PANO；EXFIL 头盔（黑色）+ L4G24 + PVS-31A + ECOTI。
 - **ECOTI**：单独的 ECOTI 夹式热像仪（两个：一个卢布，一个以物易物）。
 - **夹式瞄具**：AN/PVS-27（黑色、沙色）、AN/PVS-30、UTC XII（黑色、沙色）。
 - **增高座**：短、中、长三种皮卡汀尼增高座（黑色、沙色），垫在夹式瞄具下面，可以叠加。
 - **PVS-14**：Norotos 支架 + 双燕尾槽 + PVS-14。
 
 - **Night vision**: ENVG-B (black, FDE, with eyecup); F-PANO on a RAILINK (black, FDE, with lights and strobes); RAILINK on its own (black, FDE). The lights and strobes are part of the RAILINK and are not sold alone.
-- **Helmet sets**: Caiman + RAILINK + F-PANO; EXFIL (coyote) + RAILINK + PVS-14 + ECOTI.
+- **Helmet sets**: Caiman + RAILINK + F-PANO; EXFIL (coyote) + RAILINK + PVS-14 + ECOTI; EXFIL (black) + RAILINK + F-PANO; EXFIL (black) + L4G24 + PVS-31A + ECOTI.
 - **ECOTI** on its own.
 - **Clip-on sights**: AN/PVS-27 (black, FDE), AN/PVS-30, UTC XII (black, FDE).
 - **Risers**: short, medium and long Picatinny risers (black, FDE) that go under a clip-on sight and stack.
 - **PVS-14**: Norotos mount + dual dovetail + PVS-14.
 
-### 需要 WTT-ContentBackport 的整套 / Sets that need WTT-ContentBackport
-
-还有 3 套用到了 WTT-ContentBackport 里的零件（不包含在本压缩包里）。装了它就卖，没装就自动不上架，其他照常。
-Three more sets use parts from WTT-ContentBackport (not in this download). They are listed only when it is installed.
-
-- EXFIL 头盔（黑色）+ RAILINK + F-PANO（护颚、头盔罩）
-- EXFIL 头盔（黑色）+ PVS-31A + ECOTI（L4G24 支架、PVS-31A）
-- HK 416A5（RAL 8000）整枪
-
-另外还卖三把原版枪的整套：RSASS、SR-25、DVL-10，各装一个夹式瞄具。
-Also three assembled rifles built from base-game parts: RSASS, SR-25 and DVL-10, each with a clip-on sight.
+- **整枪**：RSASS、SR-25、DVL-10、HK 416A5，各装一个夹式瞄具。
+- **Rifles**: RSASS, SR-25, DVL-10 and HK 416A5, each with a clip-on sight.
 
 ## 改货单 / Changing the goods
 
@@ -118,7 +111,7 @@ Justachae 的全部源码都在这个仓库里 / All of Justachae's source is in
 | 文件夹 / Folder | 内容 / What |
 | --- | --- |
 | `trader/` | 商人（服务端）/ the trader (server) |
-| `client/` | Justachae 客户端插件：F12 条目，并启动下面四样物品的客户端部分 / the client plugin: the F12 entry; starts the four items' client parts |
+| `client/` | Justachae 客户端插件（所有物品），以及接入两个夜视仪模组的附加件 / the client plugin for every item, and the addons for the two night-vision mods |
 | `items/envgb/` | ENVG-B（客户端、服务端、物品制作脚本）/ client, server, item scripts |
 | `items/fpano/` | F-PANO 和 RAILINK |
 | `items/ecoti/` | ECOTI |
@@ -132,14 +125,15 @@ The four folders under `items/` were separate repositories (K-ENVG-B, K-FPANO, K
 ## 构建 / Build
 
 ```
-dotnet build trader -c Release -p:SptPath=<SPT_Runtime 文件夹>
-sh client/build.sh <游戏文件夹>
-dotnet build collection/ServerSource -c Release -o collection/ServerSource/bin/Release
-dotnet build collection/PackRedirect -c Release -o collection/PackRedirect/bin/out
-python package.py 1.0.0 <游戏文件夹>
+python tools/repoint.py            把模型资源包指向 5.0.0 的游戏资源 / re-points the model bundles to the 5.0.0 game
+sh tools/build_server.sh           服务端 / the server parts
+sh tools/build_client.sh           客户端和附加件 / the client and its addons
+python package.py 2.0.0            打包到 dist/ / packs into dist/
 ```
 
-`package.py` 把商人和四样物品编译好的服务端部分，用 `collection/build_collection.py --release` 合成一个服务端模组；再把 Justachae 客户端插件和物品的客户端部分放进一个客户端文件夹，打成 `dist/Justachae-<版本>.zip`。版本号要和 `collection/ServerSource/Metadata.cs`、`client/JustachaePlugin.cs` 里的一致，不一致会停下。
+着色器资源包用 Unity 2022.3 从 `client/Unity` 生成（`BuildShaders.Build`）。游戏文件夹在 `Directory.Build.props` 和两个脚本里设置。版本号要和 `collection/ServerSource/Metadata.cs`、`client/Plugin.cs` 里的一致，不一致会停下。
+
+The shader bundle is built from `client/Unity` with Unity 2022.3 (`BuildShaders.Build`). The game folder is set in `Directory.Build.props` and in the two scripts. The version must match `collection/ServerSource/Metadata.cs` and `client/Plugin.cs`, or packing stops.
 
 ## 模型来源 / Model credits
 

@@ -58,7 +58,7 @@ internal static partial class Addon
             harmony.Patch(Own(nameof(Compose)), prefix: new HarmonyMethod(typeof(Addon), nameof(BeforeCompose)), postfix: new HarmonyMethod(typeof(Addon), nameof(AfterCompose)), transpiler: new HarmonyMethod(typeof(Addon), nameof(InCompose)));
             harmony.Patch(Own(nameof(KnownOn)), postfix: new HarmonyMethod(typeof(Addon), nameof(Ours)));
             harmony.Patch(Own(nameof(LateUpdate)), prefix: new HarmonyMethod(typeof(Addon), nameof(LookAtCups)));
-            EyepieceLink.Add(Claim, LetGo);
+            EyepieceLink.Add(Claim, LetGo, static () => On);
             _off = false;
             return true;
         }

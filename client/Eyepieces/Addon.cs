@@ -47,7 +47,7 @@ internal static partial class Addon
             harmony.Patch(Own(nameof(DrawLensMap)), prefix: new HarmonyMethod(typeof(Addon), nameof(NoteEye)));
             harmony.Patch(Own(nameof(Render)), transpiler: new HarmonyMethod(typeof(Addon), nameof(InRender)));
             harmony.Patch(Own(nameof(Compose)), prefix: new HarmonyMethod(typeof(Addon), nameof(BeforeCompose)), postfix: new HarmonyMethod(typeof(Addon), nameof(AfterCompose)), transpiler: new HarmonyMethod(typeof(Addon), nameof(InCompose)));
-            EyepieceLink.Add(Claim, LetGo);
+            EyepieceLink.Add(Claim, LetGo, static () => NewCameraSwitch.Enabled && !_broken);
             EyepieceLink.BareEye = TwoEyes.BareShift;
             EyepieceLink.NotOfBody = InTheAir;
             EyepieceLink.LensMade = NoWindow;
