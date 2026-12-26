@@ -218,8 +218,6 @@ internal static class ClipOns
         else if (Il2.Same(camera, _main))
         {
             Eyepieces(camera);
-            if (_through != null && !_eyepiece)
-                ClipOnHeat.Around(camera);
         }
     }
 
@@ -259,7 +257,8 @@ internal static class ClipOns
             one = null;
         if (one != null && !(one.Heat != null ? ClipOnHeat.Ready : ClipOnTube.Ready))
             one = null;
-        if (one == null)
+        ClipOnNear.Sees sees = one != null ? ClipOnNear.Look(one, _opticAt!, camera.fieldOfView) : ClipOnNear.Sees.Nothing;
+        if (one == null || sees == ClipOnNear.Sees.Nothing)
         {
             if (_through != null)
                 Left(sight);
@@ -277,7 +276,10 @@ internal static class ClipOns
         camera.nearClipPlane = near;
         _field = camera.fieldOfView;
         _grain = 1f;
-        ClipOnBack.Place(one, sight!, _opticAt!, _field, camera.pixelWidth / (float)Mathf.Max(camera.pixelHeight, 1));
+        if (sees == ClipOnNear.Sees.Part)
+            ClipOnNear.Draw(one, camera, _opticAt!, _nearOwn);
+        else
+            ClipOnNear.Leave();
         Switch(one, camera);
         if (!_saidScope)
         {
@@ -326,7 +328,8 @@ internal static class ClipOns
         bool same = sight != null && Il2.Same(sight, _sight);
         _through = null;
         _sight = null;
-        ClipOnHeat.Leave();
+        ClipOnHeat.LeaveHeat();
+        ClipOnNear.Leave();
         if (_optic == null || _manager == null)
             return;
         if (same)
@@ -432,7 +435,7 @@ internal static class ClipOns
     {
         _eyepiece = false;
         _through = null;
-        ClipOnHeat.Leave();
+        ClipOnHeat.LeaveHeat();
         // (A scope looked through now has been set up by the game already, on the camera as it stands.)
         if (taken || _opticObject == null)
             return;
@@ -445,7 +448,7 @@ internal static class ClipOns
         if (_through is not { Shown: true } one || one.GlassAt == null || _main == null || _manager!.CurrentOpticSight != null)
             return;
         _atEye = Time.frameCount;
-        ClipOnBack.NotPlaced();
+        ClipOnNear.Leave();
         Vector3 eye = Eye, up = _mainAt!.up, to = one.GlassAt.position - eye, axis = -one.GlassAt.up;
         // As narrow as shows all there is to see: the eyepiece as the eye sees it, or the device's field about its axis.
         float glass = Mathf.Atan(one.GlassRadius / Mathf.Max(to.magnitude, 0.01f)) * Mathf.Rad2Deg * 1.05f + 0.2f, stop = one.Profile.Field * 0.5f + 0.3f;
@@ -493,7 +496,7 @@ internal static class ClipOns
     // picture the game has graded from it for the screen: its own picture is graded once, with the frame, as in SPT 4.1.x. True when ours is all there is.
     internal static bool Alone(GameEffects effects)
     {
-        if (!Ours(effects) || (!_eyepiece && _through!.Heat != null))
+        if (!Ours(effects) || (!_eyepiece && (_through!.Heat != null || ClipOnNear.Partly)))
             return false;
         CommandBuffer cb = effects._commandBuffer;
         cb.Clear();
@@ -519,18 +522,28 @@ internal static class ClipOns
                 return;
             _mainEffects = effects.Pointer;
         }
-        ClipOnBack.Ungrade(effects);
+        ClipOnGrading.Ungrade(effects);
     }
 
     internal static void Over(GameEffects effects)
     {
         Graded(effects);
-        if (_eyepiece || !Ours(effects) || _through!.Heat == null)
+        if (_eyepiece || !Ours(effects) || (_through!.Heat == null && !ClipOnNear.Partly))
             return;
         FeatureContext context = effects._featureContext;
         InjectionPoint point = effects._injectionPoint;
         RenderTargetIdentifier frame = effects.HasEnabledEffects ? context.GetCameraTarget(point) : context.GetCurrentActive(point);
-        Lay(effects._commandBuffer, frame, frame, context.GetActiveTargetDescriptor(point));
+        RenderTextureDescriptor size = context.GetActiveTargetDescriptor(point);
+        CommandBuffer cb = effects._commandBuffer;
+        if (!ClipOnNear.Partly)
+        {
+            Lay(cb, frame, frame, size);
+            return;
+        }
+        // (a tube has the scene from before the scope camera's effects)
+        ClipOnNear.Aside(cb, frame, size);
+        Lay(cb, ClipOnNear.Raw!, frame, size);
+        ClipOnNear.Back(cb, frame);
     }
 
     private static void Lay(CommandBuffer cb, RenderTargetIdentifier from, RenderTargetIdentifier to, RenderTextureDescriptor size)
@@ -539,13 +552,7 @@ internal static class ClipOns
         if (one.Heat != null)
             ClipOnHeat.Draw(cb, to, _field, size.width / (float)Mathf.Max(size.height, 1), !_eyepiece, one, _opticAt!);
         else
-        {
-            if (!_eyepiece)
-                ClipOnBack.Keep(cb, from, size.width, size.height);
             ClipOnTube.Draw(cb, from, to, size, one.Profile, _eyepiece ? 1f : ClipOnProfile.Power(_field), _grain);
-        }
-        if (!_eyepiece)
-            ClipOnBack.Lay(cb, to, ClipOnHeat.Light);
     }
 
     // The game's own green filter: not drawn on the scope camera while a tube of ours is.
@@ -555,7 +562,13 @@ internal static class ClipOns
     // rest (measured in the hideout's range in both, 2026-12-25: without it the two scenes are the same). The weather's own
     // haze is another step, and stays.
     internal static bool SkipsFog(RenderStackStructure.GlobalFogStructure.GlobalFogRenderer renderer) =>
-        (_through != null || _eyepiece) && Il2.Same(renderer._context?.Camera, _optic);
+        (_eyepiece || (_through != null && !ClipOnNear.Partly)) && Il2.Same(renderer._context?.Camera, _optic);
+
+    internal static void FogWritten(RenderStackStructure.GlobalFogStructure.GlobalFogRenderer renderer)
+    {
+        if (ClipOnNear.Partly && _through != null && Il2.Same(renderer._context?.Camera, _optic))
+            ClipOnNear.FogWritten(renderer._commandBuffer);
+    }
 
     internal static void HeatWritten(ThermalVisionRenderer renderer)
     {

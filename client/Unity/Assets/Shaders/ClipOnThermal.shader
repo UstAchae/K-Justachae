@@ -112,7 +112,7 @@ Shader "Justachae/ClipOnThermal"
                 float v = _ClipOnField.z > 0.5 ? 0.88 - 0.42 * scene - 0.45 * hot : 0.16 + 0.36 * scene + 0.34 * hot;
                 float3 shown = saturate(v) * lerp(float3(0.89, 1.0, 0.98), float3(0.945, 1.0, 0.993), smoothstep(0.7, 0.9, v)), colour;
                 // The game grades the whole frame for the screen after us, each level in its own way. What comes out as wanted
-                // is given instead (ClipOnBack's pass 3), so the picture arrives as in the video.
+                // is given instead (ClipOnGrading), so the picture arrives as in the video.
                 if (_ClipOnField.w > 0.5)
                     colour = float3(tex2Dlod(_ClipOnUngrade, float4(given(shown.r), 0.25, 0, 0)).r, tex2Dlod(_ClipOnUngrade, float4(given(shown.g), 0.25, 0, 0)).g, tex2Dlod(_ClipOnUngrade, float4(given(shown.b), 0.25, 0, 0)).b);
                 else

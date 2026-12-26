@@ -15,20 +15,18 @@ internal static class ClipOnHeat
     private const float LagSeconds = 0.010f;                 // an uncooled sensor's own
     private const float NoiseDegrees = 0.04f;
     private const float Follow = 0.35f, Period = 0.1f;       // seconds: the gain control's own, and between its readings (in the shader)
-    private const int Samples = 64, AroundSize = 256;
+    private const int Samples = 64;
 
     private static int Id(string name) => Shader.PropertyToID(name);
     private static readonly int BodyId = Id("_ClipOnBody"), BeforeId = Id("_ClipOnBefore"), SensorId = Id("_ClipOnSensor"), LevelId = Id("_ClipOnLevel"), FieldId = Id("_ClipOnField"), MeterId = Id("_ClipOnMeter"),
         NormalsId = Id("_ClipOnNormals"), SpecularId = Id("_ClipOnSpecular"), ToWorldId = Id("_ClipOnToWorld"), EyeId = Id("_ClipOnEye"), AcrossId = Id("_ClipOnAcross"), UprightId = Id("_ClipOnUpright"), AlongId = Id("_ClipOnAlong"), NowId = Id("_JustachaeClipNow"),
         GainId = Id("_ClipOnGain"), GainById = Id("_ClipOnGainBy"), CountsId = Id("_ClipOnCounts"), RowsId = Id("_JustachaeClipRows"), NextId = Id("_JustachaeClipGain");
 
-    internal static readonly int AroundId = Id("_ClipOnAround");
-    internal static RenderTexture? Light => _around;
     private static float _readAt = -10f, _usedAt = -10f;
     private static int _takenAt = -10;
-    private static RenderTexture? _heat, _sensor, _gain, _around;
-    private static CommandBuffer? _surfaces, _light;
-    private static Camera? _on, _lightOn;
+    private static RenderTexture? _heat, _sensor, _gain;
+    private static CommandBuffer? _surfaces;
+    private static Camera? _on;
 
     internal static bool Ready => Effects.Of("Justachae/ClipOnThermal") != null && Effects.Of("Justachae/BodyMask") != null;
     internal static bool InUse => Time.unscaledTime - _usedAt < 0.25f;
@@ -85,17 +83,9 @@ internal static class ClipOnHeat
         _takenAt = -10;
     }
 
-    internal static void Leave()
-    {
-        LeaveHeat();
-        if (_lightOn != null && _light != null)
-            _lightOn.RemoveCommandBuffer(CameraEvent.BeforeForwardAlpha, _light);
-        _lightOn = null;
-    }
-
     internal static void Release()
     {
-        Leave();
+        LeaveHeat();
         Free(ref _heat);
         Free(ref _sensor);
     }
@@ -116,39 +106,11 @@ internal static class ClipOnHeat
         cb.ClearRenderTarget(false, true, Color.clear);
         ThermalBodies.People(cb);
         cb.Blit(BuiltinRenderTextureType.CameraTarget, _heat, material, 0);
-        ClipOnBack.Keep(cb, BuiltinRenderTextureType.CameraTarget, camera.pixelWidth, camera.pixelHeight);
         cb.ReleaseTemporaryRT(BodyId);
         cb.ReleaseTemporaryRT(NormalsId);
         cb.ReleaseTemporaryRT(SpecularId);
         cb.SetRenderTarget(BuiltinRenderTextureType.CameraTarget);
         _takenAt = Time.frameCount;
-    }
-
-    // How light it is around the shooter: the mean of the lit scene the main camera draws, read on the graphics card.
-    internal static void Around(Camera main)
-    {
-        Material? material = Effects.Of("Justachae/ClipOnThermal");
-        if (material == null || Il2.Same(_lightOn, main))
-            return;
-        if (_around == null)
-        {
-            _around = new RenderTexture(AroundSize, AroundSize, 0, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear)
-            {
-                name = "Justachae clip-on surroundings", useMipMap = true, autoGenerateMips = false, filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave,
-            };
-            _around.Create();
-        }
-        if (_light == null)
-        {
-            _light = new CommandBuffer { name = "Justachae clip-on surroundings" };
-            _light.Blit(BuiltinRenderTextureType.CameraTarget, _around, material, 3);
-            _light.GenerateMips((RenderTargetIdentifier)_around);
-            _light.SetRenderTarget(BuiltinRenderTextureType.CameraTarget);
-        }
-        if (_lightOn != null)
-            _lightOn.RemoveCommandBuffer(CameraEvent.BeforeForwardAlpha, _light);
-        main.AddCommandBuffer(CameraEvent.BeforeForwardAlpha, _light);
-        _lightOn = main;
     }
 
     // ---- the sensor and its display, over the scope camera's finished picture ----
@@ -173,8 +135,8 @@ internal static class ClipOnHeat
         cb.ReleaseTemporaryRT(NowId);
         Meter(cb, material, sensor, half);
         cb.SetGlobalVector(LevelId, new Vector4(0f, 0f, Time.time % 1000f, NoiseDegrees));
-        cb.SetGlobalVector(FieldId, new Vector4(HalfWide, HalfHigh, ClipOns.BlackHot ? 1f : 0f, ClipOnBack.KnownNow));
-        ClipOnBack.Give(cb);
+        cb.SetGlobalVector(FieldId, new Vector4(HalfWide, HalfHigh, ClipOns.BlackHot ? 1f : 0f, ClipOnGrading.KnownNow));
+        ClipOnGrading.Give(cb);
         // the device's own axes, for the picture's points
         float tan = Mathf.Tan(field * 0.5f * Mathf.Deg2Rad);
         Vector3 along = Vector3.forward, across = Vector3.right, upright = Vector3.up;

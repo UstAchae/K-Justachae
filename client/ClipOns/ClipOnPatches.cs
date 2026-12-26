@@ -21,7 +21,7 @@ internal static class ClipOnPatches
         GamePatches.Patch(harmony, AccessTools.DeclaredMethod(typeof(GameEffects), "Render", Type.EmptyTypes), "ImageEffects.Render (clip-ons)", Mine(nameof(EffectsStarting), Priority.Last), Mine(nameof(EffectsWritten), Priority.Last));
         GamePatches.Patch(harmony, AccessTools.DeclaredMethod(typeof(GameNightVision), "Render"), "NightVision.Render", Mine(nameof(FilterDrawn)));
         GamePatches.Patch(harmony, AccessTools.DeclaredMethod(typeof(ThermalVisionRenderer), "Render", Type.EmptyTypes), "ThermalVisionRenderer.Render", postfix: Mine(nameof(HeatWritten)));
-        GamePatches.Patch(harmony, AccessTools.DeclaredMethod(typeof(GlobalFogRenderer), "Render", Type.EmptyTypes), "GlobalFogRenderer.Render", Mine(nameof(FogDrawn)));
+        GamePatches.Patch(harmony, AccessTools.DeclaredMethod(typeof(GlobalFogRenderer), "Render", Type.EmptyTypes), "GlobalFogRenderer.Render", Mine(nameof(FogDrawn)), Mine(nameof(FogWritten)));
         GamePatches.Patch(harmony, AccessTools.DeclaredMethod(typeof(ShaderReplacer), "Replace"), "ShaderReplacer.Replace", Mine(nameof(ShadersReplacing)), Mine(nameof(ShadersReplaced)));
         GamePatches.Patch(harmony, AccessTools.DeclaredMethod(typeof(WeaponPreview), "SetPreviewMaskToChildrenLights"), "WeaponPreview.SetPreviewMaskToChildrenLights", Mine(nameof(PreviewPlaced)));
     }
@@ -84,6 +84,18 @@ internal static class ClipOnPatches
         {
             Il2.Once($"Keeping the fog out of a clip-on's picture failed (said once): {e}");
             return true;
+        }
+    }
+
+    private static void FogWritten(GlobalFogRenderer __instance)
+    {
+        try
+        {
+            ClipOns.FogWritten(__instance);
+        }
+        catch (Exception e)
+        {
+            Il2.Once($"Keeping the fog out of a clip-on's eyepiece failed (said once): {e}");
         }
     }
 

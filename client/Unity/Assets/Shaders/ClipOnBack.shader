@@ -1,86 +1,37 @@
-// A clip-on sight as the day scope behind it sees it. The scope takes in light over a disc (its entrance pupil), which for each
-// line of sight falls somewhere on the plane of the clip-on's eyepiece: what of the disc falls on the eyepiece brings the
-// clip-on's picture, the rest meets its housing, far too near to be sharp, or goes past it to the world, which is. Also the way back through the game's own grading.
+// What stands before a day scope with a clip-on on the gun: the marking of the clip-on's eyepiece, which its picture is laid
+// into, all else staying the game's own (ClipOnNear). Also the way back through the game's grading (ClipOnGrading).
 Shader "Justachae/ClipOnBack"
 {
-    Properties { _MainTex ("source", 2D) = "white" {} _Color ("tint", Color) = (1,1,1,1) }
+    Properties { _MainTex ("source", 2D) = "white" {} }
     CGINCLUDE
     #include "UnityCG.cginc"
     #pragma target 3.5
-    sampler2D _MainTex;
+    sampler2D _MainTex, _ClipOnMask;
+    // (a quad over all the screen, as far off as can be)
+    float4 far(float4 v : POSITION) : SV_POSITION { return float4(v.xy, UNITY_NEAR_CLIP_VALUE == 1.0 ? 0.0 : 1.0, 1); }
+    float4 none() : SV_Target { return 0; }
     ENDCG
     SubShader
     {
-        // 0: the clip-on's body: its paint in even light, more from above
+        // 0: the eyepiece's glass, its depth alone: what is behind it is not drawn
         Pass
         {
-            Cull Back ZWrite On ZTest LEqual
+            Cull Off ZWrite On ZTest LEqual ColorMask 0
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment none
+            float4 vert(float4 v : POSITION) : SV_POSITION { return UnityObjectToClipPos(v); }
+            ENDCG
+        }
+        // 1: where of it is seen past the parts before it
+        Pass
+        {
+            Cull Off ZWrite Off ZTest LEqual
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            float4 _Color, _ClipOnBackUp, _ClipOnBackOut;
-            struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; float3 n : TEXCOORD1; };
-            v2f vert(appdata_base v) { v2f o; o.pos = UnityObjectToClipPos(v.vertex); o.uv = v.texcoord.xy; o.n = UnityObjectToWorldNormal(v.normal); return o; }
-            float4 frag(v2f i) : SV_Target
-            {
-                if (_Color.a < 0.5) return float4(0, 0, 0, 1);      // the eyepiece's glass: its picture is laid in after
-                float3 n = normalize(i.n);
-                if (dot(n, _ClipOnBackOut.xyz) < 0) n = -n;
-                float up = dot(n, _ClipOnBackUp.xyz), edge = 1.0 - saturate(dot(n, _ClipOnBackOut.xyz));
-                // As the game lights a gun: its colour as the texture has it, a little shine, more at a slant, beside a scene's
-                // usual 0.45; halved to fit. (Reckoned as real black paint's 5 % beside 20 %, up to dev.35, it came out a grey
-                // no black thing in this game has.)
-                float3 share = (tex2D(_MainTex, i.uv).rgb * _Color.rgb + 0.03 + 0.10 * edge * edge) * (0.6 + 0.4 * up);
-                return float4(0.5 * share / 0.45, 1);
-            }
-            ENDCG
-        }
-        // 1: over the scope's finished picture: that times the light let through, and the housing's own
-        Pass
-        {
-            Cull Off ZWrite Off ZTest Always
-            Blend One SrcAlpha
-            ColorMask RGB
-            CGPROGRAM
-            #pragma vertex vert_img
-            #pragma fragment frag
-            sampler2D _ClipOnBackPicture, _ClipOnAround, _ClipOnWorld;
-            float4 _ClipOnBackAt;     // metres on the eyepiece's plane, from its middle. xy: the middle of the view, zw: from there to the picture's edges
-            float4 _ClipOnBackSize;   // x: the eyepiece's radius, y: the entrance pupil's, z: half of what the body's picture spans there
-            static const float2 disc[16] = {
-                float2(-0.613, 0.617), float2(0.170, -0.040), float2(-0.299, 0.791), float2(0.645, 0.493),
-                float2(-0.651, 0.718), float2(0.421, 0.027), float2(-0.818, -0.200), float2(-0.360, -0.846),
-                float2(0.234, 0.719), float2(0.098, -0.470), float2(0.488, -0.844), float2(0.833, -0.226),
-                float2(-0.142, 0.155), float2(-0.474, 0.267), float2(0.909, 0.330), float2(-0.081, -0.927) };
-            // the area two circles share, their middles d apart
-            float overlap(float R, float r, float d)
-            {
-                float least = min(R, r);
-                if (d <= abs(R - r)) return UNITY_PI * least * least;
-                if (d >= R + r) return 0;
-                float a = acos(clamp((d * d + r * r - R * R) / (2 * d * r), -1, 1)), b = acos(clamp((d * d + R * R - r * r) / (2 * d * R), -1, 1));
-                return r * r * (a - 0.5 * sin(2 * a)) + R * R * (b - 0.5 * sin(2 * b));
-            }
-            float4 frag(v2f_img i) : SV_Target
-            {
-                float2 at = _ClipOnBackAt.xy + (i.uv * 2.0 - 1.0) * _ClipOnBackAt.zw;
-                float R = _ClipOnBackSize.x, r = _ClipOnBackSize.y;
-                float on = overlap(R, r, length(at)), all = UNITY_PI * r * r, most = UNITY_PI * min(R, r) * min(R, r);
-                if (on >= all * 0.999) return float4(0, 0, 0, 1);
-                // the mean over the scope's light: the body's picture is drawn from the middle of it
-                float2 here = (i.uv * 2.0 - 1.0) * _ClipOnBackAt.zw;
-                float4 sum = 0;
-                float lod = max(log2(r / _ClipOnBackSize.z * 0.5 * 0.6 * 256.0), 0);
-                [unroll] for (int k = 0; k < 16; k++)
-                    sum += tex2Dlod(_ClipOnBackPicture, float4((here + disc[k] * r) / _ClipOnBackSize.z * 0.5 + 0.5, 0, lod));
-                sum *= 1.0 / 16.0;
-                // The light on the body, as the scene's surfaces show it (the gun and the scope, black, are a good part of the
-                // frame). All before the grading, as the scene itself is. Past the body the world, which the scope is focused on:
-                // sharp, as the scope's camera drew it, by the share of the light that gets past.
-                float3 light = 1.4 * tex2Dlod(_ClipOnAround, float4(0.5, 0.5, 0, 8)).rgb;
-                float3 back = sum.rgb * 2.0 * light + (1.0 - sum.a) * max(tex2Dlod(_ClipOnWorld, float4(i.uv, 0, 0)).rgb, 0);
-                return float4(back, saturate(on / most));
-            }
+            float4 vert(float4 v : POSITION) : SV_POSITION { return UnityObjectToClipPos(v); }
+            float4 frag() : SV_Target { return 1; }
             ENDCG
         }
         // 2: a card of all the greys, from black to 4 (closer together the darker)
@@ -117,6 +68,102 @@ Shader "Justachae/ClipOnBack"
                 found = found < 0 ? 1 : saturate(found);
                 return float4(4.0 * found * found, 1);
             }
+            ENDCG
+        }
+        // 4: there the depth as if nothing had been drawn: the scene comes to stand in it
+        Pass
+        {
+            Cull Off ZWrite On ZTest Always ColorMask 0
+            CGPROGRAM
+            #pragma vertex far
+            #pragma fragment frag
+            #pragma target 4.5
+            Texture2D<float4> _ClipOnMaskAt;
+            float frag(float4 at : SV_POSITION) : SV_Depth
+            {
+                clip(_ClipOnMaskAt.Load(int3(at.xy, 0)).r - 0.5);
+            #if UNITY_REVERSED_Z
+                return 0;
+            #else
+                return 1;
+            #endif
+            }
+            ENDCG
+        }
+        // 5: the parts drawn marked as what the game lights (K-3PS-C's goggles are marked so as well)
+        Pass
+        {
+            Cull Off ZWrite Off ZTest Greater ColorMask 0
+            Stencil { Ref 193 Comp Always Pass Replace }
+            CGPROGRAM
+            #pragma vertex far
+            #pragma fragment none
+            ENDCG
+        }
+        // 6: a picture where the eyepiece is; 7: where it is not
+        Pass
+        {
+            Cull Off ZWrite Off ZTest Always ColorMask RGB
+            Blend SrcAlpha OneMinusSrcAlpha
+            CGPROGRAM
+            #pragma vertex vert_img
+            #pragma fragment frag
+            float4 frag(v2f_img i) : SV_Target { return float4(tex2D(_MainTex, i.uv).rgb, saturate(tex2D(_ClipOnMask, i.uv).r)); }
+            ENDCG
+        }
+        Pass
+        {
+            Cull Off ZWrite Off ZTest Always ColorMask RGB
+            Blend SrcAlpha OneMinusSrcAlpha
+            CGPROGRAM
+            #pragma vertex vert_img
+            #pragma fragment frag
+            float4 frag(v2f_img i) : SV_Target { return float4(tex2D(_MainTex, i.uv).rgb, 1.0 - saturate(tex2D(_ClipOnMask, i.uv).r)); }
+            ENDCG
+        }
+        // 8: the eyepiece's black lining, whose own shader is not for the G-buffer
+        Pass
+        {
+            Cull Off ZWrite On ZTest LEqual
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            float4 vert(float4 v : POSITION) : SV_POSITION { return UnityObjectToClipPos(v); }
+            void frag(out float4 a : SV_Target0, out float4 b : SV_Target1, out float4 n : SV_Target2, out float4 e : SV_Target3)
+            {
+                a = float4(0, 0, 0, 1); b = 0; n = float4(0.5, 0.5, 1, 1); e = float4(0, 0, 0, 1);
+            }
+            ENDCG
+        }
+        // 9: what is marked so, all at the camera's near plane: nothing of the scene comes before it
+        Pass
+        {
+            Cull Off ZWrite On ZTest Always ColorMask 0
+            Stencil { Ref 193 Comp Equal }
+            CGPROGRAM
+            #pragma vertex far
+            #pragma fragment frag
+            #pragma target 4.5
+            float frag(float4 at : SV_POSITION) : SV_Depth
+            {
+            #if UNITY_REVERSED_Z
+                return 1;
+            #else
+                return 0;
+            #endif
+            }
+            ENDCG
+        }
+        // 10: the flat light the game's ambient step has more of with a night vision on (Hidden/WriteScreenAmbient: 0.10 for
+        // 0.05 of the surface's own colour, squared), by the colours kept: for a tube's picture alone, not the whole scope's
+        Pass
+        {
+            Cull Off ZWrite Off ZTest Always
+            Blend One One
+            CGPROGRAM
+            #pragma vertex vert_img
+            #pragma fragment frag
+            float4 frag(v2f_img i) : SV_Target { float l = dot(tex2D(_MainTex, i.uv).rgb, float3(0.22, 0.707, 0.071)); return float4((0.05 * l * l).xxx, 0); }
             ENDCG
         }
     }
