@@ -1,6 +1,6 @@
 // A clip-on sight as the day scope behind it sees it. The scope takes in light over a disc (its entrance pupil), which for each
 // line of sight falls somewhere on the plane of the clip-on's eyepiece: what of the disc falls on the eyepiece brings the
-// clip-on's picture, the rest the back of its housing, far too near to be sharp. Also the way back through the game's own grading.
+// clip-on's picture, the rest meets its housing, far too near to be sharp, or goes past it to the world, which is. Also the way back through the game's own grading.
 Shader "Justachae/ClipOnBack"
 {
     Properties { _MainTex ("source", 2D) = "white" {} _Color ("tint", Color) = (1,1,1,1) }
@@ -27,11 +27,11 @@ Shader "Justachae/ClipOnBack"
                 float3 n = normalize(i.n);
                 if (dot(n, _ClipOnBackOut.xyz) < 0) n = -n;
                 float up = dot(n, _ClipOnBackUp.xyz), edge = 1.0 - saturate(dot(n, _ClipOnBackOut.xyz));
-                // What it sends back of the light: its colour's share and its surface's shine, 4 % seen straight on and more at a
-                // slant: black paint is a grey of 5 %. (Up to dev.31 its colour's value alone: five times too dark.)
-                float3 share = (pow(saturate(tex2D(_MainTex, i.uv).rgb * _Color.rgb), 2.2) + 0.04 + 0.08 * edge * edge) * (0.65 + 0.35 * up);
-                // beside a scene's usual 20 %, on the screen's own scale, halved to fit
-                return float4(0.5 * pow(share / 0.20, 1.0 / 2.2), 1);
+                // As the game lights a gun: its colour as the texture has it, a little shine, more at a slant, beside a scene's
+                // usual 0.45; halved to fit. (Reckoned as real black paint's 5 % beside 20 %, up to dev.35, it came out a grey
+                // no black thing in this game has.)
+                float3 share = (tex2D(_MainTex, i.uv).rgb * _Color.rgb + 0.03 + 0.10 * edge * edge) * (0.6 + 0.4 * up);
+                return float4(0.5 * share / 0.45, 1);
             }
             ENDCG
         }
@@ -44,7 +44,7 @@ Shader "Justachae/ClipOnBack"
             CGPROGRAM
             #pragma vertex vert_img
             #pragma fragment frag
-            sampler2D _ClipOnBackPicture, _ClipOnAround;
+            sampler2D _ClipOnBackPicture, _ClipOnAround, _ClipOnWorld;
             float4 _ClipOnBackAt;     // metres on the eyepiece's plane, from its middle. xy: the middle of the view, zw: from there to the picture's edges
             float4 _ClipOnBackSize;   // x: the eyepiece's radius, y: the entrance pupil's, z: half of what the body's picture spans there
             static const float2 disc[16] = {
@@ -74,19 +74,11 @@ Shader "Justachae/ClipOnBack"
                 [unroll] for (int k = 0; k < 16; k++)
                     sum += tex2Dlod(_ClipOnBackPicture, float4((here + disc[k] * r) / _ClipOnBackSize.z * 0.5 + 0.5, 0, lod));
                 sum *= 1.0 / 16.0;
-                // The light around, as the scene's surfaces show it (the gun and the scope, black, are a good part of the frame).
-                // All before the grading, as the scene itself is: the scope's lens darkens it toward its rim and the grading
-                // follows, as with whatever a scope shows.
-                // Past the body the scene itself, far out of focus too: the frame's own colours farther out that way.
+                // The light on the body, as the scene's surfaces show it (the gun and the scope, black, are a good part of the
+                // frame). All before the grading, as the scene itself is. Past the body the world, which the scope is focused on:
+                // sharp, as the scope's camera drew it, by the share of the light that gets past.
                 float3 light = 1.4 * tex2Dlod(_ClipOnAround, float4(0.5, 0.5, 0, 8)).rgb;
-                light = lerp(dot(light, float3(0.2126, 0.7152, 0.0722)).xxx, light, 0.5);
-                float2 way = i.uv * 2.0 - 1.0;
-                float3 beyond = lerp(light, tex2Dlod(_ClipOnAround, float4(0.5 + way * float2(0.42, 0.48), 0, 5.5)).rgb, 0.7 * smoothstep(0.2, 0.9, length(way)));
-                float3 back = saturate(sum.rgb * 2.0 * light + (1.0 - sum.a) * beyond);
-                // (that grading makes black of all under 0.05, and with the darker rim a housing in a dim room is there: an eye
-                // used to the room would see it. Lifted up to 2.6 times where dim, hardly where bright; in the dark still dark.)
-                float seen = dot(back, float3(0.2126, 0.7152, 0.0722)) / 0.15;
-                back *= 1.0 + 1.6 / (1.0 + seen * seen);
+                float3 back = sum.rgb * 2.0 * light + (1.0 - sum.a) * max(tex2Dlod(_ClipOnWorld, float4(i.uv, 0, 0)).rgb, 0);
                 return float4(back, saturate(on / most));
             }
             ENDCG

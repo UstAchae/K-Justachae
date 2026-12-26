@@ -11,7 +11,7 @@ namespace UstAchae.Justachae;
 
 // What a magnified scope behind a clip-on sees besides the clip-on's picture, worked out each frame from where the two really
 // are on the gun: how much of the scope's light comes through the clip-on's eyepiece, across the view, and for the rest the
-// clip-on itself, its model drawn from the scope's place, out of focus as anything that near is. A clip-on that sits too high
+// clip-on itself, its model drawn from the scope's place, out of focus as anything that near is, and past it the world. A clip-on that sits too high
 // or too low is darker, first toward one side, then altogether.
 // (Being an afocal device its picture does not move with it: the point of aim stays.)
 // And the game's grading turned round (Ungrade): a display's picture arrives on the screen as it was measured on the real one.
@@ -26,7 +26,7 @@ internal static class ClipOnBack
     private const float GradedEvery = 0.5f;
 
     private static readonly int AtId = Shader.PropertyToID("_ClipOnBackAt"), SizeId = Shader.PropertyToID("_ClipOnBackSize"), PictureId = Shader.PropertyToID("_ClipOnBackPicture"), UpId = Shader.PropertyToID("_ClipOnBackUp"),
-        OutId = Shader.PropertyToID("_ClipOnBackOut"), UngradeId = Shader.PropertyToID("_ClipOnUngrade"), MainTexId = Shader.PropertyToID("_MainTex"), ColorId = Shader.PropertyToID("_Color");
+        OutId = Shader.PropertyToID("_ClipOnBackOut"), UngradeId = Shader.PropertyToID("_ClipOnUngrade"), MainTexId = Shader.PropertyToID("_MainTex"), ColorId = Shader.PropertyToID("_Color"), WorldId = Shader.PropertyToID("_ClipOnWorld");
 
     // ---- the clip-on's body, as the scope sees it ----
     private static RenderTexture? _back;
@@ -147,6 +147,27 @@ internal static class ClipOnBack
         return UsualObjective;
     }
 
+    // The world as the scope's camera drew it, before the clip-on's picture takes its place: kept for what is seen past the body.
+    private static RenderTexture? _world;
+
+    internal static void Keep(CommandBuffer cb, RenderTargetIdentifier scene, int width, int height)
+    {
+        if (!_set || width <= 0 || height <= 0)
+            return;
+        if (_world != null && (_world.width != width || _world.height != height))
+        {
+            _world.Release();
+            UnityEngine.Object.Destroy(_world);
+            _world = null;
+        }
+        if (_world == null)
+        {
+            _world = new RenderTexture(width, height, 0, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear) { name = "Justachae world past the clip-on", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave };
+            _world.Create();
+        }
+        cb.Blit(scene, _world);
+    }
+
     // Over the scope camera's finished picture.
     internal static void Lay(CommandBuffer cb, RenderTargetIdentifier to, Texture? around)
     {
@@ -156,6 +177,7 @@ internal static class ClipOnBack
         cb.SetGlobalVector(AtId, _at);
         cb.SetGlobalVector(SizeId, _size);
         cb.SetGlobalTexture(PictureId, _back);
+        cb.SetGlobalTexture(WorldId, _world != null ? _world : Texture2D.blackTexture);
         cb.SetGlobalTexture(ClipOnHeat.AroundId, around != null ? around : Texture2D.blackTexture);
         cb.Blit(Texture2D.blackTexture, to, material, 1);
     }

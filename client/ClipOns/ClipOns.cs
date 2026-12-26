@@ -445,6 +445,7 @@ internal static class ClipOns
         if (_through is not { Shown: true } one || one.GlassAt == null || _main == null || _manager!.CurrentOpticSight != null)
             return;
         _atEye = Time.frameCount;
+        ClipOnBack.NotPlaced();
         Vector3 eye = Eye, up = _mainAt!.up, to = one.GlassAt.position - eye, axis = -one.GlassAt.up;
         // As narrow as shows all there is to see: the eyepiece as the eye sees it, or the device's field about its axis.
         float glass = Mathf.Atan(one.GlassRadius / Mathf.Max(to.magnitude, 0.01f)) * Mathf.Rad2Deg * 1.05f + 0.2f, stop = one.Profile.Field * 0.5f + 0.3f;
@@ -538,7 +539,11 @@ internal static class ClipOns
         if (one.Heat != null)
             ClipOnHeat.Draw(cb, to, _field, size.width / (float)Mathf.Max(size.height, 1), !_eyepiece, one, _opticAt!);
         else
+        {
+            if (!_eyepiece)
+                ClipOnBack.Keep(cb, from, size.width, size.height);
             ClipOnTube.Draw(cb, from, to, size, one.Profile, _eyepiece ? 1f : ClipOnProfile.Power(_field), _grain);
+        }
         if (!_eyepiece)
             ClipOnBack.Lay(cb, to, ClipOnHeat.Light);
     }

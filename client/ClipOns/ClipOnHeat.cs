@@ -116,6 +116,7 @@ internal static class ClipOnHeat
         cb.ClearRenderTarget(false, true, Color.clear);
         ThermalBodies.People(cb);
         cb.Blit(BuiltinRenderTextureType.CameraTarget, _heat, material, 0);
+        ClipOnBack.Keep(cb, BuiltinRenderTextureType.CameraTarget, camera.pixelWidth, camera.pixelHeight);
         cb.ReleaseTemporaryRT(BodyId);
         cb.ReleaseTemporaryRT(NormalsId);
         cb.ReleaseTemporaryRT(SpecularId);

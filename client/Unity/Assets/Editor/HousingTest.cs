@@ -24,6 +24,10 @@ public static class HousingTest
         Graphics.Blit(before, around);
         around.GenerateMips();
         Texture rim = AssetBundle.LoadFromFile("D:/games/SPT-4.1.6/EscapeFromTarkov_Data/StreamingAssets/Windows/assets/systems/effects/opticsight/opticsightsmasks.bundle").LoadAllAssets<Texture2D>().First(t => t.name == "MaskWindow");
+        // the world as the scope's camera has it: a part of the frame with no gun in it, 31 degrees high
+        World = new Texture2D(688, 688, TextureFormat.RGBAFloat, false, true) { wrapMode = TextureWrapMode.Clamp };
+        World.SetPixels(before.GetPixels(0, frame.height - 300 - 688, 688, 688));
+        World.Apply();
         rim.wrapMode = TextureWrapMode.Clamp;
         foreach (string key in new[] { "utc", "pvs27", "pvs30" })
         {
@@ -42,6 +46,25 @@ public static class HousingTest
                     Picture(m, albedo, root, glassAt, along, radius, power, high * 0.001f, around, rim, Vector2.zero, $"../_build/housing_{key}_{power}x_{-high}.png");
                     if (high == -4.8f) Picture(m, albedo, root, glassAt, along, radius, power, high * 0.001f, around, rim, new Vector2(0.2f, -0.13f), $"../_build/housing_{key}_{power}x_swayed.png");
                 }
+            // and where it is three times as light; and with no clip-on (its housing nothing)
+            var lit = new RenderTexture(256, 256, 0, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear) { useMipMap = true, autoGenerateMips = false };
+            Texture2D dim = World;
+            World = new Texture2D(688, 688, TextureFormat.RGBAFloat, false, true) { wrapMode = TextureWrapMode.Clamp };
+            World.SetPixels(dim.GetPixels().Select(c => c * 3f).ToArray());
+            World.Apply();
+            var more = new Texture2D(before.width, before.height, TextureFormat.RGBAFloat, false, true);
+            more.SetPixels(before.GetPixels().Select(c => c * 3f).ToArray());
+            more.Apply();
+            Graphics.Blit(more, lit);
+            lit.GenerateMips();
+            foreach (float high in new[] { -4.8f, -17.8f })
+                Picture(m, albedo, root, glassAt, along, radius, 0.8f, high * 0.001f, lit, rim, Vector2.zero, $"../_build/housing_{key}_lit_{-high}.png");
+            Picture(m, albedo, root, glassAt, along, radius, 0.8f, -0.0048f, lit, rim, new Vector2(0.2f, -0.13f), $"../_build/housing_{key}_lit_swayed.png");
+            Bare = true;
+            Picture(m, albedo, root, glassAt, along, radius, 0.8f, 1f, lit, rim, Vector2.zero, $"../_build/housing_{key}_lit_bare.png");
+            World = dim;
+            Picture(m, albedo, root, glassAt, along, radius, 0.8f, 1f, around, rim, Vector2.zero, $"../_build/housing_{key}_0.8x_bare.png");
+            Bare = false;
             Object.DestroyImmediate(root);
             bundle.Unload(true);
         }
@@ -66,7 +89,7 @@ public static class HousingTest
         foreach (Renderer r in root.GetComponentsInChildren<Renderer>(false))
         {
             bool glass = r.transform == glassAt;
-            if (!r.enabled && !glass) continue;
+            if (Bare || (!r.enabled && !glass)) continue;
             for (int i = 0; i < r.sharedMaterials.Length; i++)
             {
                 Material own = r.sharedMaterials[i];
@@ -91,6 +114,7 @@ public static class HousingTest
         cb.SetGlobalVector("_ClipOnBackSize", new Vector4(radius, pupil, wide * away, 0f));
         cb.SetGlobalTexture("_ClipOnBackPicture", back);
         cb.SetGlobalTexture("_ClipOnAround", around);
+        cb.SetGlobalTexture("_ClipOnWorld", World);
         cb.Blit(Texture2D.blackTexture, to, m, 1);
         Graphics.ExecuteCommandBuffer(cb);
         cb.Release();
@@ -127,6 +151,9 @@ public static class HousingTest
         for (int i = 0; i < 20; i++) { float mid = (low + high) * 0.5f; if (Graded(mid, c) < seen) low = mid; else high = mid; }
         return low;
     }
+
+    static Texture2D World;
+    static bool Bare;
 
     static Texture Albedo(GameObject root)
     {
