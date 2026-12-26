@@ -59,6 +59,7 @@ internal static class ClipOns
                 _blackHot = hot;
             return entry.Value;
         }
+        Setting(10, "与瞄具的距离", 0, "夹式瞄具离它后面的瞄具多远（毫米）。0 是紧贴着；调大就沿导轨往前移，增高架跟着一起移，拖动时马上生效。后面没有瞄具时不起作用；前移太多会超出护木。", v => ClipOnFit.Apart(v * 0.001f), new AcceptableValueRange<int>(0, 150));
         Setting(9, "像管增益", 30f, "夜视夹式瞄具（PVS-27、PVS-30）的增益旋钮拧到头时有多亮；两款再按各自的参数放大。", v => Gain = v, new AcceptableValueRange<float>(1f, 200f));
         Setting(8, "像管噪点", 1f, "夜视夹式瞄具画面的噪点：颗粒、闪点和固定花纹。0 是没有。", v => Noise = v, new AcceptableValueRange<float>(0f, 3f));
         Setting(7, "增益旋钮 +", new KeyboardShortcut(KeyCode.UpArrow), "透过夜视夹式瞄具瞄准时调高增益：点一下微调，按住连续变化。", v => _gainUp = v);

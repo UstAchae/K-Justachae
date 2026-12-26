@@ -61,6 +61,8 @@ internal static class Lang
         ["白热融合"] = "White hot fusion",
         ["黑热融合"] = "Black hot fusion",
         ["夹式瞄具"] = "Clip-on sights",
+        ["与瞄具的距离"] = "Distance to the sight",
+        ["夹式瞄具离它后面的瞄具多远（毫米）。0 是紧贴着；调大就沿导轨往前移，增高架跟着一起移，拖动时马上生效。后面没有瞄具时不起作用；前移太多会超出护木。"] = "How far the clip-on stands ahead of the sight behind it (millimetres). 0 is right up against it; more slides it forward along the rail, risers and all, at once as the slider moves. Without a sight behind it this does nothing; too far and it runs past the handguard.",
         ["像管增益"] = "Tube gain",
         ["夜视夹式瞄具（PVS-27、PVS-30）的增益旋钮拧到头时有多亮；两款再按各自的参数放大。"] = "How bright the night-vision clip-ons (PVS-27, PVS-30) are with their gain knob turned all the way up; each multiplies it by its own figure.",
         ["像管噪点"] = "Tube noise",

@@ -149,6 +149,19 @@ internal static class ClipOnFit
         Waiting.Add(one);
     }
 
+    // How much farther ahead of the sight the player wants it (m), the setting's: every clip-on is fitted again.
+    private static float _apart;
+
+    internal static void Apart(float by)
+    {
+        if (_apart == by)
+            return;
+        _apart = by;
+        foreach (ClipOn one in ClipOn.All)
+            if (one.Root != null)
+                Again(one);
+    }
+
     // At the end of the frame.
     internal static void Late()
     {
@@ -192,7 +205,7 @@ internal static class ClipOnFit
         if (Il2.Same(weapon, clipOn.Root))
             return;
         if (FrontOfSightBehind(lowest, moved, weapon, out float front))
-            moved.Shift(Mathf.Clamp(front + Gap - near, MinShift, MaxShift));
+            moved.Shift(Mathf.Clamp(front + Gap - near, MinShift, MaxShift) + _apart);
     }
 
     // ---- the sights behind ----
