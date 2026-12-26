@@ -26,7 +26,7 @@ internal static class ClipOnBack
     private const float GradedEvery = 0.5f;
 
     private static readonly int AtId = Shader.PropertyToID("_ClipOnBackAt"), SizeId = Shader.PropertyToID("_ClipOnBackSize"), PictureId = Shader.PropertyToID("_ClipOnBackPicture"), UpId = Shader.PropertyToID("_ClipOnBackUp"),
-        OutId = Shader.PropertyToID("_ClipOnBackOut"), UngradeId = Shader.PropertyToID("_ClipOnUngrade"), MainTexId = Shader.PropertyToID("_MainTex"), ColorId = Shader.PropertyToID("_Color"), RimId = Shader.PropertyToID("_ClipOnRim"), RimTexId = Shader.PropertyToID("_MaskTex");
+        OutId = Shader.PropertyToID("_ClipOnBackOut"), UngradeId = Shader.PropertyToID("_ClipOnUngrade"), MainTexId = Shader.PropertyToID("_MainTex"), ColorId = Shader.PropertyToID("_Color");
 
     // ---- the clip-on's body, as the scope sees it ----
     private static RenderTexture? _back;
@@ -91,7 +91,6 @@ internal static class ClipOnBack
     private static bool _set;
     private static IntPtr _scopeOf;
     private static float _objective = UsualObjective;
-    private static Texture? _rim;
     private static ClipOn? _toldOf;
     private static Vector2 _told;
 
@@ -106,9 +105,6 @@ internal static class ClipOnBack
         {
             _scopeOf = sight.Pointer;
             _objective = Objective(sight.transform);
-            Renderer? lens = sight.LensRenderer;
-            Material? glass = lens != null ? lens.sharedMaterial : null;
-            _rim = glass != null && glass.HasProperty(RimTexId) ? glass.GetTexture(RimTexId) : null;
         }
         Vector3 to = one.GlassAt.position - eye.position;
         float power = ClipOnProfile.Power(field), tan = Mathf.Tan(field * 0.5f * Mathf.Deg2Rad);
@@ -157,12 +153,9 @@ internal static class ClipOnBack
         Material? material = Effects.Of("Justachae/ClipOnBack");
         if (!_set || material == null || _back == null)
             return;
-        Vector4 size = _size;
-        size.w = Known ? 1f : 0f;
         cb.SetGlobalVector(AtId, _at);
-        cb.SetGlobalVector(SizeId, size);
+        cb.SetGlobalVector(SizeId, _size);
         cb.SetGlobalTexture(PictureId, _back);
-        cb.SetGlobalTexture(RimId, _rim != null ? _rim : Texture2D.whiteTexture);
         cb.SetGlobalTexture(ClipOnHeat.AroundId, around != null ? around : Texture2D.blackTexture);
         cb.Blit(Texture2D.blackTexture, to, material, 1);
     }

@@ -17,9 +17,14 @@ public static class HousingTest
         frame.LoadImage(File.ReadAllBytes("../_build/around.png"));
         var around = new RenderTexture(256, 256, 0, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear) { useMipMap = true, autoGenerateMips = false };
         around.Create();
-        Graphics.Blit(frame, around);
+        // (the frame as it is before the grading, where the client takes it)
+        var before = new Texture2D(frame.width, frame.height, TextureFormat.RGBAFloat, false, true);
+        before.SetPixels(frame.GetPixels().Select(c => new Color(Ungraded(c.r, 0), Ungraded(c.g, 1), Ungraded(c.b, 2), 1f)).ToArray());
+        before.Apply();
+        Graphics.Blit(before, around);
         around.GenerateMips();
         Texture rim = AssetBundle.LoadFromFile("D:/games/SPT-4.1.6/EscapeFromTarkov_Data/StreamingAssets/Windows/assets/systems/effects/opticsight/opticsightsmasks.bundle").LoadAllAssets<Texture2D>().First(t => t.name == "MaskWindow");
+        rim.wrapMode = TextureWrapMode.Clamp;
         foreach (string key in new[] { "utc", "pvs27", "pvs30" })
         {
             AssetBundle bundle = AssetBundle.LoadFromFile(Path.GetFullPath("../../build/Justachae/bundles/ustachae_clipons/" + key + ".bundle"));
@@ -34,7 +39,8 @@ public static class HousingTest
             foreach (float power in new[] { 0.8f, 3f, 6f })
                 foreach (float high in new[] { 0f, -4.8f, -17.8f })
                 {
-                    Picture(m, albedo, root, glassAt, along, radius, power, high * 0.001f, around, rim, $"../_build/housing_{key}_{power}x_{-high}.png");
+                    Picture(m, albedo, root, glassAt, along, radius, power, high * 0.001f, around, rim, Vector2.zero, $"../_build/housing_{key}_{power}x_{-high}.png");
+                    if (high == -4.8f) Picture(m, albedo, root, glassAt, along, radius, power, high * 0.001f, around, rim, new Vector2(0.2f, -0.13f), $"../_build/housing_{key}_{power}x_swayed.png");
                 }
             Object.DestroyImmediate(root);
             bundle.Unload(true);
@@ -42,7 +48,7 @@ public static class HousingTest
         Debug.Log("HOUSING done");
     }
 
-    static void Picture(Material m, Texture albedo, GameObject root, Transform glassAt, Vector3 along, float radius, float power, float high, Texture around, Texture rim, string file)
+    static void Picture(Material m, Texture albedo, GameObject root, Transform glassAt, Vector3 along, float radius, float power, float high, Texture around, Texture rim, Vector2 sway, string file)
     {
         const int N = 512;
         float field = 25f / power, tan = Mathf.Tan(field * 0.5f * Mathf.Deg2Rad), behind = 0.044f;
@@ -77,7 +83,7 @@ public static class HousingTest
         // the thermal's picture: 6 by 4.5 degrees
         var picture = new Texture2D(N, N, TextureFormat.RGBAFloat, false, true);
         float px = Mathf.Tan(3f * Mathf.Deg2Rad) / tan * N / 2, py = Mathf.Tan(2.25f * Mathf.Deg2Rad) / tan * N / 2;
-        for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) picture.SetPixel(x, y, Mathf.Abs(x - N / 2) < px && Mathf.Abs(y - N / 2) < py ? new Color(0.5f, 0.56f, 0.55f) : Color.black);
+        for (int y = 0; y < N; y++) for (int x = 0; x < N; x++) picture.SetPixel(x, y, Mathf.Abs(x - N / 2) < px && Mathf.Abs(y - N / 2) < py ? new Color(Ungraded(0.6f, 0), Ungraded(0.67f, 1), Ungraded(0.66f, 2)) : Color.black);
         picture.Apply();
         var to = new RenderTexture(N, N, 0, RenderTextureFormat.ARGBFloat, RenderTextureReadWrite.Linear);
         cb.Blit(picture, to);
@@ -85,24 +91,41 @@ public static class HousingTest
         cb.SetGlobalVector("_ClipOnBackSize", new Vector4(radius, pupil, wide * away, 0f));
         cb.SetGlobalTexture("_ClipOnBackPicture", back);
         cb.SetGlobalTexture("_ClipOnAround", around);
-        cb.SetGlobalTexture("_ClipOnRim", rim);
         cb.Blit(Texture2D.blackTexture, to, m, 1);
         Graphics.ExecuteCommandBuffer(cb);
         cb.Release();
-        // as the lens and the grading leave it: darker toward the rim, over a black of 9
+        // as the lens and the grading leave it: the lens's window (0.85 of the picture's width, measured on the screenshots of
+        // 2026-12-26) stays with the lens, which sways against the picture; then the hideout's own grading
         var small = new RenderTexture(N, N, 0, RenderTextureFormat.ARGBFloat, RenderTextureReadWrite.Linear);
-        Graphics.Blit(rim, small);
+        Vector2 scale = Vector2.one / 0.85f;
+        Graphics.Blit(rim, small, scale, (Vector2.one - scale) * 0.5f - Vector2.Scale(sway, scale));
         Color[] dim = Read(small), p = Read(to);
         for (int i = 0; i < p.Length; i++)
         {
-            float x = i % N - N / 2, y = i / N - N / 2, r = Mathf.Sqrt(x * x + y * y) / N;
-            p[i] = r > 0.46f ? Color.black : p[i] * dim[i].a + new Color(0.04f, 0.035f, 0.027f);
-            p[i].a = 1f;
+            float d = dim[i].a;
+            p[i] = new Color(Graded(p[i].r * d, 0), Graded(p[i].g * d, 1), Graded(p[i].b * d, 2), 1f);
         }
         var saved = new Texture2D(N, N, TextureFormat.RGBA32, false, true);
         saved.SetPixels(p);
         File.WriteAllBytes(file, saved.EncodeToPNG());
         back.Release();
+    }
+
+    // The hideout's grading as read in the game on 2026-12-26: greys given (4u^2 at u = (16i + 8.5) / 256) and what came.
+    static readonly float[][] Curve = {
+        new[] { .040f, .042f, .082f, .215f, .492f, .697f, .820f, .893f, .930f, .952f, .965f, .973f, .979f, .983f, .987f, .989f },
+        new[] { .038f, .038f, .073f, .207f, .502f, .740f, .861f, .921f, .956f, .975f, .981f, .991f, .994f, .996f, .997f, .999f },
+        new[] { .021f, .021f, .050f, .167f, .479f, .717f, .839f, .907f, .943f, .962f, .976f, .985f, .988f, .993f, .997f, .997f } };
+    static float Graded(float v, int c)
+    {
+        float at = Mathf.Clamp((Mathf.Sqrt(Mathf.Max(v, 0f) / 4f) * 256f - 8.5f) / 16f, 0f, 14.999f);
+        return Mathf.Lerp(Curve[c][(int)at], Curve[c][(int)at + 1], at - (int)at);
+    }
+    static float Ungraded(float seen, int c)
+    {
+        float low = 0f, high = 2f;
+        for (int i = 0; i < 20; i++) { float mid = (low + high) * 0.5f; if (Graded(mid, c) < seen) low = mid; else high = mid; }
+        return low;
     }
 
     static Texture Albedo(GameObject root)
