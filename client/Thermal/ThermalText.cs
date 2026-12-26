@@ -223,7 +223,7 @@ internal static class ThermalText
 
         // Inside the rectangle along its left edge, while it changes and a moment after: the tubes' gain, a yellow bar as
         // the device shows it (an outline filled from the bottom); the outline's contrast the same way at the right edge.
-        if (Time.unscaledTime < device.GainShownUntil)
+        if (GainShown(device))
             Bar(device.Gain, centre.x - half.x + 0.9f * ts, "I2 GAIN", 0f, centre, half, ts, line);
         if (Time.unscaledTime < device.ContrastShownUntil)
             Bar(device.Contrast, centre.x + half.x - 0.9f * ts, "CONTRAST", 1f, centre, half, ts, line);
@@ -248,6 +248,9 @@ internal static class ThermalText
         m.SetVector(GlowId, new Vector4(0.10f * strength, 0.75f * strength, 1.00f * strength, 0.55f));
         Lay(cb, m, EnvgPass, width, height);
     }
+
+    // (the gain turns the eyepieces' tubes down: over the screen it does nothing, and no bar says it does)
+    private static bool GainShown(ThermalDevice device) => Time.unscaledTime < device.GainShownUntil && EyepieceLink.ClaimedNow;
 
     private static void Bar(float level, float x, string label, float align, Vector2 centre, Vector2 half, float ts, float line)
     {
@@ -303,7 +306,7 @@ internal static class ThermalText
         cb.SetGlobalVector(HudId, new Vector4(at.x, at.y + above, ring, width / (float)Mathf.Max(height, 1)));
         cb.SetGlobalVector(HudBId, new Vector4(Mathf.RoundToInt(heading) % 360, 0f, strength, height));
         cb.DrawMesh(quad, Matrix4x4.identity, m, 0, RingPass);
-        if (Time.unscaledTime < device.GainShownUntil)
+        if (GainShown(device))
         {
             cb.SetGlobalVector(BarKindId, Vector4.zero);
             cb.SetGlobalVector(BarId, new Vector4(at.x - half.x, at.y, half.y, device.Gain));
@@ -376,7 +379,7 @@ internal static class ThermalText
         if (!_said)
         {
             _said = true;
-            Plugin.Log?.LogInfo($"The device's writing is drawn in the eyepiece ({_quads} quads).");
+            Plugin.Log?.LogInfo($"The device's writing is drawn ({_quads} quads).");
         }
     }
 

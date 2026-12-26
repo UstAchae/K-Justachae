@@ -127,7 +127,7 @@ internal sealed class ThermalDevice
         AmountSet = Setting(file, Section, 5, "轮廓多少", 1f, "画多少线：越大，越弱的边缘也画出来（更多细纹）；越小，只剩明显的轮廓。", share);
         GrassSet = Setting(file, Section, 4, "草的轮廓强度", 2f, "轮廓模式里，草比地面冷多少（°C）：草丛和草地边缘（路边、空地）的线由此而来。越大线越多越亮；0 是没有草的线。", new AcceptableValueRange<float>(0f, 5f));
         if (this == EnvgB)
-            WritingSet = Setting(file, Section, 3, "目镜显示信息", true, "目镜热像框里的设备信息（青色发光）：坐标、测距、方位刻度、时间（Zulu）、电池、显示模式。只在 K-3PS-C 或 K-3PS-C's NVGs for Vanilla 的目镜里出现。");
+            WritingSet = Setting(file, Section, 3, "目镜显示信息", true, "目镜热像框里的设备信息（青色发光）：坐标、测距、方位刻度、时间（Zulu）、电池、显示模式。");
     }
 
     private static ConfigEntry<T> Setting<T>(ConfigFile file, string section, int order, string key, T value, string about, AcceptableValueBase? within = null, Action<ConfigEntryBase>? drawer = null) =>

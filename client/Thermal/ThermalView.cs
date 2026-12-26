@@ -873,7 +873,7 @@ internal static class ThermalView
         return true;
     }
 
-    // What the device writes, once what is near has been put out of focus: it stays sharp over the gun.
+    // What the device writes, in the eyepieces once what is near has been put out of focus: it stays sharp over the gun.
     internal static void Writing(CommandBuffer cb, RenderTargetIdentifier dest, int width, int height)
     {
         if (_composedAt != Time.frameCount || _material == null || _on == null)
@@ -905,6 +905,7 @@ internal static class ThermalView
         cb.Blit(frame, UnderTempId);
         cb.Blit(UnderTempId, OverTempId);
         Compose(cb, UnderTempId, OverTempId, size.width, size.height, Warmup.Fade, false);
+        Writing(cb, OverTempId, size.width, size.height);
         cb.Blit(OverTempId, frame);
         cb.ReleaseTemporaryRT(OverTempId);
         cb.ReleaseTemporaryRT(UnderTempId);

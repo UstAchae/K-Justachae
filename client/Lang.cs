@@ -117,7 +117,7 @@ internal static class Lang
         ["DLSS 省性能"] = "DLSS performance model",
         ["游戏画面和热成像一起改用更省显卡的 DLSS 模型，只在游戏开着 DLSS 时有用。帧数更高、移动物体的拖影更少，但移动视角时铁丝网、电线这类细线会软一些，游戏本身的画面也一样。开关时画面会卡一下。"] = "A lighter DLSS model for the game's picture and the thermal one together; only with DLSS on. More frames and less trailing behind what moves, but thin lines (fences, wires) are a little softer as the view moves, in the game's own picture too. The picture stops for a moment when this is switched.",
         ["目镜显示信息"] = "Eyepiece display",
-        ["目镜热像框里的设备信息（青色发光）：坐标、测距、方位刻度、时间（Zulu）、电池、显示模式。只在 K-3PS-C 或 K-3PS-C's NVGs for Vanilla 的目镜里出现。"] = "What the device writes in its thermal frame (glowing cyan): position, range, heading, time (Zulu), battery, mode. Shown only in the eyepieces of K-3PS-C or K-3PS-C's NVGs for Vanilla.",
+        ["目镜热像框里的设备信息（青色发光）：坐标、测距、方位刻度、时间（Zulu）、电池、显示模式。"] = "What the device writes in its thermal frame (glowing cyan): position, range, heading, time (Zulu), battery, mode.",
         ["RAILINK 照明"] = "RAILINK lights",
         ["左侧照明切换模式"] = "Left light mode",
         ["切换 RAILINK 左侧（佩戴者的左边）前灯的模式。H 仍然开关全部头灯，Ctrl+H 只切换频闪灯的效果。"] = "Changes the mode of the RAILINK's left front light (the wearer's left). H still turns all head lights on and off; Ctrl+H switches only the strobe's effect.",
