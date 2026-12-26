@@ -49,6 +49,8 @@ internal static partial class Addon
             harmony.Patch(Own(nameof(Compose)), prefix: new HarmonyMethod(typeof(Addon), nameof(BeforeCompose)), postfix: new HarmonyMethod(typeof(Addon), nameof(AfterCompose)), transpiler: new HarmonyMethod(typeof(Addon), nameof(InCompose)));
             EyepieceLink.Add(Claim, LetGo);
             EyepieceLink.BareEye = TwoEyes.BareShift;
+            EyepieceLink.NotOfBody = InTheAir;
+            EyepieceLink.LensMade = NoWindow;
             _off = false;
             return true;
         }
@@ -58,6 +60,27 @@ internal static partial class Addon
             why = e.ToString();
             return false;
         }
+    }
+
+    // Its light in the air before a goggle's eyepieces hangs on the goggles, and is no part of anyone. Its sheets are two metres
+    // wide until its own shader sets them by the lens: drawn with ours they stood as a box over an enemy whose night vision was on
+    // (the user's picture, 2026-12-26).
+    private static bool InTheAir(Renderer r)
+    {
+        Material? material = r.sharedMaterial;
+        if (material == null || material.shader == null || material.shader.name != "Justachae/NVG/AirLight")
+            return false;
+        Il2.Once("Body heat: the light in the air before someone's eyepieces left out of the heat.");
+        return true;
+    }
+
+    // It takes a see-through material named glass for a red dot's window, and leaves it out of the gun it draws from the bare eye;
+    // a clip-on's are lenses with a picture of their own.
+    private static void NoWindow(Material lens)
+    {
+        string name = lens.name;
+        if (name.Contains("glass", StringComparison.OrdinalIgnoreCase))
+            lens.name = name.Replace("glass", "lens", StringComparison.OrdinalIgnoreCase);
     }
 
     // K-3PS-C's Render: what it does to lay the eyepieces out, done already this frame if the thermal picture asked for it.

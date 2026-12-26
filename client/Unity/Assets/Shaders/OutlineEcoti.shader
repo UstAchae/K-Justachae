@@ -203,7 +203,6 @@ Shader "Justachae/ECOTI/Outline"
     sampler2D _EnvgGlow;      // the line presence blurred a little
     float4 _EnvgDeclutter;    // x: strength, y: the line density above which lines are dimmed
 
-    float4 _EnvgI2Dim;        // x: how far the tubes' gain is turned down (0 full gain, 1 dark)
     sampler2D _EnvgScene;     // the tube's picture the game's SSAA draws, read through the same full-screen mesh (so at i.uv)
     float4 _EnvgWashout;      // x: strength (0 off)
     float4 _EnvgField;        // xy: the thermal picture's half size (uv), z: its soft edge (uv of height), w: 1 on
@@ -359,21 +358,13 @@ Shader "Justachae/ECOTI/Outline"
     // the circle (twelve points round it, averaged, its brightest channel 1), whatever makes that picture (the game's
     // night vision, BRNVG); the game's own night-vision colour (_EcotiTint) only where the tube is too dark to tell
     float4 _EcotiTint;
-    // the host tube's own gain (K-3PS-C's auto-gating; x of _EcotiTubeGainOn 1 while it is given): the ECOTI's
-    // picture goes in through the tube's objective and is dimmed with the scene
-    sampler2D _EcotiTubeGain;
-    float4 _EcotiTubeGainOn;
-    float tubeGain()
-    {
-        return _EcotiTubeGainOn.x > 0.5 ? saturate(tex2Dlod(_EcotiTubeGain, float4(0.5, 0.5, 0, 0)).r) : 1.0;
-    }
     // (w 1 once it has been read: worked out once a frame and followed over time, pass 43)
     sampler2D _EcotiTintNow, _EcotiTintWas;
     float4 _EcotiTintEase;
     float3 tubeColour() { return _EcotiTint.w > 0.5 ? _EcotiTint.rgb : float3(1, 1, 1); }
     float3 tubeTint()
     {
-        return tex2Dlod(_EcotiTintNow, float4(0.5, 0.5, 0, 0)).rgb * tubeGain();
+        return tex2Dlod(_EcotiTintNow, float4(0.5, 0.5, 0, 0)).rgb;
     }
     float thermalField(float2 uv)
     {
@@ -420,7 +411,7 @@ Shader "Justachae/ECOTI/Outline"
             return 1.0;
         // as bright as the eye sees it (the frame here is still linear: a spot that looks bright is about half in linear)
         // (the SSAA's picture is the final, display-encoded frame: its values are already as bright as they look)
-        float l = saturate(dot(tex2D(_EnvgScene, uv).rgb, float3(0.2126, 0.7152, 0.0722)) * (1.0 - _EnvgI2Dim.x));
+        float l = saturate(dot(tex2D(_EnvgScene, uv).rgb, float3(0.2126, 0.7152, 0.0722)));
         // only where the tube is close to white does the copper sink in (a lit wall, a torch's spot); a pale sky or a
         // lit middle grey still shows the lines
         float keep = 1.0 - smoothstep(0.3, 0.9, l);
@@ -1891,19 +1882,8 @@ Shader "Justachae/ECOTI/Outline"
             ENDCG
         }
 
-        // 37: the tube's picture at the set gain (the eyepieces' copy of it)
-        Pass
-        {
-            CGPROGRAM
-            #pragma vertex vert
-            #pragma fragment fragI2Gain
-            float4 fragI2Gain(v2f i) : SV_Target
-            {
-                float4 c = tex2D(_MainTex, i.uv);
-                return float4(c.rgb * (1.0 - _EnvgI2Dim.x), c.a);
-            }
-            ENDCG
-        }
+        // 37: left empty, so the others keep their numbers
+        Pass { }
 
         // 38: how many frames the heat's history now holds (pass 36): one more where last frame saw the same surface
         // (up to HeatFrames), one where it was held to the neighbourhood, none where there was no history

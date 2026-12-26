@@ -44,8 +44,6 @@ internal static class ClipOns
 
     internal static void Bind(ConfigFile file)
     {
-        // (K-3PS-C looks for this library once, at its first key: it is loaded by then)
-        PVS22.TubeGain.Arrows = PVS22.TubeGain.ModeArrows = false;
         const string section = "夹式瞄具";
         T Setting<T>(int order, string key, T value, string about, Action<T> set, AcceptableValueBase? within = null)
         {
@@ -111,8 +109,6 @@ internal static class ClipOns
         ClipOnWarm.Step();
         TakesArrows = ClipOnTube.InUse && Aiming;
         TakesModeArrows = ClipOnHeat.InUse && Aiming;
-        PVS22.TubeGain.Arrows = TakesArrows;
-        PVS22.TubeGain.ModeArrows = TakesModeArrows;
         if (TakesArrows && !Cursor.visible)
             ClipOnTube.Keys(_gainUp, _gainDown);
         if (TakesModeArrows && !Cursor.visible && (KeyCheck.Down(_turn) || KeyCheck.Down(_turnOther)) && _blackHot != null)

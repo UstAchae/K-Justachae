@@ -8,7 +8,7 @@ Usage: python package.py <version> [--folders]
 Server: SPT_Runtime/user/mods/Justachae, the trader and the item mods it sells joined into one server mod by
 ../Justachae-Collection/build_collection.py --release (one metadata, com.ustachae.justachae.client, the same GUID as the client plugin). The trader's data is
 taken as committed; the item mods' server parts from their own repos beside this one (build them there first).
-Client: BepInEx/plugins/Justachae, one plugin (client/_build/bin), its addons for K-3PS-C (client/_build/bin-eyepieces) and for K-3PS-C's NVGs for Vanilla (client/_build/bin-vanilla), the names K-3PS-C reads for the clip-on sights (client/_build/bin-cliponlink), its shaders (client/_build/bundle) and the headsets'
+Client: BepInEx/plugins/Justachae, one plugin (client/_build/bin), its addons for K-3PS-C (client/_build/bin-eyepieces) and for K-3PS-C's NVGs for Vanilla (client/_build/bin-vanilla), its shaders (client/_build/bundle) and the headsets'
 shapes on the RAILINK (bundles/).
 """
 import json
@@ -26,7 +26,7 @@ BUNDLES = os.path.join(HERE, "bundles")   # the models, re-pointed to the 5.0.0 
 COLLECTION = os.path.join(HERE, "collection")   # the server joining code, in this repository
 
 # The client's files.
-CLIENT_FILES = ["client/_build/bin/UstAchae.Justachae.Client.dll", "client/_build/bin-eyepieces/UstAchae.Justachae.Eyepieces.dll", "client/_build/bin-vanilla/UstAchae.Justachae.Vanilla.dll", "client/_build/bin-cliponlink/UstAchae.ClipOnSight.Client.dll", "client/_build/bundle/justachae.bundle", "bundles/ustachae_fpano/railink_headsets.bundle"]
+CLIENT_FILES = ["client/_build/bin/UstAchae.Justachae.Client.dll", "client/_build/bin-eyepieces/UstAchae.Justachae.Eyepieces.dll", "client/_build/bin-vanilla/UstAchae.Justachae.Vanilla.dll", "client/_build/bundle/justachae.bundle", "bundles/ustachae_fpano/railink_headsets.bundle"]
 # The plugin folders of the releases for SPT 4.1.x.
 CLIENTS = ["JustachaeENVGB", "JustachaeFPANO", "JustachaeECOTI", "UstAchae-ClipOnSight"]
 # The item mods' server parts: the folder name build_collection.py expects, then the folder with db and bundles.json, and the

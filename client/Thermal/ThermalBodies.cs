@@ -71,7 +71,7 @@ internal static class ThermalBodies
         {
             if (r == null || at.ContainsKey(r.Pointer) || r.TryCast<MeshRenderer>() == null && r.TryCast<SkinnedMeshRenderer>() == null)
                 return;
-            if (InTheAir(r))
+            if (EyepieceLink.NotOfBody != null && EyepieceLink.NotOfBody(r))
                 return;
             at[r.Pointer] = pieces.Count;
             pieces.Add(new Piece { Of = r, Warm = 0.08f, Subs = Mathf.Max(1, r.sharedMaterials.Length) });   // (the rifle, and whatever is not named below)
@@ -134,18 +134,6 @@ internal static class ThermalBodies
         worn.Pieces = Array.ConvertAll(order, i => sorted[i]);
         worn.Stamp = StampOf(body);
         worn.Again = false;
-    }
-
-    // K-3PS-C's light in the air before a goggle's eyepieces hangs on the goggles, and is no part of anyone. Its sheets are
-    // two metres wide until its own shader sets them by the lens: drawn with ours they stood as a box over an enemy whose
-    // night vision was on (the user's picture, 2026-12-26).
-    private static bool InTheAir(Renderer r)
-    {
-        Material? material = r.sharedMaterial;
-        if (material == null || material.shader == null || material.shader.name != "Justachae/NVG/AirLight")
-            return false;
-        Il2.Once("Body heat: the light in the air before someone's eyepieces left out of the heat.");
-        return true;
     }
 
     // ---- the dead ----

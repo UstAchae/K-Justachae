@@ -34,7 +34,6 @@
     <EmbeddedResource Include="..\items\envgb\item\ui\slot_mod_eyecup.png" LogicalName="slot_mod_eyecup.png" />
   </ItemGroup>
   <ItemGroup>
-    <Reference Include="_build\bin-cliponlink\UstAchae.ClipOnSight.Client.dll" Private="false" />
     <Reference Include="$(Game)\BepInEx\core\BepInEx.Core.dll;$(Game)\BepInEx\core\BepInEx.Unity.IL2CPP.dll;$(Game)\BepInEx\core\Il2CppInterop.Runtime.dll;$(Game)\BepInEx\core\Il2CppInterop.Common.dll;$(Game)\BepInEx\core\0Harmony.dll" Private="false" />
     <Reference Include="$(Game)\BepInEx\interop\*.dll" Exclude="$(Game)\BepInEx\interop\netstandard.dll" Private="false" />
   </ItemGroup>

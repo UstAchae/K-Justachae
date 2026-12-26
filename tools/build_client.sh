@@ -6,7 +6,6 @@ GAME=${GAME:-D:/games/SPT-5.0.0}
 K3PSC=${K3PSC:-$GAME/BepInEx/plugins/UstAchae-K3PSC/JustachaeThirdPersonCamera.dll}
 VANILLA=${VANILLA:-$GAME/BepInEx/plugins/UstAchae-K-NVGs-for-Vanilla/KNvgsVanilla.dll}
 b() { "$D" build "$@" -c Release -nologo -v q -clp:NoSummary </dev/null || exit 1; }
-b client/ClipOnLink/ClipOnLink.csproj
 b client/Justachae.csproj
 b tools/Publicize/Publicize.csproj
 mkdir -p client/_build/k3psc

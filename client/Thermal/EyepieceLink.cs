@@ -28,6 +28,8 @@ internal static class EyepieceLink
     private static ClaimCall[] _claimers = Array.Empty<ClaimCall>();     // the addons'
     internal static Action? LetGo;          // what they hold, once no device is worn
     internal static Func<Quaternion, Vector3>? BareEye;     // from the camera to the bare eye aiming beside a goggle (none otherwise)
+    internal static Func<Renderer, bool>? NotOfBody;         // hung on a person by that mod, and no part of them (none otherwise)
+    internal static Action<Material>? LensMade;              // told of each lens of ours with a picture of its own
     private static int _claimedAt = -10, _askedAt = -1;
 
     internal static bool Bound => _claimers.Length > 0;

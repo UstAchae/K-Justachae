@@ -37,8 +37,8 @@ internal static class ThermalView
     private static int Id(string name) => Shader.PropertyToID(name);
     private static readonly int MainTexId = Id("_MainTex"), JitterId = Id("_EnvgJitter"), FootprintId = Id("_EnvgFootprint"), CropId = Id("_EnvgCrop"), CropPrevId = Id("_EnvgCropPrev");
     private static readonly int CamToWorldId = Id("_EnvgRpCamToWorld"), PrevWorldToCamId = Id("_EnvgRpPrevWorldToCam"), RpTanId = Id("_EnvgRpTan"), RpOnId = Id("_EnvgRpOn"), RpMotionId = Id("_EnvgRpMotion"), RpBodyId = Id("_EnvgRpBody");
-    private static readonly int FieldId = Id("_EnvgField"), FieldAtId = Id("_EnvgFieldAt"), FusionId = Id("_EnvgFusion"), TexelId = Id("_EnvgScreenTexel"), I2DimId = Id("_EnvgI2Dim"), UnderId = Id("_EnvgScene"), WashoutId = Id("_EnvgWashout"), GlowId = Id("_EnvgGlow"), HeatViewId = Id("_EnvgHeatView");
-    private static readonly int EdgeSideId = Id("_EcotiEdgeSide"), TintId = Id("_EcotiTint"), TintWasId = Id("_EcotiTintWas"), TintNowId = Id("_EcotiTintNow"), TintEaseId = Id("_EcotiTintEase"), TubeGainOnId = Id("_EcotiTubeGainOn");
+    private static readonly int FieldId = Id("_EnvgField"), FieldAtId = Id("_EnvgFieldAt"), FusionId = Id("_EnvgFusion"), TexelId = Id("_EnvgScreenTexel"), UnderId = Id("_EnvgScene"), WashoutId = Id("_EnvgWashout"), GlowId = Id("_EnvgGlow"), HeatViewId = Id("_EnvgHeatView");
+    private static readonly int EdgeSideId = Id("_EcotiEdgeSide"), TintId = Id("_EcotiTint"), TintWasId = Id("_EcotiTintWas"), TintNowId = Id("_EcotiTintNow"), TintEaseId = Id("_EcotiTintEase");
     private static readonly int GlassLayerId = Id("_EnvgGlassLayer"), GlassDepthId = Id("_EnvgGlassDepth"), GlassZId = Id("_EnvgGlassZ"), GlassSoftId = Id("_EnvgGlassSoft"), GlassKindId = Id("_EnvgGlassKind");
     private static readonly int EarlyZId = Id("_ThermalEarlyZ"), FrameZId = Id("_ThermalFrameZ"), SceneZId = Id("_ThermalSceneZ"), SightsGoneId = Id("_ThermalSightsGone"), ScopeId = Id("_ThermalScope"), ScopeLayerId = Id("_ThermalScopeLayer");
     private static readonly int GrassScreenId = Id("_EnvgGrassScreen"), UnderTempId = Id("_JustachaeUnder"), OverTempId = Id("_JustachaeOver"), TubeGainId = Id("_JustachaeTubeGain");
@@ -810,7 +810,6 @@ internal static class ThermalView
         bool lines = _device.Lines;
         cb.SetGlobalTexture(UnderId, under);
         cb.SetGlobalVector(WashoutId, new Vector4(1f, 0f, 0f, 0f));
-        cb.SetGlobalVector(I2DimId, Vector4.zero);
         cb.SetGlobalTexture(GlowId, _glow!);
         cb.SetGlobalTexture(HeatViewId, _historyB!);
         cb.SetGlobalVector(FieldAtId, new Vector4(_field.x, _field.y, strength, 1f));
@@ -823,7 +822,6 @@ internal static class ThermalView
             cb.SetGlobalVector(FieldId, new Vector4(_half.x, _half.y, rim * _half.y, 2f));
             cb.SetGlobalVector(FusionId, new Vector4(mode.BlackHot ? -1f : 1f, 1f, mode.Look == Look.Patrol ? 1f : 0f, 0f));
             cb.SetGlobalVector(EdgeSideId, new Vector4(lines && mode.BlackHot ? -1f : 1f, 0f, 0f, 0f));
-            cb.SetGlobalVector(TubeGainOnId, Vector4.zero);
             Tint(cb, material);
         }
         else

@@ -2,6 +2,8 @@
 // Vanilla (K-3PS-C has a pass of its own for it): the light times _JustachaeTubeGain, given with the command buffer.
 Shader "Justachae/TubesDown"
 {
+    // (Named here: a blit gives its picture only to a material that has it, else the pass reads whatever was bound last.)
+    Properties { _MainTex ("the picture", 2D) = "black" {} }
     SubShader
     {
         Pass
