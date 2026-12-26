@@ -1,4 +1,4 @@
-"""Build the Justachae release zip: ONE mod, one name, one version, one folder on each side.
+"""Build the Justachae release zip: ONE mod, one name, one version, one folder on each side; and its two addons, a zip each.
 
 Usage: python package.py <version> [--folders]
   --folders    both parts as folders in build/ (Justachae, client), no zip
@@ -8,8 +8,10 @@ Usage: python package.py <version> [--folders]
 Server: SPT_Runtime/user/mods/Justachae, the trader and the item mods it sells joined into one server mod by
 ../Justachae-Collection/build_collection.py --release (one metadata, com.ustachae.justachae.client, the same GUID as the client plugin). The trader's data is
 taken as committed; the item mods' server parts from their own repos beside this one (build them there first).
-Client: BepInEx/plugins/Justachae, one plugin (client/_build/bin), its addons for K-3PS-C (client/_build/bin-eyepieces) and for K-3PS-C's NVGs for Vanilla (client/_build/bin-vanilla), its shaders (client/_build/bundle) and the headsets'
+Client: BepInEx/plugins/Justachae, one plugin (client/_build/bin), its shaders (client/_build/bundle) and the headsets'
 shapes on the RAILINK (bundles/).
+Addons: for K-3PS-C (client/_build/bin-eyepieces) and for K-3PS-C's NVGs for Vanilla (client/_build/bin-vanilla), each its one DLL
+in the client's folder. They are built against the client's insides: same version as it, and only for that one.
 """
 import json
 import os
@@ -26,7 +28,12 @@ BUNDLES = os.path.join(HERE, "bundles")   # the models, re-pointed to the 5.0.0 
 COLLECTION = os.path.join(HERE, "collection")   # the server joining code, in this repository
 
 # The client's files.
-CLIENT_FILES = ["client/_build/bin/UstAchae.Justachae.Client.dll", "client/_build/bin-eyepieces/UstAchae.Justachae.Eyepieces.dll", "client/_build/bin-vanilla/UstAchae.Justachae.Vanilla.dll", "client/_build/bundle/justachae.bundle", "bundles/ustachae_fpano/railink_headsets.bundle"]
+CLIENT_FILES = ["client/_build/bin/UstAchae.Justachae.Client.dll", "client/_build/bundle/justachae.bundle", "bundles/ustachae_fpano/railink_headsets.bundle"]
+# The addons: the zip's name, then its DLL.
+ADDONS = [
+    ("Justachae-Addon-K-3PS-C", "client/_build/bin-eyepieces/UstAchae.Justachae.Eyepieces.dll"),
+    ("Justachae-Addon-K-NVGs-for-Vanilla", "client/_build/bin-vanilla/UstAchae.Justachae.Vanilla.dll"),
+]
 # The plugin folders of the releases for SPT 4.1.x.
 CLIENTS = ["JustachaeENVGB", "JustachaeFPANO", "JustachaeECOTI", "UstAchae-ClipOnSight"]
 # The item mods' server parts: the folder name build_collection.py expects, then the folder with db and bundles.json, and the
@@ -105,7 +112,7 @@ def main():
     for path, pattern in ((meta, r'Version \{ get; init; \} = new\("([^"]+)"\)'), (os.path.join(HERE, "client", "Plugin.cs"), r'Version = "([^"]+)"')):
         if version_in(path, pattern) != version:
             sys.exit(f"{path} says {version_in(path, pattern)}, not {version}")
-    for need in [dll] + [os.path.join(HERE, p) for p in CLIENT_FILES] + [os.path.join(HERE, p) for _, src, d in SERVERS for p in (src, d)]:
+    for need in [dll] + [os.path.join(HERE, p) for p in CLIENT_FILES + [d for _, d in ADDONS]] + [os.path.join(HERE, p) for _, src, d in SERVERS for p in (src, d)]:
         if not os.path.exists(need):
             sys.exit(f"missing: {need}")
 
@@ -143,6 +150,11 @@ def main():
         print(f"{CLIENT}: {add_tree(z, client, CLIENT)} files")
         z.write(os.path.join(HERE, "README.md"), "Justachae-README.md")
     print(out)
+    for name, d in ADDONS:
+        out = os.path.join(HERE, "dist", f"{name}-{version}.zip")
+        with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
+            z.write(os.path.join(HERE, d), CLIENT + "/" + os.path.basename(d))
+        print(out)
 
 
 if __name__ == "__main__":

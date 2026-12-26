@@ -19,12 +19,16 @@ In the F12 window all settings stand under one entry, "Justachae". They are show
 
 ## 和夜视仪模组一起用 / With the night-vision mods
 
-ENVG-B、F-PANO 和 ECOTI 不需要别的模组也能用，这时画面盖在整个屏幕上。装了下面任意一个，画面就显示在夜视仪的目镜里；两个都装时，用 K-3PS-C 的总开关选用哪一个：
+ENVG-B、F-PANO 和 ECOTI 不需要别的模组也能用，这时画面盖在整个屏幕上。装了下面任意一个模组和它对应的 addon，画面就显示在夜视仪的目镜里；两个都装时，用 K-3PS-C 的总开关选用哪一个：
 
-The ENVG-B, F-PANO and ECOTI work without any other mod; their picture is then laid over the whole screen. With either of these installed it is shown inside the goggles' eyepieces; with both, K-3PS-C's master switch picks which one is used:
+The ENVG-B, F-PANO and ECOTI work without any other mod; their picture is then laid over the whole screen. With either of these mods and the addon for it installed it is shown inside the goggles' eyepieces; with both, K-3PS-C's master switch picks which one is used:
 
-- [K-3PS-C 3.1.0](https://github.com/UstAchae/K-3PS-C/releases/tag/v3.1.0)
-- [K-3PS-C's NVGs for Vanilla 1.1.0](https://github.com/UstAchae/K-NVGs-for-Vanilla/releases/tag/v1.1.0)
+- [K-3PS-C 3.1.0](https://github.com/UstAchae/K-3PS-C/releases/tag/v3.1.0) + `Justachae-Addon-K-3PS-C-2.0.0.zip`
+- [K-3PS-C's NVGs for Vanilla 1.1.0](https://github.com/UstAchae/K-NVGs-for-Vanilla/releases/tag/v1.1.0) + `Justachae-Addon-K-NVGs-for-Vanilla-2.0.0.zip`
+
+addon 是单独的压缩包，解压到同一个游戏根目录，版本要和 Justachae 一样。
+
+The addons are downloads of their own: extract them into the same game folder, in the same version as Justachae.
 
 两套带左眼 PVS-14 的货需要 K-3PS-C 的服务端部分（左眼槽位由它提供），没装就不上架。
 

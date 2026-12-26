@@ -9,7 +9,7 @@ using UnityEngine;
 
 namespace UstAchae.Justachae;
 
-// Another mod's eyepieces, by an addon of this mod's own beside this DLL, loaded only when that mod is there: K-3PS-C
+// Another mod's eyepieces, by an addon of this mod's own beside this DLL (a download of its own), loaded only when that mod is there: K-3PS-C
 // (client/Eyepieces) and K-3PS-C's NVGs for Vanilla (client/EyepiecesVanilla). None needs the other, and neither of them is
 // changed. With both there one has the eyepieces at a time (the second while the first's master switch is off). On a frame
 // the eyepieces show the device (Claim, asked before the thermal picture is worked out) the addon calls ThermalView.Picture
@@ -79,10 +79,15 @@ internal static class EyepieceLink
 
     private static void Bind(string ours, string name)
     {
-        string why;
+        string why, file = Path.Combine(Path.GetDirectoryName(typeof(EyepieceLink).Assembly.Location) ?? "", ours + ".dll");
+        if (!File.Exists(file))
+        {
+            Plugin.Log?.LogInfo($"{name} is here, but not Justachae's addon for it ({ours}.dll, a separate download): the thermal picture goes over the screen.");
+            return;
+        }
         try
         {
-            Assembly addon = Assembly.LoadFrom(Path.Combine(Path.GetDirectoryName(typeof(EyepieceLink).Assembly.Location) ?? "", ours + ".dll"));
+            Assembly addon = Assembly.LoadFrom(file);
             MethodInfo bind = addon.GetType(Entry, true)!.GetMethod("Bind", BindingFlags.NonPublic | BindingFlags.Static) ?? throw new MissingMethodException("Bind");
             var said = new object?[1];
             if (bind.Invoke(null, said) is true)
