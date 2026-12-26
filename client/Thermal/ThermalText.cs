@@ -47,14 +47,18 @@ internal static class ThermalText
     private const int EnvgPass = 35, LabelPass = 24, RingPass = 23, BarPass = 24;
 
     // ---- the font ----
-    // Found, and its glyphs added, as a raid loads: on the first frame the display was drawn it cost 112 ms.
-    internal static bool Prepare()
+    // Found, and its glyphs added, as a raid or the hideout loads (ThermalScene, at each scene's coming): on the first frame
+    // the display was drawn it stopped a raid for 147 ms (measured 2026-12-26). While loading only the very font wanted is
+    // taken; if it is not there yet the next scene tries again.
+    internal static void PrepareEarly() => Prepare(true);
+
+    internal static bool Prepare(bool early = false)
     {
         if (_ready && _atlas != null)
             return true;
         if (_tried && !_ready)
             return false;
-        _tried = true;
+        _tried = !early;
         _ready = false;
         TMP_FontAsset? best = null;
         int bestScore = -1;
@@ -78,6 +82,9 @@ internal static class ThermalText
             bestScore = score;
             best = font;
         }
+        if (early && bestScore < Chars.Length * 10 + 11)
+            return false;
+        _tried = true;
         if (best == null)
         {
             Plugin.Log?.LogWarning("No font of the game's for the devices' writing: they write nothing.");
@@ -102,7 +109,7 @@ internal static class ThermalText
             };
         }
         _ready = true;
-        Plugin.Log?.LogInfo($"The devices write with the game's {best.name} ({bestScore / 10} of {Chars.Length} characters).");
+        Plugin.Log?.LogInfo($"The devices write with the game's {best.name} ({(early ? "readied while loading" : "found only as it was first wanted")}).");
         return true;
     }
 

@@ -414,7 +414,11 @@ internal static class ThermalScene
         if (_hooked)
             return;
         _hooked = true;
-        _onLoaded = (scene, _) => Il2.Safely("The window glass of a scene", () => Collect(scene));
+        _onLoaded = (scene, _) =>
+        {
+            Il2.Safely("The window glass of a scene", () => Collect(scene));
+            Il2.Safely("The devices' font", ThermalText.PrepareEarly);
+        };
         _onUnloaded = _ => Il2.Safely("The window glass of a scene left", Forget);
         SceneManager.sceneLoaded += _onLoaded;
         SceneManager.sceneUnloaded += _onUnloaded;
