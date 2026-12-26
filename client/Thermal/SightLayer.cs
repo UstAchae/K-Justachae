@@ -65,6 +65,7 @@ internal static class SightLayer
     // solid under its own thermal goggles; in the game's files as wide as the sight's window
     private static readonly List<Renderer> _windows = new List<Renderer>();
     private static readonly List<int> _windowFaces = new List<int>();
+    private static readonly List<Mesh?> _windowMeshes = new List<Mesh?>();
     private static bool _again;
     private static int _tries, _steady;
     private static bool _whole;
@@ -143,6 +144,7 @@ internal static class SightLayer
             _sights.Clear();
             _windows.Clear();
             _windowFaces.Clear();
+            _windowMeshes.Clear();
             _sights.AddRange(_listed);
             foreach (ScopePrefabCache sight in _sights)
             {
@@ -154,9 +156,11 @@ internal static class SightLayer
                     if (window == null || _windows.Exists(k => Il2.Same(k, window)))
                         continue;
                     _windows.Add(window);
-                    _windowFaces.Add(Mathf.Max(1, window.sharedMaterials.Length));
+                    Mesh? mesh = window.GetComponent<MeshFilter>() is { } filter && filter != null ? filter.sharedMesh : null;
+                    _windowMeshes.Add(mesh);
+                    _windowFaces.Add(mesh != null ? mesh.subMeshCount : 0);
                     if (_noted.Add("window " + sight.name + i))
-                        Note("the sight " + sight.name + ": its window " + window.name + " blocks the full thermal picture");
+                        Note("the sight " + sight.name + ": its window " + window.name + (mesh != null ? " blocks the full thermal picture" : " has no mesh, the thermal picture sees through it"));
                 }
             }
             if (lens != null)
@@ -389,6 +393,7 @@ internal static class SightLayer
         _sights.Clear();
         _windows.Clear();
         _windowFaces.Clear();
+        _windowMeshes.Clear();
         _again = false;
     }
 
@@ -404,6 +409,7 @@ internal static class SightLayer
         _sights.Clear();
         _windows.Clear();
         _windowFaces.Clear();
+        _windowMeshes.Clear();
         _again = false;
     }
 
@@ -496,18 +502,19 @@ internal static class SightLayer
         { BuiltinRenderTextureType.GBuffer0, BuiltinRenderTextureType.GBuffer1, BuiltinRenderTextureType.GBuffer2, BuiltinRenderTextureType.CameraTarget });
 
     // the sights' glass as one solid surface, with the window glass: the window's own mesh (the game lays it on the frame
-    // itself, its renderer is out of the cameras' scene: forceRenderingOff is no sign it is not shown), and the faces drawn
-    // late. How many were drawn
+    // itself; its renderer is always off: SPT 5.0.0's game switches it off as the sight is made, CollimatorSight.Awake, so
+    // it is drawn by its mesh and "enabled" is not asked), and the faces drawn late. How many were drawn
     internal static int DrawWindows(CommandBuffer cb, Material material, int pass)
     {
         int drawn = 0;
         for (int w = 0; w < _windows.Count; w++)
         {
             Renderer r = _windows[w];
-            if (r == null || !r.enabled || !r.gameObject.activeInHierarchy)
+            Mesh? mesh = _windowMeshes[w];
+            if (r == null || mesh == null || !r.gameObject.activeInHierarchy)
                 continue;
             for (int i = 0; i < _windowFaces[w]; i++)
-                cb.DrawRenderer(r, material, i, pass);
+                cb.DrawMesh(mesh, r.transform.localToWorldMatrix, material, i, pass);
             drawn++;
         }
         DrawShape(cb, material, pass);
