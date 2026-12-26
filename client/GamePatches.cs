@@ -37,7 +37,6 @@ internal static class GamePatches
         last.priority = Priority.Last;
         Patch(harmony, AccessTools.DeclaredMethod(typeof(RenderStackStructure.Core.ImageEffects), "Render", Type.EmptyTypes), "ImageEffects.Render", Mine(nameof(EffectsStarting)), last);
         ThermalScene.Hook(harmony);
-        ThermalGrass.Hook(harmony);
         ClipOnPatches.Install(harmony);
     }
 

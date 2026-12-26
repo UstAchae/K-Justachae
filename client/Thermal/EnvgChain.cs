@@ -11,7 +11,7 @@ internal sealed class EnvgChainInput
     // the scene, at the processing size
     public RenderTexture? Picture, Normals, Depth, Albedo, Body;
     // working textures, at the processing size
-    public RenderTexture? HeatBase, GrassMask;
+    public RenderTexture? HeatBase;
     public RenderTexture? Heat2x, Seams, GeoSource, GeoAcross, GeoNear, GeoFar, NormalsSoft, Foliage, HistoryB, Blurred, Surround, Across, Edges, Presence,
         Density, Glow, LocalSquare, LocalMoments, Ridge, AlbedoSoft;
     // temporal smoothing (the game's motion vectors and the edge strength followed in time)
@@ -34,8 +34,7 @@ internal sealed class EnvgChainInput
     // settings (as the config sets them)
     public float Amount = 0.5f, Softness = 0.4f, Brightness = 1f, GlowAmount = 0.6f;
     public float ResidualHeat = 4f, BodyHeat = 1f, GroundPatches = 1.5f, Air = 15f, LightHeating = 15f, Daylight, SkyCooling = 4f;
-    public bool NativeMethod, NativeGrass, Patrol;
-    public float GrassGain = 2f, RoadWarm = 2f;
+    public bool NativeMethod, Outline, Patrol;
     public float LineMinDiff;   // the contrast knob: the least temperature difference across an edge that makes a line (C)
     public float MinSpread = 3f;   // °C
     public float FoliageStepLo = 0.12f, FoliageStepHi = 0.3f;
@@ -62,8 +61,6 @@ internal static class EnvgChain
     private static readonly int CamToWorldId = Shader.PropertyToID("_EnvgCamToWorld");
     private static readonly int TanId = Shader.PropertyToID("_EnvgTan");
     private static readonly int ThermoId = Shader.PropertyToID("_EnvgThermo");
-    private static readonly int GrassGainId = Shader.PropertyToID("_EnvgGrassGain");
-    private static readonly int GrassMaskId = Shader.PropertyToID("_EnvgGrassMask");
     private static readonly int Thermo2Id = Shader.PropertyToID("_EnvgThermo2");
     private static readonly int GeoNearId = Shader.PropertyToID("_EnvgGeoNear");
     private static readonly int GeoFarId = Shader.PropertyToID("_EnvgGeoFar");
@@ -184,10 +181,7 @@ internal static class EnvgChain
             Step(cb, depthNow, _depthHalf, m, FusionTag.PassDepthHalf);
             cb.SetGlobalTexture(DepthHalfId, _depthHalf);
         }
-        if (t.GrassMask != null)
-            cb.SetGlobalTexture(GrassMaskId, t.GrassMask);
-        cb.SetGlobalVector(GrassGainId, new Vector4(t.GrassGain, t.RoadWarm, 0f, 0f));
-        cb.SetGlobalVector(Thermo2Id, new Vector4(t.ResidualHeat, t.BodyHeat, t.GroundPatches, t.NativeMethod ? (t.NativeGrass ? 2f : t.Patrol ? 1.2f : 1f) : 0f));
+        cb.SetGlobalVector(Thermo2Id, new Vector4(t.ResidualHeat, t.BodyHeat, t.GroundPatches, t.NativeMethod ? (t.Outline ? 2f : t.Patrol ? 1.2f : 1f) : 0f));
         // only the sun heats surfaces enough to show (lamps and torches don't): the light's heating is scaled by daylight
         cb.SetGlobalVector(ThermoId, new Vector4(t.Air, t.LightHeating * t.Daylight, t.SkyCooling, 800f));
         // the shapes' outlines (and the foliage, which only they ask about): worked out only where they are drawn. They

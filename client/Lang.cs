@@ -111,8 +111,6 @@ internal static class Lang
         ["轮廓线有多亮。"] = "How bright the outline lines are.",
         ["轮廓多少"] = "Outline amount",
         ["画多少线：越大，越弱的边缘也画出来（更多细纹）；越小，只剩明显的轮廓。"] = "How many lines: larger draws weaker edges too (more fine lines); smaller leaves only clear outlines.",
-        ["草的轮廓强度"] = "Grass outline strength",
-        ["轮廓模式里，草比地面冷多少（°C）：草丛和草地边缘（路边、空地）的线由此而来。越大线越多越亮；0 是没有草的线。"] = "In outline mode, how much colder grass is than the ground (°C): the lines round grass come from it. Larger gives more and brighter lines; 0 none.",
         ["热成像"] = "Thermal",
         ["DLSS 省性能"] = "DLSS performance model",
         ["游戏画面和热成像一起改用更省显卡的 DLSS 模型，只在游戏开着 DLSS 时有用。帧数更高、移动物体的拖影更少，但移动视角时铁丝网、电线这类细线会软一些，游戏本身的画面也一样。开关时画面会卡一下。"] = "A lighter DLSS model for the game's picture and the thermal one together; only with DLSS on. More frames and less trailing behind what moves, but thin lines (fences, wires) are a little softer as the view moves, in the game's own picture too. The picture stops for a moment when this is switched.",

@@ -945,22 +945,7 @@ Shader "Justachae/ECOTI/Outline"
             sampler2D _EnvgBody;       // r: how warm people show (0 the air, 1 bare skin), g: where they are (their share of each sensor pixel)
             sampler2D _EnvgNormalsSoft; // normals (rgb) averaged over several pixels
             sampler2D _EnvgFoliage;     // the share of rough (leafy) surfaces around
-            float4 _EnvgGrassGain;      // x: the grass's texture of heat in the outline mode with the game's method; y: bare ground's warmth (C)
             sampler2D _EnvgFoliageWide; // the share of foliage over a wide area (about 25 pixels)
-            sampler2D _EnvgGrassMask;   // the grass's share of each sensor pixel (r)
-            float hash2(float2 p)
-            {
-                p = frac(p * float2(123.34, 456.21));
-                p += dot(p, p + 45.32);
-                return frac(p.x * p.y);
-            }
-            float valueNoise(float2 p)
-            {
-                float2 c = floor(p);
-                float2 f = frac(p);
-                f = f * f * (3.0 - 2.0 * f);
-                return lerp(lerp(hash2(c), hash2(c + float2(1, 0)), f.x), lerp(hash2(c + float2(0, 1)), hash2(c + float2(1, 1)), f.x), f.y);
-            }
             sampler2D _EnvgGeoFar;     // normals (rgb) blurred over about two pixels
             float4 fragTemperature(v2f i) : SV_Target
             {
@@ -990,26 +975,6 @@ Shader "Justachae/ECOTI/Outline"
                     // (patrol, w 1.2: what a surface's colour adds is kept small, or pale walls would light up as people do)
                     bool patrol = _EnvgThermo2.w > 1.1 && _EnvgThermo2.w < 1.5;
                     float native = air + (patrol ? 2.0 : 8.0) * albedo;
-                    // ...and, from our own model, the vegetation: grass and leaves, thin and transpiring, sit a couple
-                    // of degrees under what they grow on, each blade by how much of the sky it faces (the game's own
-                    // method has no grass at all: its blades are the colour of the ground)
-                    float folN = smoothstep(0.15, 0.35, tex2D(_EnvgFoliage, i.uv).r);
-                    float3 nBlade = normalize(g2.rgb * 2.0 - 1.0);
-                    // (for the outline mode only: the fused pictures stay the game's own method as it is) the grass's
-                    // texture of heat from our own model, around its mean (no offset of the whole patch, so no loop
-                    // runs round it): the ground's warmer and cooler patches under it and how much of the sky each part
-                    // of it faces
-                    if (_EnvgThermo2.w > 1.5)
-                    {
-                        float3 wpN = mul(_EnvgCamToWorld, float4(ray * d, 1.0)).xyz;
-                        float patchesN = valueNoise(wpN.xz / 2.2) * 0.45 + valueNoise(wpN.xz / 0.8 + 17.0) * 0.35 + valueNoise(wpN.xz / 0.3 + 41.0) * 0.2;
-                        // the grass itself, as the game drew it this frame (its share of each sensor pixel): thin and
-                        // transpiring, it sits under the ground it grows from, by a degree or two and in patches; the
-                        // ground, a road, a path keep the game's own method. The lines run along the tufts and the
-                        // edges of the grass.
-                        float cover = tex2D(_EnvgGrassMask, i.uv).r;
-                        native -= cover * _EnvgGrassGain.x * (0.6 + 0.8 * patchesN);
-                    }
                     // (the full heat: whatever someone wears over what the scene can reach (the air + 8), the rifle aside.
                     // From the surface's own colour a vest was at 19 to 20 C, in the middle of the grass's 15 to 21, and
                     // people were lost in it: the user's picture, 2026-12-21)
@@ -1665,26 +1630,8 @@ Shader "Justachae/ECOTI/Outline"
             ENDCG
         }
 
-        // 32: the grass mask at the sensor's pixels: the share of its 4 x 4 screen samples the grass was drawn on (the
-        // redraw leaves its own output there; the rest keeps the clear value, -100)
-        Pass
-        {
-            CGPROGRAM
-            #pragma vertex vert
-            #pragma fragment fragGrassCover
-            float4 _EnvgJitter;
-            float4 _EnvgFootprint;
-            float4 fragGrassCover(v2f i) : SV_Target
-            {
-                float c = 0;
-                [unroll] for (int y = 0; y < 4; y++)
-                    [unroll] for (int x = 0; x < 4; x++)
-                        c += tex2D(_MainTex, toScreen(i.uv) + _EnvgJitter.xy + (float2(x, y) - 1.5) * 0.25 * _EnvgFootprint.xy).r > -50.0 ? 1.0 : 0.0;
-                c /= 16.0;
-                return float4(c, c, c, 1);
-            }
-            ENDCG
-        }
+        // 32: not used (its place kept: the passes are called by their numbers)
+        Pass { ColorMask 0 }
 
         // 33: a wide gaussian along one axis in one pass, the same as pass 2 run several times over (its sigma the
         // root of their squared sum): every texel within three sigma, two at a time through the texture's bilinear

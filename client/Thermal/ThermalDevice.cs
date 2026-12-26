@@ -73,7 +73,7 @@ internal sealed class ThermalDevice
 
     // ---- as it is set ----
     internal ConfigEntry<string>? Show;
-    internal ConfigEntry<float>? ContrastSet, GainSet, GrassSet, BrightnessSet, AmountSet;
+    internal ConfigEntry<float>? ContrastSet, GainSet, BrightnessSet, AmountSet;
     internal ConfigEntry<bool>? WritingSet;
     internal ThermalMode Mode = new("", Look.None, false, "");
     internal bool Lines => Mode.Look == Look.Outline;
@@ -125,7 +125,6 @@ internal sealed class ThermalDevice
             GainSet = Setting(file, Section, 7, "夜视管增益", 1f, "夜视管增益，0 到 1（游戏里按住 ↑ ↓ 调）。0 是关掉夜视画面，只看热像。", share);
         BrightnessSet = Setting(file, Section, 6, "轮廓亮度", 1f, "轮廓线有多亮。", new AcceptableValueRange<float>(0f, 4f));
         AmountSet = Setting(file, Section, 5, "轮廓多少", 1f, "画多少线：越大，越弱的边缘也画出来（更多细纹）；越小，只剩明显的轮廓。", share);
-        GrassSet = Setting(file, Section, 4, "草的轮廓强度", 2f, "轮廓模式里，草比地面冷多少（°C）：草丛和草地边缘（路边、空地）的线由此而来。越大线越多越亮；0 是没有草的线。", new AcceptableValueRange<float>(0f, 5f));
         if (this == EnvgB)
             WritingSet = Setting(file, Section, 3, "目镜显示信息", true, "目镜热像框里的设备信息（青色发光）：坐标、测距、方位刻度、时间（Zulu）、电池、显示模式。");
     }

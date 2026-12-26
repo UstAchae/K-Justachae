@@ -23,13 +23,13 @@ internal static class ThermalView
     private static ThermalDevice _device = ThermalDevice.EnvgB;
     private static Material? _material;
     private static Camera? _on;                          // the camera our buffers are on
-    private static CommandBuffer? _surfaces, _scene, _grass;
+    private static CommandBuffer? _surfaces, _scene;
     private static bool _filled;                         // something is in them
     private static int _preparedAt = -1, _composedAt = -1, _saidParts;
     private static IntPtr _nightEffects, _otherEffects;  // the main camera's image effects that hold the night vision; others
 
     private static RenderTexture? _heatRaw, _picture, _normals, _depth, _albedo, _heat2x, _seams, _geoSource, _geoAcross, _geoNear, _geoFar, _historyB, _across, _blurred, _surround, _edges, _ridge,
-        _motion, _normalsSoft, _foliage, _heatBase, _grassMask, _bodyMask, _edgeHistA, _edgeHistB, _albedoSoft, _presence, _density, _glow, _localSquare, _localMoments, _earlyZ, _tintA, _tintB;
+        _motion, _normalsSoft, _foliage, _heatBase, _bodyMask, _edgeHistA, _edgeHistB, _albedoSoft, _presence, _density, _glow, _localSquare, _localMoments, _earlyZ, _tintA, _tintB;
 
     private static readonly EnvgChainInput Chain = new();
     private static readonly Action<CommandBuffer, RenderTexture, RenderTexture, Vector4, bool> Upscale = EnvgUpscaler.Draw;
@@ -41,7 +41,7 @@ internal static class ThermalView
     private static readonly int EdgeSideId = Id("_EcotiEdgeSide"), TintId = Id("_EcotiTint"), TintWasId = Id("_EcotiTintWas"), TintNowId = Id("_EcotiTintNow"), TintEaseId = Id("_EcotiTintEase");
     private static readonly int GlassLayerId = Id("_EnvgGlassLayer"), GlassDepthId = Id("_EnvgGlassDepth"), GlassZId = Id("_EnvgGlassZ"), GlassSoftId = Id("_EnvgGlassSoft"), GlassKindId = Id("_EnvgGlassKind");
     private static readonly int EarlyZId = Id("_ThermalEarlyZ"), FrameZId = Id("_ThermalFrameZ"), SceneZId = Id("_ThermalSceneZ"), SightsGoneId = Id("_ThermalSightsGone"), ScopeId = Id("_ThermalScope"), ScopeLayerId = Id("_ThermalScopeLayer");
-    private static readonly int GrassScreenId = Id("_EnvgGrassScreen"), UnderTempId = Id("_JustachaeUnder"), OverTempId = Id("_JustachaeOver"), TubeGainId = Id("_JustachaeTubeGain");
+    private static readonly int UnderTempId = Id("_JustachaeUnder"), OverTempId = Id("_JustachaeOver"), TubeGainId = Id("_JustachaeTubeGain");
 
     // ---- which device ----
     internal static void Use(ThermalDevice device)
@@ -98,7 +98,6 @@ internal static class ThermalView
         _filled = false;
         _surfaces?.Clear();
         _scene?.Clear();
-        _grass?.Clear();
         SightLayer.Leave();
     }
 
@@ -115,7 +114,6 @@ internal static class ThermalView
         if (_on != null)
         {
             if (_surfaces != null) _on.RemoveCommandBuffer(CameraEvent.AfterGBuffer, _surfaces);
-            if (_grass != null) _on.RemoveCommandBuffer(CameraEvent.AfterGBuffer, _grass);
             if (_scene != null) _on.RemoveCommandBuffer(CameraEvent.BeforeForwardAlpha, _scene);
         }
         _on = null;
@@ -126,7 +124,7 @@ internal static class ThermalView
         ThermalBodies.Forget();
         Free(ref _heatRaw); Free(ref _picture); Free(ref _normals); Free(ref _depth); Free(ref _albedo); Free(ref _heat2x); Free(ref _seams); Free(ref _geoSource); Free(ref _geoAcross); Free(ref _geoNear);
         Free(ref _geoFar); Free(ref _historyB); Free(ref _across); Free(ref _blurred); Free(ref _surround); Free(ref _edges); Free(ref _ridge); Free(ref _motion); Free(ref _normalsSoft); Free(ref _foliage);
-        Free(ref _heatBase); Free(ref _grassMask); Free(ref _bodyMask); Free(ref _edgeHistA); Free(ref _edgeHistB); Free(ref _albedoSoft); Free(ref _presence); Free(ref _density); Free(ref _glow);
+        Free(ref _heatBase); Free(ref _bodyMask); Free(ref _edgeHistA); Free(ref _edgeHistB); Free(ref _albedoSoft); Free(ref _presence); Free(ref _density); Free(ref _glow);
         Free(ref _localSquare); Free(ref _localMoments); Free(ref _earlyZ); Free(ref _tintA); Free(ref _tintB);
     }
 
@@ -285,8 +283,16 @@ internal static class ThermalView
             _cropW = _rawCropW = Mathf.Max(_rawCropW, Mathf.Min(fullWidth, (_cropW + 31) / 32 * 32));
             _cropH = _rawCropH = Mathf.Max(_rawCropH, Mathf.Min(fullHeight, (_cropH + 31) / 32 * 32));
         }
-        int x = Mathf.Clamp(Mathf.RoundToInt(_field.x * fullWidth - 0.5f * _cropW), 0, fullWidth - _cropW);
-        int y = Mathf.Clamp(Mathf.RoundToInt(_field.y * fullHeight - 0.5f * _cropH), 0, fullHeight - _cropH);
+        // Its corner stays while the field and its margin still fit inside. It followed the field pixel by pixel: the eyepieces
+        // sway with the head, and at every step the whole picture was sharpened as one that moves, a flash of all the lines
+        // (the user's video, 2026-12-26: 17 of 19 flashes at such a step).
+        if (_cornerOf != (fullWidth, fullHeight, _cropW, _cropH))
+        {
+            _cornerOf = (fullWidth, fullHeight, _cropW, _cropH);
+            _cornerX = _cornerY = -1;
+        }
+        int x = _cornerX = Corner(_cornerX, _field.x * fullWidth, _cropW, needW, fullWidth);
+        int y = _cornerY = Corner(_cornerY, _field.y * fullHeight, _cropH, needH, fullHeight);
         var crop = new Vector4((float)x / fullWidth, (float)y / fullHeight, (float)_cropW / fullWidth, (float)_cropH / fullHeight);
         _disc = _device.ClipOn ? new Vector4((_field.x - crop.x) / crop.z, (_field.y - crop.y) / crop.w, halfW / crop.z, halfH / crop.w) : Vector4.zero;
         if (claimed)
@@ -296,6 +302,11 @@ internal static class ThermalView
         }
         return crop;
     }
+
+    private static (int, int, int, int) _cornerOf;
+    private static int _cornerX = -1, _cornerY = -1;
+    private static int Corner(int was, float middle, int size, int need, int full) =>
+        was >= 0 && Mathf.Abs(was + 0.5f * size - middle) <= 0.5f * (size - need) + 0.5f ? was : Mathf.Clamp(Mathf.RoundToInt(middle - 0.5f * size), 0, full - size);
 
     private static bool _hasPrevCamera;
     private static Matrix4x4 _prevWorldToCam;
@@ -376,7 +387,6 @@ internal static class ThermalView
         _prevTan = tan;
         _hasPrevCamera = true;
 
-        Grass(context, material, jitter);
         Surfaces(cb, main, material, jitter);
         Scene(_scene!, main, material, jitter);
         if ((main.depthTextureMode & DepthTextureMode.MotionVectors) == 0)
@@ -419,7 +429,6 @@ internal static class ThermalView
         Ensure(ref _normalsSoft, width, height, Full, "normals, averaged");
         Ensure(ref _foliage, width, height, Half, "foliage");
         Ensure(ref _heatBase, width, height, Half, "heat base");
-        Ensure(ref _grassMask, width, height, One, "grass mask");
         Ensure(ref _bodyMask, width, height, RenderTextureFormat.RGHalf, "body heat");
         if (_edgeHistA == null || _edgeHistA.width != outWidth || _edgeHistA.height != outHeight)
             EnvgChain.ResetHistory();
@@ -437,7 +446,7 @@ internal static class ThermalView
     private static void Input(Matrix4x4 camToWorld, Vector2 tan, int width, int height, int drawnWidth)
     {
         EnvgChainInput t = Chain;
-        t.Picture = _picture; t.Normals = _normals; t.Depth = _depth; t.Albedo = _albedo; t.Body = _bodyMask; t.HeatBase = _heatBase; t.GrassMask = _grassMask; t.Heat2x = _heat2x; t.Seams = _seams;
+        t.Picture = _picture; t.Normals = _normals; t.Depth = _depth; t.Albedo = _albedo; t.Body = _bodyMask; t.HeatBase = _heatBase; t.Heat2x = _heat2x; t.Seams = _seams;
         t.GeoSource = _geoSource; t.GeoAcross = _geoAcross; t.GeoNear = _geoNear; t.GeoFar = _geoFar; t.NormalsSoft = _normalsSoft; t.Foliage = _foliage; t.HistoryB = _historyB; t.Blurred = _blurred;
         t.Surround = _surround; t.Across = _across; t.Edges = _edges; t.Presence = _presence; t.Density = _density; t.Glow = _glow; t.LocalSquare = _localSquare; t.LocalMoments = _localMoments; t.Ridge = _ridge;
         t.AlbedoSoft = _albedoSoft; t.Motion = _motion; t.EdgeHistA = _edgeHistA; t.EdgeHistB = _edgeHistB; t.HeatRaw = _heatRaw;
@@ -452,12 +461,11 @@ internal static class ThermalView
             t.GrainOut = t.Grain * _outScale;
         }
         t.Lines = _device.Lines;
-        t.NativeGrass = _device.Lines;   // (the grass from our model joins the game's method in the outline mode only)
+        t.Outline = _device.Lines;
         t.Patrol = _device.Mode.Look == Look.Patrol;
         t.NativeMethod = true;           // (the game's own method, the T-7's)
         t.Amount = _device.AmountSet?.Value ?? 1f;
         t.Brightness = _device.BrightnessSet?.Value ?? 1f;
-        t.GrassGain = _device.GrassSet?.Value ?? 2f;
         t.LineMinDiff = (1f - _device.Contrast) * 8f;
         t.Softness = 0.4f; t.GlowAmount = 0.6f; t.BodyHeat = 1f; t.Air = 15f; t.Smoothing = 1f; t.HeatEdges = 1f; t.GeometryEdges = 0f; t.LocalContrast = 0.35f; t.ShapeNeedsHeat = 1f;
         t.Temporal = t.HeatTemporal = 0.8f; t.Declutter = 0f; t.MinSpread = 3f;
@@ -467,12 +475,10 @@ internal static class ThermalView
     private static void Attach(Camera main)
     {
         _surfaces ??= new CommandBuffer { name = "Justachae thermal surfaces" };
-        _grass ??= new CommandBuffer { name = "Justachae thermal grass" };
         _scene ??= new CommandBuffer { name = "Justachae thermal scene" };
         if (_on != null)
         {
-            // (these two put last among the camera's own at this point every frame: the game draws its far trees' stand-ins there too)
-            _on.RemoveCommandBuffer(CameraEvent.AfterGBuffer, _grass);
+            // (put last among the camera's own at this point every frame: the game draws its far trees' stand-ins there too)
             _on.RemoveCommandBuffer(CameraEvent.AfterGBuffer, _surfaces);
         }
         if (!Il2.Same(_on, main))
@@ -482,7 +488,6 @@ internal static class ThermalView
             main.AddCommandBuffer(CameraEvent.BeforeForwardAlpha, _scene);
             _on = main;
         }
-        main.AddCommandBuffer(CameraEvent.AfterGBuffer, _grass);
         main.AddCommandBuffer(CameraEvent.AfterGBuffer, _surfaces);
     }
 
@@ -585,7 +590,6 @@ internal static class ThermalView
         cb.Blit(ScopeLayerId, GlassSoftId, material, 25);
         Over(cb, material, _normals, 1f);
         Over(cb, material, _bodyMask!, 3f);
-        Over(cb, material, _grassMask!, 3f);
         cb.ReleaseTemporaryRT(GlassSoftId);
         cb.ReleaseTemporaryRT(ScopeLayerId);
         cb.ReleaseTemporaryRT(ScopeId);
@@ -649,7 +653,6 @@ internal static class ThermalView
             Over(cb, material, _albedo!, 0f, 0.4f);
             Over(cb, material, _normals, 1f);
             Over(cb, material, _bodyMask!, 3f);
-            Over(cb, material, _grassMask!, 3f);
             cb.ReleaseTemporaryRT(GlassSoftId);
             cb.GetTemporaryRT(GlassSoftId, _normals.width, _normals.height, 0, FilterMode.Bilinear, RenderTextureFormat.RGFloat);
             cb.Blit(GlassDepthId, GlassSoftId, material, 25);
@@ -663,77 +666,6 @@ internal static class ThermalView
         cb.ReleaseTemporaryRT(GlassZId);
     }
     private static Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<RenderTargetIdentifier>? _glassTargets;
-
-    // ---- the grass's shape, for the outline: drawn once more after the G-buffer, against its depth (ThermalGrass.cs) ----
-    private static int _grassLooks, _grassLookAt, _grassDraws;
-    private static bool _grassFound;
-    private static RenderTexture? _grassSmall;
-    private static Texture2D? _grassRead;
-
-    private static void Grass(FeatureContext context, Material material, Vector2 jitter)
-    {
-        CommandBuffer cb = _grass!;
-        cb.Clear();
-        int draws = 0;
-        if (_device.Lines)
-        {
-            // (before it is drawn over: what the last frame's left)
-            LookAtGrass();
-            cb.GetTemporaryRT(GrassScreenId, -1, -1, 0, FilterMode.Point, RenderTextureFormat.RHalf);
-            cb.SetRenderTarget(GrassScreenId, BuiltinRenderTextureType.CameraTarget);
-            cb.ClearRenderTarget(false, true, new Color(-100f, -100f, -100f, -100f));
-            draws = ThermalGrass.Draw(cb, context);
-        }
-        if (draws > 0)
-        {
-            cb.SetGlobalVector(CropId, _crop);
-            Source(cb, _grassMask!, jitter);
-            cb.Blit(GrassScreenId, _grassMask!, material, 32);
-            cb.SetGlobalVector(JitterId, Vector4.zero);
-        }
-        else
-        {
-            // (an empty mask, never what its memory held before)
-            cb.SetRenderTarget(_grassMask!);
-            cb.ClearRenderTarget(false, true, Color.clear);
-        }
-        if (_device.Lines)
-            cb.ReleaseTemporaryRT(GrassScreenId);
-        _grassDraws = draws;
-    }
-
-    // Whether anything was drawn, read from the last frame's mask made small; a few times at most, once it is seen never again.
-    private static void LookAtGrass()
-    {
-        if (_grassFound || _grassLooks >= 12 || _grassDraws == 0 || Time.frameCount < _grassLookAt || _grassMask == null || _preparedAt != Time.frameCount - 1)
-            return;
-        _grassLookAt = Time.frameCount + 240;
-        _grassLooks++;
-        Il2.Safely("Looking at the grass", ReadGrass);
-    }
-
-    private static void ReadGrass()
-    {
-        _grassSmall ??= new RenderTexture(64, 36, 0, RenderTextureFormat.ARGBHalf) { name = "Justachae grass, small", hideFlags = HideFlags.DontSave };
-        _grassRead ??= new Texture2D(64, 36, TextureFormat.RGBAHalf, false) { hideFlags = HideFlags.DontSave };
-        RenderTexture was = RenderTexture.active;
-        Graphics.Blit(_grassMask, _grassSmall);
-        RenderTexture.active = _grassSmall;
-        _grassRead.ReadPixels(new Rect(0f, 0f, 64f, 36f), 0, 0, false);
-        RenderTexture.active = was;
-        int covered = 0;
-        for (int y = 0; y < 36; y += 2)
-            for (int x = 0; x < 64; x += 2)
-                if (_grassRead.GetPixel(x, y).r > 0.01f)
-                    covered++;
-        if (covered > 0)
-        {
-            _grassFound = true;
-            Plugin.Log?.LogInfo($"{_device.Long}: the grass is seen ({covered} of 576 points, {_grassDraws} draws).");
-        }
-        else if (_grassLooks == 12)
-            Plugin.Log?.LogInfo($"{_device.Long}: no grass seen in 12 looks ({_grassDraws} draws).");
-    }
 
     // ---- the picture ----
     private static Mesh? _quad;

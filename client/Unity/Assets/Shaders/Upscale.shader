@@ -101,7 +101,10 @@ Shader "Justachae/Upscale"
     float3 sharper(float2 uv, float3 p)
     {
         float d = tex2Dlod(_EnvgDepth, float4(uv, 0, 0)).r;
-        float moved = length((uv - previous(uv, d > 0.0 ? d : 1000.0)) * _MainTex_TexelSize.zw);
+        // (over the screen: the picture's own rectangle moving across a still view is no movement)
+        float4 now = cropOf(_EnvgCrop), was = cropOf(_EnvgCropPrev);
+        float2 then = was.xy + previous(uv, d > 0.0 ? d : 1000.0) * was.zw;
+        float moved = length((now.xy + uv * now.zw - then) / now.zw * _MainTex_TexelSize.zw);
         float strength = 0.8 * smoothstep(0.1, 0.6, moved);
         if (strength <= 0.0)
             return p;
