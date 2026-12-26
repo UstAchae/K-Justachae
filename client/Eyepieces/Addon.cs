@@ -214,6 +214,9 @@ internal static class Addon
             _fusingFrame = Time.frameCount;
             field = _fusedField;
             shown = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.85f, 1f, _split)) * (1f - PodGone(tube));
+            // (The bare eye aiming and leading, nothing of the eyepieces is seen: nor is the thermal picture worked out.)
+            if (_blend.PictureShare <= 0.004f)
+                shown = 0f;
             if (Told.Add((device.Link, _device.Node)))
                 Plugin.Log?.LogInfo($"Eyepieces: {device.Link} on {_device.Node}: tube {tube}, tubes {_fusedTubes}, its field {_fusedField}.");
             return true;

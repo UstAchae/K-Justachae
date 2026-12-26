@@ -177,7 +177,13 @@ internal static class ThermalView
         if (_material == null || _device.Mode.Look == Look.None || ThermalDevice.Unpowered || claimed && EyepieceLink.Shown <= 0f || !claimed && NightVision is not { On: true })
         {
             if (_filled)
+            {
                 Empty();
+                EnvgChain.ResetHistory();   // (it is of another moment once the picture is back)
+                _hasPrevCamera = false;
+                if (claimed && EyepieceLink.Shown <= 0f)
+                    Il2.Once("Thermal: not worked out while nothing of the eyepieces is seen.");
+            }
             return;
         }
         try
