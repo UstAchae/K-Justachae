@@ -41,7 +41,7 @@ internal static class ThermalView
     private static readonly int EdgeSideId = Id("_EcotiEdgeSide"), TintId = Id("_EcotiTint"), TintWasId = Id("_EcotiTintWas"), TintNowId = Id("_EcotiTintNow"), TintEaseId = Id("_EcotiTintEase"), TubeGainOnId = Id("_EcotiTubeGainOn");
     private static readonly int GlassLayerId = Id("_EnvgGlassLayer"), GlassDepthId = Id("_EnvgGlassDepth"), GlassZId = Id("_EnvgGlassZ"), GlassSoftId = Id("_EnvgGlassSoft"), GlassKindId = Id("_EnvgGlassKind");
     private static readonly int EarlyZId = Id("_ThermalEarlyZ"), FrameZId = Id("_ThermalFrameZ"), SceneZId = Id("_ThermalSceneZ"), SightsGoneId = Id("_ThermalSightsGone"), ScopeId = Id("_ThermalScope"), ScopeLayerId = Id("_ThermalScopeLayer");
-    private static readonly int GrassScreenId = Id("_EnvgGrassScreen"), UnderTempId = Id("_JustachaeUnder"), OverTempId = Id("_JustachaeOver");
+    private static readonly int GrassScreenId = Id("_EnvgGrassScreen"), UnderTempId = Id("_JustachaeUnder"), OverTempId = Id("_JustachaeOver"), TubeGainId = Id("_JustachaeTubeGain");
 
     // ---- which device ----
     internal static void Use(ThermalDevice device)
@@ -891,7 +891,13 @@ internal static class ThermalView
     // ---- without the eyepieces: over the finished frame, at the end of the game's image effects ----
     internal static void Finish(GameEffects effects)
     {
-        if (_preparedAt != Time.frameCount || effects.Pointer != _nightEffects || EyepieceLink.ClaimedNow || !Shown)
+        if (effects.Pointer != _nightEffects || EyepieceLink.ClaimedNow)
+            return;
+        // (the night vision turned down by the device's gain, also with no thermal picture over it)
+        float gain = _device.HasGain && ThermalDevice.Down && !ThermalDevice.Unpowered && NightVision is { On: true } ? _device.Gain : 1f;
+        Material? dim = gain < 0.999f ? Effects.Of("Justachae/TubesDown") : null;
+        bool heat = Shown;
+        if (!heat && dim == null)
             return;
         FeatureContext context = effects._featureContext;
         InjectionPoint point = effects._injectionPoint;
@@ -901,8 +907,20 @@ internal static class ThermalView
         CommandBuffer cb = effects._commandBuffer;
         RenderTargetIdentifier frame = effects.HasEnabledEffects ? context.GetCameraTarget(point) : context.GetCurrentActive(point);
         cb.GetTemporaryRT(UnderTempId, size, FilterMode.Bilinear);
+        if (dim != null)
+            cb.SetGlobalFloat(TubeGainId, gain);
+        if (!heat)
+        {
+            cb.Blit(frame, UnderTempId);
+            cb.Blit(UnderTempId, frame, dim, 0);
+            cb.ReleaseTemporaryRT(UnderTempId);
+            return;
+        }
         cb.GetTemporaryRT(OverTempId, size, FilterMode.Bilinear);
-        cb.Blit(frame, UnderTempId);
+        if (dim != null)
+            cb.Blit(frame, UnderTempId, dim, 0);
+        else
+            cb.Blit(frame, UnderTempId);
         cb.Blit(UnderTempId, OverTempId);
         Compose(cb, UnderTempId, OverTempId, size.width, size.height, Warmup.Fade, false);
         Writing(cb, OverTempId, size.width, size.height);

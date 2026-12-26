@@ -122,7 +122,7 @@ internal sealed class ThermalDevice
         var share = new AcceptableValueRange<float>(0f, 1f);
         ContrastSet = Setting(file, Section, 8, "轮廓对比度", 1f, "轮廓模式里，一条边两侧至少差多少度才画线：1 是所有的线；越低，温差小的线（草、地面、墙）越先消失，最低 0 时两侧要差 8°C 以上，大多只剩人。", share);
         if (HasGain)
-            GainSet = Setting(file, Section, 7, "夜视管增益", 1f, "夜视管增益，0 到 1（游戏里按住 ↑ ↓ 调）。0 是关掉夜视画面，只看热像。只在 K-3PS-C 或 K-3PS-C's NVGs for Vanilla 的目镜里有效。", share);
+            GainSet = Setting(file, Section, 7, "夜视管增益", 1f, "夜视管增益，0 到 1（游戏里按住 ↑ ↓ 调）。0 是关掉夜视画面，只看热像。", share);
         BrightnessSet = Setting(file, Section, 6, "轮廓亮度", 1f, "轮廓线有多亮。", new AcceptableValueRange<float>(0f, 4f));
         AmountSet = Setting(file, Section, 5, "轮廓多少", 1f, "画多少线：越大，越弱的边缘也画出来（更多细纹）；越小，只剩明显的轮廓。", share);
         GrassSet = Setting(file, Section, 4, "草的轮廓强度", 2f, "轮廓模式里，草比地面冷多少（°C）：草丛和草地边缘（路边、空地）的线由此而来。越大线越多越亮；0 是没有草的线。", new AcceptableValueRange<float>(0f, 5f));

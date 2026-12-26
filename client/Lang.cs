@@ -106,7 +106,7 @@ internal static class Lang
         ["轮廓对比度"] = "Outline contrast",
         ["轮廓模式里，一条边两侧至少差多少度才画线：1 是所有的线；越低，温差小的线（草、地面、墙）越先消失，最低 0 时两侧要差 8°C 以上，大多只剩人。"] = "In outline mode, how big the heat difference across an edge must be for a line: 1 draws all lines; lower makes lines of small differences (grass, ground, walls) go first; at 0 an edge needs more than 8°C, mostly leaving only people.",
         ["夜视管增益"] = "Tube gain",
-        ["夜视管增益，0 到 1（游戏里按住 ↑ ↓ 调）。0 是关掉夜视画面，只看热像。只在 K-3PS-C 或 K-3PS-C's NVGs for Vanilla 的目镜里有效。"] = "The tube gain, 0 to 1 (hold ↑ ↓ in game). 0 turns the night vision off, leaving the thermal picture alone. Works only in the eyepieces of K-3PS-C or K-3PS-C's NVGs for Vanilla.",
+        ["夜视管增益，0 到 1（游戏里按住 ↑ ↓ 调）。0 是关掉夜视画面，只看热像。"] = "The tube gain, 0 to 1 (hold ↑ ↓ in game). 0 turns the night vision off, leaving the thermal picture alone.",
         ["轮廓亮度"] = "Outline brightness",
         ["轮廓线有多亮。"] = "How bright the outline lines are.",
         ["轮廓多少"] = "Outline amount",
