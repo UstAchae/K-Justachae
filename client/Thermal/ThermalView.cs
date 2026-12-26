@@ -13,7 +13,7 @@ namespace UstAchae.Justachae;
 // The worn device's thermal picture, made from the main camera's own frame. Everything is put into command buffers as the
 // game records its image effects (Prepare), at the camera's pre-cull, its view final: copies of the G-buffer after it is
 // drawn, of the depth, the people and the glass after the opaque scene, and the processing (EnvgChain) among the image
-// effects, into K-3PS-C's eyepieces (Picture) or, without them, over the screen (Finish).
+// effects, into another mod's eyepieces (EyepieceLink; Picture) or, without them, over the screen (Finish).
 // What a buffer needs is set in the buffer itself: it runs later than it is written.
 internal static class ThermalView
 {
@@ -860,7 +860,7 @@ internal static class ThermalView
         cb.SetGlobalTexture(TintNowId, _tintB!);
     }
 
-    // For K-3PS-C's eyepieces: the tube's picture in, dest the same size, both in the main camera's screen uv.
+    // For the eyepieces: the tube's picture in, dest the same size, both in the main camera's screen uv.
     internal static bool Picture(CommandBuffer cb, RenderTargetIdentifier i2, RenderTargetIdentifier dest, int width, int height)
     {
         if (!Shown || !EyepieceLink.ClaimedNow)

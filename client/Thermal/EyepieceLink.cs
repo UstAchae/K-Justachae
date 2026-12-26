@@ -5,26 +5,41 @@ using System.Runtime.CompilerServices;
 using UnityEngine;
 
 [assembly: InternalsVisibleTo("UstAchae.Justachae.Eyepieces")]
+[assembly: InternalsVisibleTo("UstAchae.Justachae.Vanilla")]
 
 namespace UstAchae.Justachae;
 
-// K-3PS-C's eyepieces, by an addon of this mod's own beside this DLL (client/Eyepieces), loaded only when K-3PS-C is there:
-// neither mod needs the other, and K-3PS-C is not changed. On a frame the eyepieces show the device (Claim, asked before
-// the thermal picture is worked out) the addon calls ThermalView.Picture with the tubes' picture, and it is shown in the right
-// tube; nothing is drawn over the screen then. Without K-3PS-C, or with it switched off: over the screen.
+// Another mod's eyepieces, by an addon of this mod's own beside this DLL, loaded only when that mod is there: K-3PS-C
+// (client/Eyepieces) and K-3PS-C's NVGs for Vanilla (client/EyepiecesVanilla). None needs the other, and neither of them is
+// changed. With both there one has the eyepieces at a time (the second while the first's master switch is off). On a frame
+// the eyepieces show the device (Claim, asked before the thermal picture is worked out) the addon calls ThermalView.Picture
+// with the tubes' picture, and it is shown in the right tube; nothing is drawn over the screen then. Without either, or with
+// them switched off: over the screen.
 internal static class EyepieceLink
 {
-    private const string Theirs = "JustachaeThirdPersonCamera";
-    internal const string Ours = "UstAchae.Justachae.Eyepieces";
+    private const string Entry = "UstAchae.Justachae.Eyepieces.Addon";
+    private static readonly (string Theirs, string Ours, string Name)[] Known =
+    {
+        ("JustachaeThirdPersonCamera", "UstAchae.Justachae.Eyepieces", "K-3PS-C"),
+        ("KNvgsVanilla", "UstAchae.Justachae.Vanilla", "K-3PS-C's NVGs for Vanilla"),
+    };
 
     internal delegate bool ClaimCall(ThermalDevice device, Camera camera, out Vector4 field, out float shown);
-    internal static ClaimCall? Claimer;     // the addon's
-    internal static Action? LetGo;          // what it holds, once no device is worn
+    private static ClaimCall[] _claimers = Array.Empty<ClaimCall>();     // the addons'
+    internal static Action? LetGo;          // what they hold, once no device is worn
     internal static Func<Quaternion, Vector3>? BareEye;     // from the camera to the bare eye aiming beside a goggle (none otherwise)
     private static int _claimedAt = -10, _askedAt = -1;
 
-    internal static bool Bound => Claimer != null;
+    internal static bool Bound => _claimers.Length > 0;
     internal static bool ClaimedNow => _claimedAt == Time.frameCount;
+    internal static bool Ours(string? assembly) => Array.Exists(Known, k => k.Ours == assembly);
+
+    internal static void Add(ClaimCall claim, Action letGo)
+    {
+        Array.Resize(ref _claimers, _claimers.Length + 1);
+        _claimers[^1] = claim;
+        LetGo += letGo;
+    }
 
     // where the device's field is on the screen (xy its middle, z its radius in uv of the height, w the aspect), and how
     // far it is before the eye (1 all the way down, its own eyepiece not swung away)
@@ -36,24 +51,28 @@ internal static class EyepieceLink
 
     internal static void Bind()
     {
-        Assembly? theirs = null;
-        foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
-            if (assembly.GetName().Name == Theirs)
-                theirs = assembly;
-        if (theirs == null)
-        {
-            Plugin.Log?.LogInfo("K-3PS-C is not here: the thermal picture goes over the screen.");
-            return;
-        }
+        bool any = false;
+        foreach (var (theirs, ours, name) in Known)
+            if (Array.Exists(AppDomain.CurrentDomain.GetAssemblies(), a => a.GetName().Name == theirs))
+            {
+                any = true;
+                Bind(ours, name);
+            }
+        if (!any)
+            Plugin.Log?.LogInfo("No mod with eyepieces is here: the thermal picture goes over the screen.");
+    }
+
+    private static void Bind(string ours, string name)
+    {
         string why;
         try
         {
-            Assembly addon = Assembly.LoadFrom(Path.Combine(Path.GetDirectoryName(typeof(EyepieceLink).Assembly.Location) ?? "", Ours + ".dll"));
-            MethodInfo bind = addon.GetType(Ours + ".Addon", true)!.GetMethod("Bind", BindingFlags.NonPublic | BindingFlags.Static) ?? throw new MissingMethodException("Bind");
+            Assembly addon = Assembly.LoadFrom(Path.Combine(Path.GetDirectoryName(typeof(EyepieceLink).Assembly.Location) ?? "", ours + ".dll"));
+            MethodInfo bind = addon.GetType(Entry, true)!.GetMethod("Bind", BindingFlags.NonPublic | BindingFlags.Static) ?? throw new MissingMethodException("Bind");
             var said = new object?[1];
             if (bind.Invoke(null, said) is true)
             {
-                Plugin.Log?.LogInfo("The thermal picture goes into K-3PS-C's eyepieces.");
+                Plugin.Log?.LogInfo($"The thermal picture goes into the eyepieces of {name}.");
                 return;
             }
             why = said[0] as string ?? "";
@@ -62,8 +81,7 @@ internal static class EyepieceLink
         {
             why = e.ToString();
         }
-        Claimer = null;
-        Plugin.Log?.LogWarning($"This version of K-3PS-C is not one the thermal picture can be put into: it goes over the screen. ({why})");
+        Plugin.Log?.LogWarning($"This version of {name} is not one the thermal picture can be put into: it goes over the screen. ({why})");
     }
 
     // Once a frame, before the thermal picture is worked out: do the eyepieces show the device in it?
@@ -72,12 +90,16 @@ internal static class EyepieceLink
         if (_askedAt == Time.frameCount)
             return ClaimedNow;
         _askedAt = Time.frameCount;
-        if (Claimer == null || !Claimer(device, camera, out Vector4 field, out float shown))
-            return false;
-        _claimedAt = _askedAt;
-        Field = field;
-        Shown = shown;
-        return true;
+        foreach (ClaimCall claim in _claimers)
+        {
+            if (!claim(device, camera, out Vector4 field, out float shown))
+                continue;
+            _claimedAt = _askedAt;
+            Field = field;
+            Shown = shown;
+            return true;
+        }
+        return false;
     }
 
     internal static void SetGain(ThermalDevice device, float gain)

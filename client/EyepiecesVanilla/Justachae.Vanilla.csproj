@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The addon for K-3PS-C's NVGs for Vanilla (its own release, untouched): the thermal picture into its eyepieces. Loaded by the client only when
+       it is there. Built after the client, against its DLL made public (tools/Publicize; a reference only). -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AssemblyName>UstAchae.Justachae.Vanilla</AssemblyName>
+    <RootNamespace>UstAchae.Justachae.Eyepieces</RootNamespace>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <DebugType>none</DebugType>
+    <DefineConstants>$(DefineConstants);VANILLA</DefineConstants>
+    <Deterministic>true</Deterministic>
+    <PathMap>$(MSBuildProjectDirectory)=EyepiecesVanilla</PathMap>
+    <BaseIntermediateOutputPath>..\_build\obj-vanilla\</BaseIntermediateOutputPath>
+    <OutputPath>..\_build\bin-vanilla\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <Game Condition="'$(Game)' == ''">D:\games\SPT-5.0.0</Game>
+  </PropertyGroup>
+  <PropertyGroup>
+    <FastAlso>"$(MSBuildProjectDirectory)\..\_build\bin" "$(MSBuildProjectDirectory)\..\_build\knvgs"</FastAlso>
+  </PropertyGroup>
+  <Import Project="..\..\tools\Fast\Fast.targets" />
+  <ItemGroup>
+    <Compile Include="*.cs;..\Eyepieces\Fusing.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="..\_build\bin\UstAchae.Justachae.Client.dll" Private="false" />
+    <Reference Include="..\_build\knvgs\KNvgsVanilla.dll" Private="false" />
+    <Reference Include="$(Game)\BepInEx\core\BepInEx.Core.dll;$(Game)\BepInEx\core\BepInEx.Unity.IL2CPP.dll;$(Game)\BepInEx\core\Il2CppInterop.Runtime.dll;$(Game)\BepInEx\core\Il2CppInterop.Common.dll;$(Game)\BepInEx\core\0Harmony.dll" Private="false" />
+    <Reference Include="$(Game)\BepInEx\interop\*.dll" Exclude="$(Game)\BepInEx\interop\netstandard.dll" Private="false" />
+  </ItemGroup>
+</Project>
