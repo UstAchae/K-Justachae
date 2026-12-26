@@ -11,7 +11,7 @@ Shader "Justachae/ClipOnBack"
     ENDCG
     SubShader
     {
-        // 0: the housing's back, seen straight on: its paint in even light from above
+        // 0: the clip-on's body: its paint in even light, more from above
         Pass
         {
             Cull Back ZWrite On ZTest LEqual
@@ -23,7 +23,9 @@ Shader "Justachae/ClipOnBack"
             v2f vert(appdata_base v) { v2f o; o.pos = UnityObjectToClipPos(v.vertex); o.uv = v.texcoord.xy; o.n = UnityObjectToWorldNormal(v.normal); return o; }
             float4 frag(v2f i) : SV_Target
             {
+                if (_Color.a < 0.5) return float4(0, 0, 0, 1);      // the eyepiece's glass: its picture is laid in after
                 float3 n = normalize(i.n);
+                if (dot(n, _ClipOnBackOut.xyz) < 0) n = -n;
                 float up = dot(n, _ClipOnBackUp.xyz), edge = 1.0 - saturate(dot(n, _ClipOnBackOut.xyz));
                 // What it sends back of the light: its colour's share and its surface's shine, 4 % seen straight on and more at a
                 // slant: black paint is a grey of 5 %. (Up to dev.31 its colour's value alone: five times too dark.)
@@ -42,9 +44,9 @@ Shader "Justachae/ClipOnBack"
             CGPROGRAM
             #pragma vertex vert_img
             #pragma fragment frag
-            sampler2D _ClipOnBackPicture, _ClipOnAround, _ClipOnUngrade;
+            sampler2D _ClipOnBackPicture, _ClipOnAround, _ClipOnUngrade, _ClipOnRim;
             float4 _ClipOnBackAt;     // metres on the eyepiece's plane, from its middle. xy: the middle of the view, zw: from there to the picture's edges
-            float4 _ClipOnBackSize;   // x: the eyepiece's radius, y: the entrance pupil's, z: half of what the housing's picture spans, w: 1 with the grading known
+            float4 _ClipOnBackSize;   // x: the eyepiece's radius, y: the entrance pupil's, z: half of what the body's picture spans there, w: 1 with the grading known
             static const float2 disc[16] = {
                 float2(-0.613, 0.617), float2(0.170, -0.040), float2(-0.299, 0.791), float2(0.645, 0.493),
                 float2(-0.651, 0.718), float2(0.421, 0.027), float2(-0.818, -0.200), float2(-0.360, -0.846),
@@ -64,25 +66,26 @@ Shader "Justachae/ClipOnBack"
                 float2 at = _ClipOnBackAt.xy + (i.uv * 2.0 - 1.0) * _ClipOnBackAt.zw;
                 float R = _ClipOnBackSize.x, r = _ClipOnBackSize.y;
                 float on = overlap(R, r, length(at)), all = UNITY_PI * r * r, most = UNITY_PI * min(R, r) * min(R, r);
-                float off = saturate(1.0 - on / all);
-                if (off <= 0.001) return float4(0, 0, 0, 1);
-                float4 sum = 0; float weight = 1e-4;
-                float lod = max(log2(r / _ClipOnBackSize.z * 0.25 * 128.0), 0);
+                if (on >= all * 0.999) return float4(0, 0, 0, 1);
+                // the mean over the scope's light: the body's picture is drawn from the middle of it
+                float2 here = (i.uv * 2.0 - 1.0) * _ClipOnBackAt.zw;
+                float4 sum = 0;
+                float lod = max(log2(r / _ClipOnBackSize.z * 0.5 * 0.35 * 256.0), 0);
                 [unroll] for (int k = 0; k < 16; k++)
-                {
-                    float2 p = at + disc[k] * r;
-                    float w = smoothstep(R * 0.96, R * 1.04, length(p));    // (what falls on the eyepiece is not the housing)
-                    sum += w * tex2Dlod(_ClipOnBackPicture, float4(p / _ClipOnBackSize.z * 0.5 + 0.5, 0, lod));
-                    weight += w;
-                }
-                sum /= weight;
-                // the light around, as the scene's surfaces show it
-                float3 light = tex2Dlod(_ClipOnAround, float4(0.5, 0.5, 0, 8)).rgb;
+                    sum += tex2Dlod(_ClipOnBackPicture, float4((here + disc[k] * r) / _ClipOnBackSize.z * 0.5 + 0.5, 0, lod));
+                sum *= 1.0 / 16.0;
+                // The light around, as the scene's surfaces show it (the gun and the scope, black, are a good part of the frame).
+                // Past the body the scene itself, far out of focus too: the frame's own colours farther out that way.
+                float3 light = 1.4 * tex2Dlod(_ClipOnAround, float4(0.5, 0.5, 0, 8)).rgb;
                 light = lerp(dot(light, float3(0.2126, 0.7152, 0.0722)).xxx, light, 0.5);
-                float3 back = saturate(sum.rgb * 2.0 * light + (1.0 - sum.a) * light);
+                float2 way = i.uv * 2.0 - 1.0;
+                float3 beyond = lerp(light, tex2Dlod(_ClipOnAround, float4(0.5 + way * float2(0.42, 0.48), 0, 5.5)).rgb, 0.7 * smoothstep(0.2, 0.9, length(way)));
+                float3 back = saturate(sum.rgb * 2.0 * light + (1.0 - sum.a) * beyond);
                 if (_ClipOnBackSize.w > 0.5)
                     back = float3(tex2Dlod(_ClipOnUngrade, float4(back.r * 0.996 + 0.002, 0.75, 0, 0)).r, tex2Dlod(_ClipOnUngrade, float4(back.g * 0.996 + 0.002, 0.75, 0, 0)).g, tex2Dlod(_ClipOnUngrade, float4(back.b * 0.996 + 0.002, 0.75, 0, 0)).b);
-                return float4(back * off, saturate(on / most));
+                // (the scope's lens darkens its picture toward the rim, and the grading would make black of what is this dark)
+                back /= max(tex2Dlod(_ClipOnRim, float4(i.uv, 0, 0)).a, 0.4);
+                return float4(back, saturate(on / most));
             }
             ENDCG
         }

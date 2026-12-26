@@ -9,9 +9,10 @@ using GameEffects = RenderStackStructure.Core.ImageEffects;
 
 namespace UstAchae.Justachae;
 
-// What a magnified scope behind a clip-on sees besides the clip-on's picture, worked out from where the two really are on the
-// gun: how much of the scope's light comes through the clip-on's eyepiece, across the view, and the back of its housing, out of
-// focus, for the rest. A clip-on that sits too high or too low is darker, first toward one side, then altogether.
+// What a magnified scope behind a clip-on sees besides the clip-on's picture, worked out each frame from where the two really
+// are on the gun: how much of the scope's light comes through the clip-on's eyepiece, across the view, and for the rest the
+// clip-on itself, its model drawn from the scope's place, out of focus as anything that near is. A clip-on that sits too high
+// or too low is darker, first toward one side, then altogether.
 // (Being an afocal device its picture does not move with it: the point of aim stays.)
 // And the game's grading turned round (Ungrade): a display's picture arrives on the screen as it was measured on the real one.
 internal static class ClipOnBack
@@ -20,63 +21,69 @@ internal static class ClipOnBack
     private const float UsualObjective = 0.015f, LeastObjective = 0.010f, MostObjective = 0.028f;
     // At 1x the eye sees through the objective from behind it, so farther from what is before it; by the square of the power
     // the less.
-    private const float EyeBehind = 0.060f;
-    private const float Spans = 0.064f;                     // metres: half of what the housing's picture shows
-    private const int BackSize = 128, Greys = 256;
+    private const float EyeBehind = 0.045f;
+    private const int BackSize = 256, Greys = 256;
     private const float GradedEvery = 0.5f;
 
     private static readonly int AtId = Shader.PropertyToID("_ClipOnBackAt"), SizeId = Shader.PropertyToID("_ClipOnBackSize"), PictureId = Shader.PropertyToID("_ClipOnBackPicture"), UpId = Shader.PropertyToID("_ClipOnBackUp"),
-        OutId = Shader.PropertyToID("_ClipOnBackOut"), UngradeId = Shader.PropertyToID("_ClipOnUngrade"), MainTexId = Shader.PropertyToID("_MainTex"), ColorId = Shader.PropertyToID("_Color");
+        OutId = Shader.PropertyToID("_ClipOnBackOut"), UngradeId = Shader.PropertyToID("_ClipOnUngrade"), MainTexId = Shader.PropertyToID("_MainTex"), ColorId = Shader.PropertyToID("_Color"), RimId = Shader.PropertyToID("_ClipOnRim"), RimTexId = Shader.PropertyToID("_MaskTex");
 
-    // ---- the back of the housing, drawn once for each clip-on ----
+    // ---- the clip-on's body, as the scope sees it ----
     private static RenderTexture? _back;
-    private static ClipOn? _backOf;
+    private static ClipOn? _bodyOf;
+    private static CommandBuffer? _draw;
+    private static readonly List<(Renderer Of, int Part, Material Paint)> Body = new();
 
-    private static bool Backs(ClipOn one, Material material)
+    // Its parts and their paint, taken once for each clip-on; the glass last, as black.
+    private static void Take(ClipOn one, Material material)
     {
-        if (_backOf == one && _back != null && _back.IsCreated())
-            return true;
-        if (one.GlassAt == null)
-            return false;
-        if (_back == null)
-            _back = new RenderTexture(BackSize, BackSize, 16, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear) { name = "Justachae clip-on's back", useMipMap = true, autoGenerateMips = false, filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave };
-        Vector3 along = -one.GlassAt.up, up = Vector3.ProjectOnPlane(one.Root.up, along).normalized;
-        var cb = new CommandBuffer { name = "Justachae clip-on's back" };
-        cb.SetRenderTarget(_back);
-        cb.ClearRenderTarget(true, true, Color.clear);
-        Matrix4x4 view = Matrix4x4.Scale(new Vector3(1f, 1f, -1f)) * Matrix4x4.TRS(one.GlassAt.position - along * 0.1f, Quaternion.LookRotation(along, up), Vector3.one).inverse;
-        cb.SetViewProjectionMatrices(view, Matrix4x4.Ortho(-Spans, Spans, -Spans, Spans, 0.01f, 0.5f));
-        cb.SetGlobalVector(UpId, up);
-        cb.SetGlobalVector(OutId, -along);
-        var used = new List<Material>();
-        int parts = 0;
+        foreach (var part in Body)
+            UnityEngine.Object.Destroy(part.Paint);
+        Body.Clear();
+        _bodyOf = one;
         foreach (Renderer renderer in one.Root.GetComponentsInChildren<Renderer>(false))
         {
-            if (!renderer.enabled || Il2.Same(renderer, one.Glass))
+            bool glass = Il2.Same(renderer, one.Glass);
+            if (!renderer.enabled && !glass)
                 continue;
             var materials = renderer.sharedMaterials;
             for (int i = 0; i < materials.Length; i++)
             {
-                if (materials[i] is not { } own || own == null || own.shader == null || own.shader.name.StartsWith("UstAchae/", StringComparison.Ordinal) || !own.HasProperty(MainTexId))
+                if (materials[i] is not { } own || own == null || own.shader == null)
                     continue;
-                var paint = new Material(material);
-                paint.SetTexture(MainTexId, own.GetTexture(MainTexId));
-                paint.SetColor(ColorId, own.HasProperty(ColorId) ? own.GetColor(ColorId) : Color.white);
-                used.Add(paint);
-                cb.DrawRenderer(renderer, paint, i, 0);
-                parts++;
+                if (!glass && (own.shader.name.StartsWith("UstAchae/", StringComparison.Ordinal) || !own.HasProperty(MainTexId)))
+                    continue;
+                var paint = new Material(material) { hideFlags = HideFlags.HideAndDontSave };
+                if (!glass)
+                    paint.SetTexture(MainTexId, own.GetTexture(MainTexId));
+                Color colour = !glass && own.HasProperty(ColorId) ? own.GetColor(ColorId) : Color.white;
+                colour.a = glass ? 0f : 1f;
+                paint.SetColor(ColorId, colour);
+                Body.Add((renderer, i, paint));
             }
         }
+        Plugin.Log?.LogInfo($"{one.Profile.Name}: {Body.Count} part(s) of it drawn for the scope behind it.");
+    }
+
+    // From the scope's own eye: where it is, how it is turned, the tangent of half of what the picture shows.
+    private static void DrawBody(Vector3 from, Transform eye, Vector3 up, float tan)
+    {
+        if (_back == null)
+            _back = new RenderTexture(BackSize, BackSize, 16, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear) { name = "Justachae clip-on's body", useMipMap = true, autoGenerateMips = false, filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave };
+        CommandBuffer cb = _draw ??= new CommandBuffer { name = "Justachae clip-on's body" };
+        cb.Clear();
+        cb.SetRenderTarget(_back);
+        cb.ClearRenderTarget(true, true, Color.clear);
+        cb.SetViewProjectionMatrices(Matrix4x4.Scale(new Vector3(1f, 1f, -1f)) * Matrix4x4.TRS(from, eye.rotation, Vector3.one).inverse, Matrix4x4.Perspective(2f * Mathf.Atan(tan) * Mathf.Rad2Deg, 1f, 0.004f, 1f));
+        cb.SetGlobalVector(UpId, up);
+        cb.SetGlobalVector(OutId, -eye.forward);
+        foreach (var part in Body)
+            if (part.Of != null)
+                cb.DrawRenderer(part.Of, part.Paint, part.Part, 0);
         cb.GenerateMips((RenderTargetIdentifier)_back);
         RenderTexture? active = RenderTexture.active;
         Graphics.ExecuteCommandBuffer(cb);
         RenderTexture.active = active;
-        cb.Release();
-        foreach (Material paint in used)
-            UnityEngine.Object.Destroy(paint);
-        _backOf = one;
-        Plugin.Log?.LogInfo($"{one.Profile.Name}: the back of its housing taken for the scope behind it ({parts} part(s)).");
-        return true;
     }
 
     // ---- where the scope is behind it ----
@@ -84,6 +91,7 @@ internal static class ClipOnBack
     private static bool _set;
     private static IntPtr _scopeOf;
     private static float _objective = UsualObjective;
+    private static Texture? _rim;
     private static ClipOn? _toldOf;
     private static Vector2 _told;
 
@@ -92,20 +100,34 @@ internal static class ClipOnBack
     {
         Material? material = Effects.Of("Justachae/ClipOnBack");
         _set = false;
-        if (material == null || one.GlassAt == null || one.GlassRadius <= 0f || !Backs(one, material))
+        if (material == null || one.GlassAt == null || one.GlassRadius <= 0f)
             return;
         if (sight.Pointer != _scopeOf)
         {
             _scopeOf = sight.Pointer;
             _objective = Objective(sight.transform);
+            Renderer? lens = sight.LensRenderer;
+            Material? glass = lens != null ? lens.sharedMaterial : null;
+            _rim = glass != null && glass.HasProperty(RimTexId) ? glass.GetTexture(RimTexId) : null;
         }
         Vector3 to = one.GlassAt.position - eye.position;
         float power = ClipOnProfile.Power(field), tan = Mathf.Tan(field * 0.5f * Mathf.Deg2Rad);
         float away = Mathf.Max(Vector3.Dot(to, eye.forward), 0f) + EyeBehind / Mathf.Max(power * power, 1f);
         var off = new Vector2(-Vector3.Dot(to, eye.right), -Vector3.Dot(to, eye.up));
         _at = new Vector4(off.x, off.y, away * tan * aspect, away * tan);
-        _size = new Vector4(one.GlassRadius, Mathf.Min(EyePupil * Mathf.Max(power, 1f), _objective), Spans, 0f);
-        _set = true;
+        _size = new Vector4(one.GlassRadius, Mathf.Min(EyePupil * Mathf.Max(power, 1f), _objective), 0f, 0f);
+        // (the view all inside the eyepiece, as at higher powers: nothing else to see)
+        float reach = off.magnitude + new Vector2(_at.z, _at.w).magnitude + _size.y;
+        _set = reach > one.GlassRadius;
+        if (_set)
+        {
+            if (_bodyOf != one)
+                Take(one, material);
+            // as much more than the view as the scope's light is wide
+            float wide = tan * Mathf.Max(aspect, 1f) + _size.y / Mathf.Max(away, 0.001f);
+            _size.z = wide * away;
+            DrawBody(eye.position - eye.forward * (away - Mathf.Max(Vector3.Dot(to, eye.forward), 0f)), eye, one.Root.up, wide);
+        }
         if (_toldOf != one || (off - _told).sqrMagnitude > 0.002f * 0.002f)
         {
             _toldOf = one;
@@ -140,6 +162,7 @@ internal static class ClipOnBack
         cb.SetGlobalVector(AtId, _at);
         cb.SetGlobalVector(SizeId, size);
         cb.SetGlobalTexture(PictureId, _back);
+        cb.SetGlobalTexture(RimId, _rim != null ? _rim : Texture2D.whiteTexture);
         cb.SetGlobalTexture(ClipOnHeat.AroundId, around != null ? around : Texture2D.blackTexture);
         cb.Blit(Texture2D.blackTexture, to, material, 1);
     }
