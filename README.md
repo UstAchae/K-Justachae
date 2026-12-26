@@ -23,12 +23,12 @@ ENVG-B、F-PANO 和 ECOTI 不需要别的模组也能用，这时画面盖在整
 
 The ENVG-B, F-PANO and ECOTI work without any other mod; their picture is then laid over the whole screen. With either of these mods and the addon for it installed it is shown inside the goggles' eyepieces; with both, K-3PS-C's master switch picks which one is used:
 
-- [K-3PS-C 3.1.0](https://github.com/UstAchae/K-3PS-C/releases/tag/v3.1.0) + `Justachae-Addon-K-3PS-C-2.0.0.zip`
-- [K-3PS-C's NVGs for Vanilla 1.1.0](https://github.com/UstAchae/K-NVGs-for-Vanilla/releases/tag/v1.1.0) + `Justachae-Addon-K-NVGs-for-Vanilla-2.0.0.zip`
+- [K-3PS-C 3.1.0](https://github.com/UstAchae/K-3PS-C/releases/tag/v3.1.0) + `Justachae-Addon-K-3PS-C-1.0.0.zip`
+- [K-3PS-C's NVGs for Vanilla 1.1.0](https://github.com/UstAchae/K-NVGs-for-Vanilla/releases/tag/v1.1.0) + `Justachae-Addon-K-NVGs-for-Vanilla-1.0.0.zip`
 
-addon 是单独的压缩包，解压到同一个游戏根目录，版本要和 Justachae 一样。
+addon 是单独的压缩包，解压到同一个游戏根目录。1.0.0 配 Justachae 2.0.x。
 
-The addons are downloads of their own: extract them into the same game folder, in the same version as Justachae.
+The addons are downloads of their own: extract them into the same game folder. 1.0.0 goes with Justachae 2.0.x.
 
 两套带左眼 PVS-14 的货需要 K-3PS-C 的服务端部分（左眼槽位由它提供），没装就不上架。
 

@@ -11,7 +11,8 @@ taken as committed; the item mods' server parts from their own repos beside this
 Client: BepInEx/plugins/Justachae, one plugin (client/_build/bin), its shaders (client/_build/bundle) and the headsets'
 shapes on the RAILINK (bundles/).
 Addons: for K-3PS-C (client/_build/bin-eyepieces) and for K-3PS-C's NVGs for Vanilla (client/_build/bin-vanilla), each its one DLL
-in the client's folder. They are built against the client's insides: same version as it, and only for that one.
+in the client's folder, with versions of their own. They are built against the client's insides: an addon goes with every 2.0.x that
+leaves what it uses as it is (client/Thermal, EyepieceLink); once that changes, a new addon.
 """
 import json
 import os
@@ -29,10 +30,10 @@ COLLECTION = os.path.join(HERE, "collection")   # the server joining code, in th
 
 # The client's files.
 CLIENT_FILES = ["client/_build/bin/UstAchae.Justachae.Client.dll", "client/_build/bundle/justachae.bundle", "bundles/ustachae_fpano/railink_headsets.bundle", "LICENSE", "MODELS-LICENSE.txt"]
-# The addons: the zip's name, then its DLL.
+# The addons: the zip's name, its own version, then its DLL.
 ADDONS = [
-    ("Justachae-Addon-K-3PS-C", "client/_build/bin-eyepieces/UstAchae.Justachae.Eyepieces.dll"),
-    ("Justachae-Addon-K-NVGs-for-Vanilla", "client/_build/bin-vanilla/UstAchae.Justachae.Vanilla.dll"),
+    ("Justachae-Addon-K-3PS-C", "1.0.0", "client/_build/bin-eyepieces/UstAchae.Justachae.Eyepieces.dll"),
+    ("Justachae-Addon-K-NVGs-for-Vanilla", "1.0.0", "client/_build/bin-vanilla/UstAchae.Justachae.Vanilla.dll"),
 ]
 # The plugin folders of the releases for SPT 4.1.x.
 CLIENTS = ["JustachaeENVGB", "JustachaeFPANO", "JustachaeECOTI", "UstAchae-ClipOnSight"]
@@ -112,7 +113,7 @@ def main():
     for path, pattern in ((meta, r'Version \{ get; init; \} = new\("([^"]+)"\)'), (os.path.join(HERE, "client", "Plugin.cs"), r'Version = "([^"]+)"')):
         if version_in(path, pattern) != version:
             sys.exit(f"{path} says {version_in(path, pattern)}, not {version}")
-    for need in [dll] + [os.path.join(HERE, p) for p in CLIENT_FILES + [d for _, d in ADDONS]] + [os.path.join(HERE, p) for _, src, d in SERVERS for p in (src, d)]:
+    for need in [dll] + [os.path.join(HERE, p) for p in CLIENT_FILES + [d for _, _, d in ADDONS]] + [os.path.join(HERE, p) for _, src, d in SERVERS for p in (src, d)]:
         if not os.path.exists(need):
             sys.exit(f"missing: {need}")
 
@@ -150,8 +151,8 @@ def main():
         print(f"{CLIENT}: {add_tree(z, client, CLIENT)} files")
         z.write(os.path.join(HERE, "README.md"), "Justachae-README.md")
     print(out)
-    for name, d in ADDONS:
-        out = os.path.join(HERE, "dist", f"{name}-{version}.zip")
+    for name, own, d in ADDONS:
+        out = os.path.join(HERE, "dist", f"{name}-{own}.zip")
         with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
             z.write(os.path.join(HERE, d), CLIENT + "/" + os.path.basename(d))
             z.write(os.path.join(HERE, "LICENSE"), CLIENT + "/LICENSE")
