@@ -113,7 +113,7 @@ internal static class ClipOnHeat
         cb.GetTemporaryRT(BodyId, -1, -1, 0, FilterMode.Bilinear, RenderTextureFormat.RG16, RenderTextureReadWrite.Linear);
         cb.SetRenderTarget(BodyId, BuiltinRenderTextureType.CameraTarget);
         cb.ClearRenderTarget(false, true, Color.clear);
-        ThermalBodies.People(cb);
+        ThermalBodies.People(cb, false);   // (nor your own hands: ClipOnNear)
         cb.SetGlobalFloat(PlainId, solid != null ? 1f : 0f);
         if (solid != null)
             cb.SetGlobalTexture(SceneId, solid);

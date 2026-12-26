@@ -14,7 +14,7 @@ namespace UstAchae.Justachae;
 public sealed class Plugin : BasePlugin
 {
     public const string Guid = "com.ustachae.justachae.client";
-    public const string Version = "2.0.0-dev.41";
+    public const string Version = "2.0.0-dev.42";
 
     internal new static ManualLogSource? Log;
 
@@ -68,6 +68,7 @@ public sealed class Host : MonoBehaviour
     {
         try
         {
+            ClipOns.PostRender(camera);
             ThermalView.PostRender(camera);
         }
         catch (Exception e)

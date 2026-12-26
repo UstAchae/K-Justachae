@@ -268,7 +268,7 @@ internal static class ThermalBodies
     private static bool Anyone() => Singleton<GameWorld>.Instance is { } world && world != null && world.AllAlivePlayersList is { Count: > 0 };
 
     // into the target set (over the frame's depth)
-    internal static void People(CommandBuffer cb)
+    internal static void People(CommandBuffer cb, bool yours = true)
     {
         GameWorld? world = Singleton<GameWorld>.Instance;
         Material? material = Effects.Of("Justachae/BodyMask");
@@ -296,7 +296,8 @@ internal static class ThermalBodies
             bool own = player.IsYourPlayer;
             if (worn.Again || (frame + i) % 15 == 0 && worn.Stamp != StampOf(body))
                 Dress(worn, body, own);
-            drawn += Draw(cb, material, worn, player, own);
+            if (yours || !own)
+                drawn += Draw(cb, material, worn, player, own);
         }
         if (world.BtrController?.BtrView is { } btr && btr != null)
             Machine(cb, material, btr.gameObject, 0.7f, "BTR");

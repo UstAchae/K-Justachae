@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using EFT;
+using EFT.Visual;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -10,9 +12,12 @@ namespace UstAchae.Justachae;
 // the clip-on's eyepiece really is before it:
 // - nothing of the eyepiece in its view (a clip-on on a stack of risers): the scope's view is the game's own, untouched.
 // - nothing but the eyepiece: the camera's near plane goes past the clip-on, and its whole picture is the clip-on's.
-// - some of it: the near plane goes past the clip-on as well, but what of the gun it cuts away (the housing, risers, the rail) is drawn first,
+// - some of it: the near plane goes past the clip-on as well, but the gun (the housing, risers, the rail) is drawn first,
 //   by the game's own materials, for the game to light with the rest; only the eyepiece's glass is left open, and the
 //   clip-on's picture laid into that. All else is the scope's picture as without a clip-on: its fog and its effects too.
+// The clip-on's own picture never has the gun in it, nor the shooter's arms. Its objective stands at its front end and sees 5
+// degrees to a side: a handguard 38 mm under its axis comes into that only half a metre on, far out of focus. Drawn from the
+// scope's camera, behind it all, the gun did stand in the picture, cut open where the camera's near plane was.
 internal static class ClipOnNear
 {
     internal enum Sees { Nothing, Part, All }
@@ -78,7 +83,9 @@ internal static class ClipOnNear
         internal Renderer Of = null!;
         internal GameObject Object = null!;
         internal int Layer;
-        internal bool OfScope;
+        internal bool OfScope, Drawn;            // (a coarser level of detail is only kept out)
+        internal ShadowCastingMode Casting;
+        internal bool Hidden;
         internal Material[] Materials = Array.Empty<Material>();
         internal int[] Passes = Array.Empty<int>();
     }
@@ -89,12 +96,12 @@ internal static class ClipOnNear
     private static Transform? _sight;
 
     // The gun's opaque parts, found again when a part goes on or off.
-    private static void Find(ClipOn one, Transform sight)
+    private static void Find(ClipOn one, Transform? sight)
     {
         _sight = sight;
         // (the day scope's own model, whose every part is made from a prefab)
-        Transform scope = sight;
-        for (Transform up = sight; up != null && !Il2.Same(up, one.Weapon); up = up.parent)
+        Transform? scope = sight;
+        for (Transform? up = sight; up != null && !Il2.Same(up, one.Weapon); up = up.parent)
             if (up.name.EndsWith("(Clone)", StringComparison.Ordinal))
             {
                 scope = up;
@@ -103,22 +110,102 @@ internal static class ClipOnNear
         _piecesOf = one;
         _piecesAt = ClipOn.Changes;
         Pieces.Clear();
+        _hands = HandsNow();
         foreach (Renderer renderer in one.Weapon.GetComponentsInChildren<Renderer>(true))
+            Add(renderer, one, scope);
+        if (_hands == IntPtr.Zero)
+            return;
+        PlayerBody body = LightKeys.MainPlayer!.PlayerBody;
+        foreach (EBodyModelPart part in Arms)
         {
-            if (Il2.Same(renderer, one.Glass) || (renderer.TryCast<MeshRenderer>() == null && renderer.TryCast<SkinnedMeshRenderer>() == null) || !Finest(renderer))
+            if (!body.BodySkins.TryGetValue(part, out LoddedSkin skin) || skin == null)
                 continue;
-            Il2CppReferenceArray<Material> materials = renderer.sharedMaterials;
-            var piece = new Piece { Of = renderer, Object = renderer.gameObject, Layer = 1 << renderer.gameObject.layer, OfScope = renderer.transform.IsChildOf(scope), Materials = new Material[materials.Length], Passes = new int[materials.Length] };
-            bool any = false;
-            for (int i = 0; i < materials.Length; i++)
+            var of = new Il2CppSystem.Collections.Generic.List<Renderer>();
+            of.AddRange(skin.GetRenderers());
+            for (int i = 0; i < of.Count; i++)
+                if (of[i] != null)
+                    Add(of[i], one, null);
+        }
+    }
+
+    private static readonly EBodyModelPart[] Arms = { EBodyModelPart.Body, EBodyModelPart.Hands };
+    private static IntPtr _hands;
+
+    // The shooter's hands as they are now (other gloves or sleeves are another model).
+    private static IntPtr HandsNow() =>
+        LightKeys.MainPlayer?.PlayerBody is { } body && body != null && body.BodySkins.TryGetValue(EBodyModelPart.Hands, out LoddedSkin skin) && skin != null ? skin.Pointer : IntPtr.Zero;
+
+    private static void Add(Renderer renderer, ClipOn one, Transform? scope)
+    {
+        if (Il2.Same(renderer, one.Glass) || (renderer.TryCast<MeshRenderer>() == null && renderer.TryCast<SkinnedMeshRenderer>() == null))
+            return;
+        Il2CppReferenceArray<Material> materials = renderer.sharedMaterials;
+        var piece = new Piece { Of = renderer, Object = renderer.gameObject, Layer = 1 << renderer.gameObject.layer, OfScope = scope != null && renderer.transform.IsChildOf(scope), Drawn = Finest(renderer), Materials = new Material[materials.Length], Passes = new int[materials.Length] };
+        bool any = false;
+        for (int i = 0; i < materials.Length; i++)
+        {
+            piece.Materials[i] = materials[i];
+            // (every pass of the game's shaders for the G-buffer is named so; what is see-through is left out)
+            piece.Passes[i] = materials[i] != null && materials[i].renderQueue <= 2500 ? materials[i].FindPass("DEFERRED") : -1;
+            any |= piece.Passes[i] >= 0;
+        }
+        if (any)
+            Pieces.Add(piece);
+    }
+
+    // ---- kept out of the scope camera's own scene, from its cull to the end of its picture ----
+    private static bool _hidden, _saidHidden;
+
+    internal static void Hide(ClipOn one, Transform? sight, Vector3 from, Vector3 along, float near)
+    {
+        ShowAgain();
+        if (_piecesOf != one || _piecesAt != ClipOn.Changes || _hands != HandsNow() || (sight == null ? _sight != null : !Il2.Same(_sight, sight)))
+            Find(one, sight);
+        _hidden = true;
+        _farthest = near;
+        int count = 0;
+        foreach (Piece piece in Pieces)
+        {
+            if (piece.Of == null)
             {
-                piece.Materials[i] = materials[i];
-                // (every pass of the game's shaders for the G-buffer is named so; what is see-through is left out)
-                piece.Passes[i] = materials[i] != null && materials[i].renderQueue <= 2500 ? materials[i].FindPass("DEFERRED") : -1;
-                any |= piece.Passes[i] >= 0;
+                _piecesAt = -1;
+                continue;
             }
-            if (any)
-                Pieces.Add(piece);
+            if (!piece.Of.enabled || !piece.Object.activeInHierarchy)
+                continue;
+            Bounds bounds = piece.Of.bounds;
+            Vector3 half = bounds.extents;
+            float end = Vector3.Dot(bounds.center - from, along) + Mathf.Abs(half.x * along.x) + Mathf.Abs(half.y * along.y) + Mathf.Abs(half.z * along.z);
+            if (end <= near)
+                continue;   // (cut away as it is)
+            _farthest = Mathf.Max(_farthest, end);
+            piece.Casting = piece.Of.shadowCastingMode;
+            if (piece.Casting == ShadowCastingMode.ShadowsOnly)
+                continue;
+            piece.Hidden = true;
+            piece.Of.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+            count++;
+        }
+        if (!_saidHidden && count > 0)
+        {
+            _saidHidden = true;
+            Plugin.Log?.LogInfo($"{one.Profile.Name}: {count} part(s) of the gun and the arms, of {Pieces.Count} found, kept out of its picture; they reach {_farthest:F2} m ahead, the picture starts at {near:F2} m.");
+        }
+    }
+    private static float _farthest;
+
+    internal static void ShowAgain()
+    {
+        if (!_hidden)
+            return;
+        _hidden = false;
+        foreach (Piece piece in Pieces)
+        {
+            if (!piece.Hidden)
+                continue;
+            piece.Hidden = false;
+            if (piece.Of != null)
+                piece.Of.shadowCastingMode = piece.Casting;
         }
     }
 
@@ -137,7 +224,8 @@ internal static class ClipOnNear
     }
 
     // ---- as the scope's camera is about to cull, its near plane past the clip-on ----
-    internal static void Draw(ClipOn one, Camera camera, Transform eye, float nearOwn, Transform sight)
+    // (after Hide)
+    internal static void Draw(ClipOn one, Camera camera, Transform eye, float nearOwn)
     {
         Material? material = Effects.Of("Justachae/ClipOnBack");
         if (material == null || one.Glass == null)
@@ -145,8 +233,6 @@ internal static class ClipOnNear
             Leave();
             return;
         }
-        if (_piecesOf != one || _piecesAt != ClipOn.Changes || !Il2.Same(_sight, sight))
-            Find(one, sight);
         int width = camera.pixelWidth, height = camera.pixelHeight;
         Keep(ref _mask, width, height, RenderTextureFormat.R8, "Justachae clip-on's eyepiece in the scope");
         Keep(ref _clear, width, height, RenderTextureFormat.ARGBHalf, "Justachae scope's scene before the fog");
@@ -164,11 +250,10 @@ internal static class ClipOnNear
         _gBuffer ??= new Il2CppStructArray<RenderTargetIdentifier>(new[] { new RenderTargetIdentifier(BuiltinRenderTextureType.GBuffer0), new RenderTargetIdentifier(BuiltinRenderTextureType.GBuffer1), new RenderTargetIdentifier(BuiltinRenderTextureType.GBuffer2), target });
         Matrix4x4 view = camera.worldToCameraMatrix, seen = camera.projectionMatrix;
         cb.SetRenderTarget(_gBuffer, target);
-        float start = Mathf.Min(NearParts, nearOwn);
-        cb.SetViewProjectionMatrices(view, Close(seen, start, camera.nearClipPlane * Overlaps));
+        float start = Mathf.Min(NearParts, nearOwn), reach = Mathf.Max(_farthest, camera.nearClipPlane);
+        cb.SetViewProjectionMatrices(view, Close(seen, start, reach * Overlaps));
         cb.DrawRenderer(one.Glass, material, 0, Glass);
         Vector3 from = eye.position, along = eye.forward;
-        float reach = camera.nearClipPlane;
         int drawn = 0, layers = camera.cullingMask;
         foreach (Piece piece in Pieces)
         {
@@ -177,7 +262,7 @@ internal static class ClipOnNear
                 _piecesAt = -1;
                 continue;
             }
-            if ((layers & piece.Layer) == 0 || !piece.Of.enabled || !piece.Object.activeInHierarchy)
+            if (!piece.Drawn || (layers & piece.Layer) == 0 || !piece.Of.enabled || !piece.Object.activeInHierarchy)
                 continue;
             Bounds bounds = piece.Of.bounds;
             Vector3 half = bounds.extents;

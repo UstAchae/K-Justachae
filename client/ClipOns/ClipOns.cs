@@ -105,6 +105,7 @@ internal static class ClipOns
     // ---- once a frame ----
     internal static void Update()
     {
+        ClipOnNear.ShowAgain();   // (were a picture broken off half-way)
         if (ClipOn.All.Count == 0)
             return;
         ClipOnWarm.Step();
@@ -223,6 +224,13 @@ internal static class ClipOns
     }
 
     // ---- behind a magnified scope ----
+    // The scope camera's picture is drawn: the gun is the other cameras' again.
+    internal static void PostRender(Camera camera)
+    {
+        if (Il2.Same(camera, _optic))
+            ClipOnNear.ShowAgain();
+    }
+
     private static ClipOn? InFrontOf(OpticSight sight)
     {
         if (!Il2.Same(sight, _searched) || _searchedAt != ClipOn.Changes)
@@ -277,8 +285,9 @@ internal static class ClipOns
         camera.nearClipPlane = near;
         _field = camera.fieldOfView;
         _grain = 1f;
+        ClipOnNear.Hide(one, sight!.transform, _opticAt!.position, _opticAt.forward, near);
         if (sees == ClipOnNear.Sees.Part)
-            ClipOnNear.Draw(one, camera, _opticAt!, _nearOwn, sight!.transform);
+            ClipOnNear.Draw(one, camera, _opticAt, _nearOwn);
         else
             ClipOnNear.Leave();
         Switch(one, camera);
@@ -471,6 +480,7 @@ internal static class ClipOns
         camera.fieldOfView = field;
         camera.nearClipPlane = near;
         camera.farClipPlane = far;
+        ClipOnNear.Hide(one, null, eye, along, near);
         _field = field;
         float aspect = camera.pixelWidth / (float)Mathf.Max(camera.pixelHeight, 1);
         _viewProjection = Matrix4x4.Perspective(field, aspect, near, far) * camera.worldToCameraMatrix;

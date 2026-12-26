@@ -65,8 +65,10 @@ public static class NearTest
             // by itself, the glass magenta
             RenderTexture plain = Target(), ours = Target(), far = Target();
             eye.nearClipPlane = Own; glass.enabled = true; eye.targetTexture = plain; eye.Render();
-            // the scene past the clip-on alone
+            // the scene past the clip-on alone, without the gun; the rail reaches past the clip-on, and is to be in none of it
+            foreach (Renderer r in gun) r.enabled = false;
             eye.nearClipPlane = 0.21f; glass.enabled = false; eye.targetTexture = far; eye.Render();
+            foreach (Renderer r in gun) { r.enabled = true; r.shadowCastingMode = ShadowCastingMode.ShadowsOnly; }
             // as the mod does
             eye.targetTexture = ours;
             var mask = new RenderTexture(N, N, 0, RenderTextureFormat.R8, RenderTextureReadWrite.Linear); mask.Create();
@@ -75,7 +77,7 @@ public static class NearTest
             var target = new RenderTargetIdentifier(BuiltinRenderTextureType.CameraTarget);
             var all = new RenderTargetIdentifier[] { BuiltinRenderTextureType.GBuffer0, BuiltinRenderTextureType.GBuffer1, BuiltinRenderTextureType.GBuffer2, BuiltinRenderTextureType.CameraTarget };
             Matrix4x4 view = eye.worldToCameraMatrix, own = eye.projectionMatrix, close = own;
-            float n = Own, f = 0.21f * 1.003f, z = -(f + n) / (f - n), w = -2 * f * n / (f - n);
+            float n = Own, f = 0.61f * 1.003f, z = -(f + n) / (f - n), w = -2 * f * n / (f - n);
             close.m22 = Share * z + (Share - 1) * own.m32; close.m23 = Share * w;
             cb.SetRenderTarget(all, target);
             cb.SetViewProjectionMatrices(view, close);
@@ -95,6 +97,7 @@ public static class NearTest
             eye.AddCommandBuffer(CameraEvent.BeforeGBuffer, cb);
             eye.Render();
             eye.RemoveAllCommandBuffers();
+            foreach (Renderer r in gun) r.shadowCastingMode = ShadowCastingMode.On;
             Color[] a = Read(plain), b = Read(ours), c = Read(far), k = Read(mask);
             // the picture laid in: blue where the eyepiece is, the scope's own elsewhere (pass 7), and pass 6 the other way
             RenderTexture laid = Target(), inside = Target();
@@ -157,7 +160,7 @@ public static class NearTest
                         eye.fieldOfView = away < 0.1f ? 30f : 6.2f; eye.nearClipPlane = away + 0.16f; eye.farClipPlane = 1000f;
                         eye.transform.rotation = Quaternion.LookRotation(-glass.transform.up, Vector3.up) * Quaternion.Euler(k * 0.013f, k * 0.017f, 0f);
                         eye.transform.position = glass.transform.position + glass.transform.up * away + new Vector3(k * 0.00007f, 0.002f, 0f);
-                        Matrix4x4 own = eye.projectionMatrix, close = own; float n = Own, f = eye.nearClipPlane * 1.003f, z = -(f + n) / (f - n), w = -2 * f * n / (f - n);
+                        Matrix4x4 own = eye.projectionMatrix, close = own; float n = Own, f = 1.5f * 1.003f, z = -(f + n) / (f - n), w = -2 * f * n / (f - n);
                         close.m22 = share * z + (share - 1) * own.m32; close.m23 = share * w;
                         var cb = new CommandBuffer();
                         cb.SetRenderTarget(mask); cb.ClearRenderTarget(true, true, Color.clear);
