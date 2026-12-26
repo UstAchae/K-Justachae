@@ -237,14 +237,27 @@ internal static class ThermalView
         _half = _device.ClipOn ? new Vector2(high / aspect, high) : new Vector2(0.34f / aspect, high);
     }
 
+    private const float KeptSeconds = 1f;
+
+    // Half sizes about the field's middle that stay inside the rectangle, its margin for the blurs left free.
+    private static Vector2 Within(Vector2 half, Vector4 field, Vector4 crop)
+    {
+        float edge = CropMargin / Mathf.Max(field.w, 1e-3f);
+        return new Vector2(Mathf.Clamp(Mathf.Min(field.x - crop.x, crop.x + crop.z - field.x) - edge, 0f, half.x),
+            Mathf.Clamp(Mathf.Min(field.y - crop.y, crop.y + crop.w - field.y) - CropMargin, 0f, half.y));
+    }
+
     private static Vector4 CropFor(int fullWidth, int fullHeight, bool claimed)
     {
         // The eyepieces do not claim the goggle on its way down or up: its last rectangle is kept, and the textures with it.
-        // Only after half a minute down and unclaimed (the eyepieces off) does it go over to the screen's.
+        // Once unclaimed for a second (the eyepieces off) it goes over to the screen's. Until then no more is shown than the
+        // kept rectangle holds: the screen's is the larger, and past the edge its last pixels were drawn out into stripes
+        // (up to 2.0.0-dev.46 for half a minute: the user, 2026-12-26).
         if (claimed)
             _unclaimedFor = 0f;
-        else if (_cropKept.z > 0f && (_unclaimedFor += Time.unscaledDeltaTime) < 30f)
+        else if (_cropKept.z > 0f && (_unclaimedFor += Time.unscaledDeltaTime) < KeptSeconds)
         {
+            _half = Within(_half, _field, _cropKept);
             _disc = _discKept;
             return _cropKept;
         }
