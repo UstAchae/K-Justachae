@@ -376,7 +376,7 @@ internal static class ThermalView
         _prevTan = tan;
         _hasPrevCamera = true;
 
-        Grass(main, material, jitter);
+        Grass(context, material, jitter);
         Surfaces(cb, main, material, jitter);
         Scene(_scene!, main, material, jitter);
         if ((main.depthTextureMode & DepthTextureMode.MotionVectors) == 0)
@@ -664,16 +664,13 @@ internal static class ThermalView
     }
     private static Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<RenderTargetIdentifier>? _glassTargets;
 
-    // ---- the grass's shape, for the outline: drawn once more after the G-buffer, against its depth, from the instances
-    // GPUInstancer culled for the camera this frame ----
-    // The passes of its shader to draw the shape with, in order; the first that leaves anything in the mask is kept.
-    private static readonly string[] GrassPasses = { "FORWARD", "DEFERRED", "MotionVectors", "DepthPrePass" };
-    private static int _grassPass, _grassTries, _grassLooks, _grassLookAt;
+    // ---- the grass's shape, for the outline: drawn once more after the G-buffer, against its depth (ThermalGrass.cs) ----
+    private static int _grassLooks, _grassLookAt, _grassDraws;
     private static bool _grassFound;
     private static RenderTexture? _grassSmall;
     private static Texture2D? _grassRead;
 
-    private static void Grass(Camera main, Material material, Vector2 jitter)
+    private static void Grass(FeatureContext context, Material material, Vector2 jitter)
     {
         CommandBuffer cb = _grass!;
         cb.Clear();
@@ -681,14 +678,11 @@ internal static class ThermalView
         if (_device.Lines)
         {
             // (before it is drawn over: what the last frame's left)
-            LookAtGrass(material);
+            LookAtGrass();
             cb.GetTemporaryRT(GrassScreenId, -1, -1, 0, FilterMode.Point, RenderTextureFormat.RHalf);
             cb.SetRenderTarget(GrassScreenId, BuiltinRenderTextureType.CameraTarget);
             cb.ClearRenderTarget(false, true, new Color(-100f, -100f, -100f, -100f));
-            var managers = GPUInstancer.GPUInstancerManager.activeManagerList;
-            for (int i = 0, n = managers?.Count ?? 0; i < n; i++)
-                if (managers![i] is { } manager && manager != null && Il2.Same(manager.cameraData?.mainCamera, main))
-                    draws += GrassOf(cb, manager);
+            draws = ThermalGrass.Draw(cb, context);
         }
         if (draws > 0)
         {
@@ -707,60 +701,15 @@ internal static class ThermalView
             cb.ReleaseTemporaryRT(GrassScreenId);
         _grassDraws = draws;
     }
-    private static int _grassDraws;
 
-    private static int GrassOf(CommandBuffer cb, GPUInstancer.GPUInstancerManager manager)
+    // Whether anything was drawn, read from the last frame's mask made small; a few times at most, once it is seen never again.
+    private static void LookAtGrass()
     {
-        int draws = 0, mask = manager.layerMask;
-        var list = manager.runtimeDataList;
-        for (int d = 0, dn = list?.Count ?? 0; d < dn; d++)
-        {
-            GPUInstancer.GPUInstancerRuntimeData data = list![d];
-            if (data == null || data.transformationMatrixVisibilityBuffer == null || data.bufferSize == 0 || data.instanceCount == 0 || data.instanceLODs == null || data.argsBuffer == null)
-                continue;
-            for (int l = 0, ln = data.instanceLODs.Count; l < ln; l++)
-            {
-                var renderers = data.instanceLODs[l]?.renderers;
-                for (int r = 0, rn = renderers?.Count ?? 0; r < rn; r++)
-                {
-                    GPUInstancer.GPUInstancerRenderer one = renderers![r];
-                    if (one?.materials == null || one.mesh == null || (mask & (1 << one.layer)) == 0)
-                        continue;
-                    int subs = one.mesh.subMeshCount;
-                    for (int m = 0, mn = one.materials.Count; m < mn; m++)
-                    {
-                        Material blade = one.materials[m];
-                        int pass = blade != null ? blade.FindPass(GrassPasses[_grassPass]) : -1;
-                        if (pass < 0)
-                            continue;
-                        int sub = Mathf.Min(m, subs - 1);
-                        cb.DrawMeshInstancedIndirect(one.mesh, sub, blade, pass, data.argsBuffer, (one.argsBufferOffset + 5 * sub) * 4, one.mpb);
-                        draws++;
-                    }
-                }
-            }
-        }
-        return draws;
-    }
-
-    // Whether the pass drew anything, read from the last frame's mask made small; a few times at most, once it is known never again.
-    private static void LookAtGrass(Material material)
-    {
-        if (_grassFound || _grassLooks >= 12 || Time.frameCount < _grassLookAt || _grassMask == null || _preparedAt != Time.frameCount - 1)
+        if (_grassFound || _grassLooks >= 12 || _grassDraws == 0 || Time.frameCount < _grassLookAt || _grassMask == null || _preparedAt != Time.frameCount - 1)
             return;
-        if (_grassDraws == 0)
-        {
-            // (no grass here, or none of its shaders has the pass)
-            if (_grassPass < GrassPasses.Length - 1 && ++_grassTries >= 240)
-            {
-                _grassTries = 0;
-                _grassPass = (_grassPass + 1) % GrassPasses.Length;
-            }
-            return;
-        }
-        _grassLookAt = Time.frameCount + 45;
+        _grassLookAt = Time.frameCount + 240;
         _grassLooks++;
-        Il2.Safely("Looking at the grass", () => ReadGrass());
+        Il2.Safely("Looking at the grass", ReadGrass);
     }
 
     private static void ReadGrass()
@@ -780,13 +729,10 @@ internal static class ThermalView
         if (covered > 0)
         {
             _grassFound = true;
-            Plugin.Log?.LogInfo($"{_device.Long}: the grass is seen with its {GrassPasses[_grassPass]} pass ({covered} of 576 points, {_grassDraws} draws).");
+            Plugin.Log?.LogInfo($"{_device.Long}: the grass is seen ({covered} of 576 points, {_grassDraws} draws).");
         }
-        else if (_grassLooks % 3 == 0)
-        {
-            Plugin.Log?.LogInfo($"{_device.Long}: the grass's {GrassPasses[_grassPass]} pass left nothing ({_grassDraws} draws).");
-            _grassPass = (_grassPass + 1) % GrassPasses.Length;
-        }
+        else if (_grassLooks == 12)
+            Plugin.Log?.LogInfo($"{_device.Long}: no grass seen in 12 looks ({_grassDraws} draws).");
     }
 
     // ---- the picture ----
