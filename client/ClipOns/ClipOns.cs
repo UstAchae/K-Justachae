@@ -277,7 +277,7 @@ internal static class ClipOns
         _field = camera.fieldOfView;
         _grain = 1f;
         if (sees == ClipOnNear.Sees.Part)
-            ClipOnNear.Draw(one, camera, _opticAt!, _nearOwn);
+            ClipOnNear.Draw(one, camera, _opticAt!, _nearOwn, sight!.transform);
         else
             ClipOnNear.Leave();
         Switch(one, camera);
@@ -303,6 +303,15 @@ internal static class ClipOns
             return;
         }
         Night(night, false);
+        if (ClipOnNear.Partly)
+        {
+            // (the game's thermal has every shader draw darker and redder: it stays off, the scope's view its own)
+            if (heat is { On: true })
+                heat.SetImmediate(false);
+            ClipOnHeat.Attach(camera, true);
+            ClipOnNear.Heat(camera);
+            return;
+        }
         if (heat == null)
             return;
         if (!heat.On)
@@ -311,7 +320,7 @@ internal static class ClipOns
             heat.ApplySettings(one.Heat.Cast<EFT.InventoryLogic.IThermalVisionComponentTemplate>());
             heat.SetImmediate(true);
         }
-        ClipOnHeat.Attach(camera);
+        ClipOnHeat.Attach(camera, false);
     }
 
     private static void Night(GameNightVision? night, bool on)
