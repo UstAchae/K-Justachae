@@ -91,7 +91,13 @@ internal sealed class ClipOn
             var materials = renderer.sharedMaterials;
             for (int i = 0; i < materials.Length; i++)
                 if (materials[i] != null && materials[i].shader is { } shader && shader != null && shader.name.StartsWith(OurShaders, StringComparison.Ordinal))
+                {
                     OwnShaders.Add((renderer, i, shader));
+                    // (K-3PS-C takes a see-through material named glass for a red dot's window, and leaves it out of the gun
+                    // it draws from the bare eye; these are lenses with a picture of their own)
+                    if (materials[i].name.Contains("glass", StringComparison.OrdinalIgnoreCase))
+                        materials[i].name = materials[i].name.Replace("glass", "lens", StringComparison.OrdinalIgnoreCase);
+                }
         }
         Rig = ClipOnFit.RigOf(root);
     }

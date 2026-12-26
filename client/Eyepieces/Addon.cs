@@ -63,6 +63,7 @@ internal static class Addon
             harmony.Patch(Own(nameof(Compose)), prefix: new HarmonyMethod(typeof(Addon), nameof(BeforeCompose)), postfix: new HarmonyMethod(typeof(Addon), nameof(AfterCompose)), transpiler: new HarmonyMethod(typeof(Addon), nameof(InCompose)));
             EyepieceLink.Claimer = Claim;
             EyepieceLink.LetGo = LetGo;
+            EyepieceLink.BareEye = TwoEyes.BareShift;
             _off = false;
             return true;
         }

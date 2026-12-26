@@ -20,6 +20,7 @@ internal static class EyepieceLink
     internal delegate bool ClaimCall(ThermalDevice device, Camera camera, out Vector4 field, out float shown);
     internal static ClaimCall? Claimer;     // the addon's
     internal static Action? LetGo;          // what it holds, once no device is worn
+    internal static Func<Quaternion, Vector3>? BareEye;     // from the camera to the bare eye aiming beside a goggle (none otherwise)
     private static int _claimedAt = -10, _askedAt = -1;
 
     internal static bool Bound => Claimer != null;

@@ -157,7 +157,18 @@ internal static class ClipOns
     internal static bool Drawn => _eyepiece && Time.frameCount - _drawnAt < 3;
     internal static string State => $"in view {(_seen != null ? $"{Time.unscaledTime - _seenAt:F2} s ago" : "never")}, taken {_eyepiece}, scope camera there {_optic != null}, on {(_opticObject != null && _opticObject.activeSelf)}, "
         + $"drawing {(_optic != null && _optic.isActiveAndEnabled)}, target {_manager?.RenderTarget != null}, main camera {_main != null}, at the eye {Time.frameCount - _atEye} frame(s) ago, drawn {Time.frameCount - _drawnAt} frame(s) ago";
-    internal static Transform? Eye => _mainAt;
+    // The eye the gun is seen from: the camera's place, or, a goggle before the other eye leading (K-3PS-C with a PVS-14), the
+    // bare eye's beside it. K-3PS-C draws the gun once more from there, and that is the eye that looks into the eyepiece.
+    // (Up to 2.0.0-dev.24 the camera's alone: 74 mm off, the eyepiece was taken for not looked into.)
+    internal static Vector3 Eye
+    {
+        get
+        {
+            Vector3 at = _mainAt!.position;
+            return EyepieceLink.BareEye is { } bare ? at + bare(_mainAt.rotation) : at;
+        }
+    }
+    internal static bool HasEye => _mainAt != null;
     private static int _atEye = -10;
     private static OpticSight? _sightNow;
     private static GameObject? _sightObject;
@@ -333,7 +344,7 @@ internal static class ClipOns
         ClipOn? best = null;
         bool visible = false;
         float nearest = float.MaxValue;
-        Vector3 eye = _mainAt!.position, axis = default;
+        Vector3 eye = Eye, axis = default;
         foreach (ClipOn one in ClipOn.All)
         {
             if (!one.Shown || one.GlassAt == null || one.Glass == null)
@@ -433,7 +444,7 @@ internal static class ClipOns
         if (_through is not { Shown: true } one || one.GlassAt == null || _main == null || _manager!.CurrentOpticSight != null)
             return;
         _atEye = Time.frameCount;
-        Vector3 eye = _mainAt!.position, up = _mainAt.up, to = one.GlassAt.position - eye, axis = -one.GlassAt.up;
+        Vector3 eye = Eye, up = _mainAt!.up, to = one.GlassAt.position - eye, axis = -one.GlassAt.up;
         // As narrow as shows all there is to see: the eyepiece as the eye sees it, or the device's field about its axis.
         float glass = Mathf.Atan(one.GlassRadius / Mathf.Max(to.magnitude, 0.01f)) * Mathf.Rad2Deg * 1.05f + 0.2f, stop = one.Profile.Field * 0.5f + 0.3f;
         Vector3 along = glass < stop ? to.normalized : axis;
@@ -449,6 +460,8 @@ internal static class ClipOns
         _viewProjection = Matrix4x4.Perspective(field, aspect, near, far) * camera.worldToCameraMatrix;
         // the noise's grains as large on the screen as in a picture with the screen's own pixels
         _grain = camera.pixelHeight / field * _main.fieldOfView / Mathf.Max(_main.pixelHeight, 1);
+        // (told now: K-3PS-C notes down the bare eye's gun, its glass too, before the main camera's turn comes to us)
+        Tell(one, true, Time.frameCount - _drawnAt < 2, axis);
         Switch(one, camera);
         if (!_saidEyepiece)
         {

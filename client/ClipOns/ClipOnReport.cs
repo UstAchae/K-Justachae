@@ -21,9 +21,9 @@ internal static class ClipOnReport
         }
         float before = _missing;
         _missing += Time.unscaledDeltaTime;
-        if (before >= 1f || _missing < 1f || ClipOns.Eye is not { } at)
+        if (before >= 1f || _missing < 1f || !ClipOns.HasEye)
             return;
-        Vector3 eye = at.position;
+        Vector3 eye = ClipOns.Eye;
         string each = "";
         bool near = false;
         foreach (ClipOn one in ClipOn.All)
