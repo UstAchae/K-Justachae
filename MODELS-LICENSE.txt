@@ -1,0 +1,16 @@
+LICENSE (MIT) covers the code and the shaders of Justachae and its addons. It does NOT cover the models, their textures
+and the pictures in this mod. Those belong to their authors, are used here with their permission or under their licence,
+and may not be extracted, passed on or reused:
+
+- ENVG-B (AN/PSQ-42) and its eyecups: durchacht, CGTrader
+  https://www.cgtrader.com/3d-models/military/other/an-psq-42-night-vision-goggles
+- F-PANO, RAILINK with its lights (HL2-A, MPLS, HEL-STAR), ECOTI, AN/PVS-30: 3D Military Assets
+  https://www.3dmilitaryassets.com
+- AN/PVS-27, UTC XII, Picatinny risers: Akinaro, CGTrader
+  https://www.cgtrader.com/3d-models/military/other/pvs27-magnum-universal-night-sight
+  https://www.cgtrader.com/3d-models/military/other/utcx-thermal-weapon-sight
+  https://www.cgtrader.com/free-3d-models/military/other/picatinny-rail-deck
+- The headsets on the RAILINK (railink_headsets.bundle) are made from the game's own models: Battlestate Games.
+
+LICENSE（MIT）只适用于 Justachae 和两个 addon 的代码与着色器，不包括模组里的模型、贴图和图片。它们归各自作者所有，
+按作者的同意或授权用在这里，请勿提取、转发或另作他用。

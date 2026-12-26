@@ -139,6 +139,12 @@ python package.py 2.0.0            打包到 dist/ / packs into dist/
 
 The shader bundle is built from `client/Unity` with Unity 2022.3 (`BuildShaders.Build`). The game folder is set in `Directory.Build.props` and in the two scripts. The version must match `collection/ServerSource/Metadata.cs` and `client/Plugin.cs`, or packing stops.
 
+## 许可证 / Licence
+
+代码和着色器用 [MIT](LICENSE)。模型、贴图和图片不在其中，见 [MODELS-LICENSE.txt](MODELS-LICENSE.txt)。
+
+The code and shaders are under [MIT](LICENSE). The models, textures and pictures are not: see [MODELS-LICENSE.txt](MODELS-LICENSE.txt).
+
 ## 模型来源 / Model credits
 
 各物品的模型来源和许可见 `items/` 下各自文件夹的 README。ECOTI 是 3D Military Assets（3DMA）的模型，只以游戏资源包的形式发布，不包含原始模型文件。

@@ -28,7 +28,7 @@ BUNDLES = os.path.join(HERE, "bundles")   # the models, re-pointed to the 5.0.0 
 COLLECTION = os.path.join(HERE, "collection")   # the server joining code, in this repository
 
 # The client's files.
-CLIENT_FILES = ["client/_build/bin/UstAchae.Justachae.Client.dll", "client/_build/bundle/justachae.bundle", "bundles/ustachae_fpano/railink_headsets.bundle"]
+CLIENT_FILES = ["client/_build/bin/UstAchae.Justachae.Client.dll", "client/_build/bundle/justachae.bundle", "bundles/ustachae_fpano/railink_headsets.bundle", "LICENSE", "MODELS-LICENSE.txt"]
 # The addons: the zip's name, then its DLL.
 ADDONS = [
     ("Justachae-Addon-K-3PS-C", "client/_build/bin-eyepieces/UstAchae.Justachae.Eyepieces.dll"),
@@ -154,6 +154,7 @@ def main():
         out = os.path.join(HERE, "dist", f"{name}-{version}.zip")
         with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as z:
             z.write(os.path.join(HERE, d), CLIENT + "/" + os.path.basename(d))
+            z.write(os.path.join(HERE, "LICENSE"), CLIENT + "/LICENSE")
         print(out)
 
 
