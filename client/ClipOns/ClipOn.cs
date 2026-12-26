@@ -159,6 +159,9 @@ internal sealed class ClipOn
         return false;
     }
 
+    // How far off its axis (degrees) an eye that far from the glass still sees some of the field.
+    internal float Reach(float distance) => Profile.Field * 0.5f + Mathf.Asin(Mathf.Clamp01(GlassRadius / Mathf.Max(distance, 0.001f))) * Mathf.Rad2Deg;
+
     // How far its farther end is along the line given.
     internal float FarEnd(Vector3 from, Vector3 along)
     {

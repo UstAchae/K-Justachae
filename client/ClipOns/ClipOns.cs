@@ -126,6 +126,18 @@ internal static class ClipOns
             return;
         }
         OpticSight? sight = _manager.CurrentOpticSight;
+        // (A magnifier swung aside: its half of the sight is put out. Were the game still to name it, its camera is let go of.)
+        if (sight != null && !Il2.Same(sight, _sightNow))
+        {
+            _sightNow = sight;
+            _sightObject = sight.gameObject;
+        }
+        if (sight != null && !_manager._isScreenMode && !_sightObject!.activeInHierarchy)
+        {
+            Il2.Once($"Clip-on sights: the game still had {sight.name} as the scope looked through, put out as it is; let go of.");
+            _manager.SetOpticSight(null);
+            sight = _manager.CurrentOpticSight;
+        }
         bool scope = sight != null;
         if (!_eyepiece && _through != null && !scope)
             Left(null);
@@ -133,7 +145,22 @@ internal static class ClipOns
             GiveBack(scope);
         if (!_eyepiece && !scope && _seen != null && Time.unscaledTime - _seenAt < 0.1f)
             Borrow(_seen);
+        else if (_eyepiece && _opticObject != null && !_opticObject.activeSelf)
+        {
+            Il2.Once("Clip-on sights: the scope camera taken for the eyepiece had been turned off; on again.");
+            _opticObject.SetActive(true);
+        }
+        ClipOnReport.Update(scope);
     }
+
+    // What stands in the way of the eyepiece's picture, for the log.
+    internal static bool Drawn => _eyepiece && Time.frameCount - _drawnAt < 3;
+    internal static string State => $"in view {(_seen != null ? $"{Time.unscaledTime - _seenAt:F2} s ago" : "never")}, taken {_eyepiece}, scope camera there {_optic != null}, on {(_opticObject != null && _opticObject.activeSelf)}, "
+        + $"drawing {(_optic != null && _optic.isActiveAndEnabled)}, target {_manager?.RenderTarget != null}, main camera {_main != null}, at the eye {Time.frameCount - _atEye} frame(s) ago, drawn {Time.frameCount - _drawnAt} frame(s) ago";
+    internal static Transform? Eye => _mainAt;
+    private static int _atEye = -10;
+    private static OpticSight? _sightNow;
+    private static GameObject? _sightObject;
 
     // At the end of the frame, the game having set the scope camera's sight.
     internal static void LateUpdate() => ClipOnFit.Late();
@@ -305,6 +332,7 @@ internal static class ClipOns
     {
         ClipOn? best = null;
         bool visible = false;
+        float nearest = float.MaxValue;
         Vector3 eye = _mainAt!.position, axis = default;
         foreach (ClipOn one in ClipOn.All)
         {
@@ -316,11 +344,14 @@ internal static class ClipOns
             Vector3 along = -one.GlassAt.up;   // the glass faces the shooter along its own +Y
             if (Vector3.Dot(to, along) <= 0f)
                 continue;
+            // (of several, as with another gun on the back, the one most nearly looked into)
+            float angle = Vector3.Angle(to, along);
+            if (angle >= nearest)
+                continue;
+            nearest = angle;
             best = one;
             axis = along;
-            float reach = one.Profile.Field * 0.5f + Mathf.Asin(Mathf.Clamp01(one.GlassRadius / to.magnitude)) * Mathf.Rad2Deg;
-            visible = Vector3.Angle(to, along) < reach;
-            break;
+            visible = angle < one.Reach(to.magnitude);
         }
         // A magnifier flipped out of the way bares the eyepiece at once; swinging in, it does not hide it at once.
         if (best != null)
@@ -371,7 +402,7 @@ internal static class ClipOns
     // The idle scope camera taken for the eyepiece.
     private static void Borrow(ClipOn one)
     {
-        if (_opticObject == null || _opticObject.activeSelf || _manager!.RenderTarget == null)
+        if (_opticObject == null || _manager!.RenderTarget == null)
             return;
         // (Whatever scope comes next is set up by the game from the beginning.)
         OpticCameraUpdaterRs updater = _manager._opticUpdater;
@@ -401,6 +432,7 @@ internal static class ClipOns
     {
         if (_through is not { Shown: true } one || one.GlassAt == null || _main == null || _manager!.CurrentOpticSight != null)
             return;
+        _atEye = Time.frameCount;
         Vector3 eye = _mainAt!.position, up = _mainAt.up, to = one.GlassAt.position - eye, axis = -one.GlassAt.up;
         // As narrow as shows all there is to see: the eyepiece as the eye sees it, or the device's field about its axis.
         float glass = Mathf.Atan(one.GlassRadius / Mathf.Max(to.magnitude, 0.01f)) * Mathf.Rad2Deg * 1.05f + 0.2f, stop = one.Profile.Field * 0.5f + 0.3f;
