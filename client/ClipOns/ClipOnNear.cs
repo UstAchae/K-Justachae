@@ -21,13 +21,17 @@ internal static class ClipOnNear
     private const float LensShows = 0.9f;
     private const float Lasting = 0.0005f;      // m: how far past the edge a case is kept, against a hand that shakes
     private const float NearParts = 0.01f;      // m: the parts are drawn from here (many a scope's camera starts at 0.05, past an eyepiece close before it)
-    private const float DepthShare = 0.02f;     // of the depth's range, the nearest, for the parts drawn first
+    // Of the depth's range, for the parts drawn first. (With a hundredth of it, 2 mm between an eyepiece's glass and the black
+    // piece behind it were less than the reckoning's own error, 0.2 m away: black spikes flashed over the glass.) They are all
+    // put to the camera's near plane once drawn, so the scene has the whole range after them.
+    private const float DepthShare = 0.9f;
+    private const float RimShows = 0.975f;      // of the glass's radius: the lining is a little narrower than the glass
     private const float Overlaps = 1.003f;      // how much farther the parts are drawn than where the camera starts: no seam
     private const int Glass = 0, Marked = 1, Open = 4, Lit = 5, Inside = 6, Outside = 7, Black = 8, First = 9, MoreLight = 10;
     private const int ArrangeFrames = 120;
     private const CameraEvent FogAt = CameraEvent.BeforeImageEffectsOpaque;
 
-    private static readonly int MaskId = Shader.PropertyToID("_ClipOnMask"), MaskAtId = Shader.PropertyToID("_ClipOnMaskAt"), AsideId = Shader.PropertyToID("_JustachaeClipAside");
+    private static readonly int MaskId = Shader.PropertyToID("_ClipOnMask"), RimId = Shader.PropertyToID("_ClipOnRim"), MaskAtId = Shader.PropertyToID("_ClipOnMaskAt"), AsideId = Shader.PropertyToID("_JustachaeClipAside");
 
     private static readonly CommandBuffer?[] Ours = new CommandBuffer?[4];   // the parts; the scene before the fog; the scene before the effects; the surfaces' colours
     private static readonly CameraEvent[] At = { CameraEvent.BeforeGBuffer, FogAt, CameraEvent.AfterForwardAlpha, CameraEvent.AfterGBuffer };
@@ -198,6 +202,7 @@ internal static class ClipOnNear
                 cb.DrawRenderer(own.Of, material, own.At, Black);
         cb.SetRenderTarget(new RenderTargetIdentifier(_mask), target);
         cb.ClearRenderTarget(false, true, Color.clear);
+        cb.SetGlobalFloat(RimId, ClipOn.GlassMeshRadius * RimShows);
         cb.DrawRenderer(one.Glass, material, 0, Marked);
         cb.SetGlobalTexture(MaskId, _mask);
         cb.SetGlobalTexture(MaskAtId, _mask);
@@ -219,7 +224,7 @@ internal static class ClipOnNear
     private static Matrix4x4 Close(Matrix4x4 own, float near, float far)
     {
         float z = -(far + near) / (far - near), w = -2f * far * near / (far - near);
-        const float share = DepthShare * 0.5f;
+        const float share = DepthShare;
         own.m20 = own.m21 = 0f;
         own.m22 = share * z + (share - 1f) * own.m32;
         own.m23 = share * w;

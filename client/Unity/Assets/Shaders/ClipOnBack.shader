@@ -23,15 +23,17 @@ Shader "Justachae/ClipOnBack"
             float4 vert(float4 v : POSITION) : SV_POSITION { return UnityObjectToClipPos(v); }
             ENDCG
         }
-        // 1: where of it is seen past the parts before it
+        // 1: where of it is seen past the parts before it; its outermost rim, which stands out past the lining, stays black
         Pass
         {
             Cull Off ZWrite Off ZTest LEqual
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            float4 vert(float4 v : POSITION) : SV_POSITION { return UnityObjectToClipPos(v); }
-            float4 frag() : SV_Target { return 1; }
+            float _ClipOnRim;
+            struct seen { float4 at : SV_POSITION; float3 of : TEXCOORD0; };
+            seen vert(float4 v : POSITION) { seen o; o.at = UnityObjectToClipPos(v); o.of = v.xyz; return o; }
+            float4 frag(seen i) : SV_Target { return length(i.of) <= _ClipOnRim ? 1 : 0; }
             ENDCG
         }
         // 2: a card of all the greys, from black to 4 (closer together the darker)

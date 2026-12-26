@@ -48,7 +48,7 @@ internal sealed class ClipOn
     // (names in our own bundles)
     internal const string FrontMarker = "pvs22_front", RearMarker = "pvs22_rear", BodyNode = "an_pvs22_LOD0", GlassNode = "eyepiece_glass";
     private const string ThermalMarker = "clipon_thermal", OurShaders = "UstAchae/PVS22/";
-    private const float GlassMeshRadius = 0.016539544f;   // the glass mesh's; its node is scaled to the lens
+    internal const float GlassMeshRadius = 0.016539544f;   // the glass mesh's; its node is scaled to the lens
     private const float AxisTolerance = 0.10f, MaxBehind = 0.6f;   // where a scope's node may sit and still count as behind it
 
     internal readonly Transform Root, Front, Rear;

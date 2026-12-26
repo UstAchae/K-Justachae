@@ -11,7 +11,7 @@ using UnityEngine.Rendering;
 public static class NearTest
 {
     const int N = 512;
-    const float Share = 0.01f, Own = 0.01f;
+    const float Share = 0.9f, Own = 0.01f;
 
     public static void Run()
     {
@@ -48,7 +48,7 @@ public static class NearTest
             if (body || r.name.Contains("LOD0")) r.sharedMaterials = r.sharedMaterials.Select(_ => Paint(new Color(0.09f, 0.09f, 0.09f), 0.4f)).ToArray();
             else if (r != glass) { r.sharedMaterials = r.sharedMaterials.Select(_ => black).ToArray(); }
         }
-        var stack = new GameObject("stack").transform;
+        Shader.SetGlobalFloat("_ClipOnRim", 10f);
         GameObject rail = Box(Vector3.zero, new Vector3(0.022f, 0.012f, 0.60f), new Color(0.12f, 0.12f, 0.13f));
         var eye = new GameObject("eye").AddComponent<Camera>();
         eye.renderingPath = RenderingPath.DeferredShading; eye.allowHDR = true; eye.allowMSAA = false; eye.clearFlags = CameraClearFlags.SolidColor; eye.backgroundColor = new Color(0.05f, 0.08f, 0.12f); eye.fieldOfView = 31.25f; eye.farClipPlane = 100; eye.enabled = false; eye.useOcclusionCulling = false;
@@ -121,6 +121,54 @@ public static class NearTest
     {
         Shader s = ShaderUtil.CreateShaderAsset("Shader \"Hidden/NearTestBlack\" { SubShader { Tags{\"RenderType\"=\"Opaque\"} Cull Off CGPROGRAM\n#pragma surface surf Lambert\nstruct Input { float2 uv_MainTex; }; void surf(Input i, inout SurfaceOutput o) { o.Albedo = 0; }\nENDCG } }", false);
         return s;
+    }
+
+    // The black pieces of the clip-on's insides against its glass: how much of it they cover wrongly, over many small moves,
+    // from both distances the scopes seen so far stand at, as far from the world's middle as the hideout is.
+    public static void Fight()
+    {
+        var log = new StringBuilder();
+        AssetBundle shaders = AssetBundle.LoadFromFile(Path.GetFullPath("../_build/bundle/justachae.bundle"));
+        UnityEditor.SceneManagement.EditorSceneManager.NewScene(UnityEditor.SceneManagement.NewSceneSetup.EmptyScene);
+        var m = new Material(shaders.LoadAsset<Shader>("Assets/Shaders/ClipOnBack.shader"));
+        AssetBundle bundle = AssetBundle.LoadFromFile(Path.GetFullPath("../../build/Justachae/bundles/ustachae_clipons/utc.bundle"));
+        GameObject root = Object.Instantiate(bundle.LoadAllAssets<GameObject>().First(g => g.transform.parent == null));
+        Renderer[] of = root.GetComponentsInChildren<Renderer>(true);
+        Renderer glass = of.First(r => r.name == "eyepiece_glass"), stop = of.First(r => r.name == "eyepiece_backstop"), lining = of.First(r => r.name == "eyepiece_lining");
+        root.transform.rotation = Quaternion.Euler(1.3f, 37f, 0.4f) * Quaternion.FromToRotation(-glass.transform.up, Vector3.forward) * root.transform.rotation;
+        root.transform.position = new Vector3(31.3f, 1.4f, -47.7f);
+        var eye = new GameObject("eye").AddComponent<Camera>();
+        eye.enabled = false; eye.aspect = 1f;
+        var mask = new RenderTexture(N, N, 24, RenderTextureFormat.R8, RenderTextureReadWrite.Linear); mask.Create();
+        Shader.SetGlobalFloat("_ClipOnRim", 10f);
+        foreach (float share in new[] { 0.01f, 0.9f })
+            foreach (float away in new[] { 0.044f, 0.226f })
+            {
+                int bad = 0; long lost = 0, all = 0;
+                for (int k = 0; k < 40; k++)
+                {
+                    long[] lit = new long[2];
+                    for (int with = 0; with < 2; with++)
+                    {
+                        eye.fieldOfView = away < 0.1f ? 30f : 6.2f; eye.nearClipPlane = away + 0.16f; eye.farClipPlane = 1000f;
+                        eye.transform.rotation = Quaternion.LookRotation(-glass.transform.up, Vector3.up) * Quaternion.Euler(k * 0.013f, k * 0.017f, 0f);
+                        eye.transform.position = glass.transform.position + glass.transform.up * away + new Vector3(k * 0.00007f, 0.002f, 0f);
+                        Matrix4x4 own = eye.projectionMatrix, close = own; float n = Own, f = eye.nearClipPlane * 1.003f, z = -(f + n) / (f - n), w = -2 * f * n / (f - n);
+                        close.m22 = share * z + (share - 1) * own.m32; close.m23 = share * w;
+                        var cb = new CommandBuffer();
+                        cb.SetRenderTarget(mask); cb.ClearRenderTarget(true, true, Color.clear);
+                        cb.SetViewProjectionMatrices(eye.worldToCameraMatrix, close);
+                        cb.DrawRenderer(glass, m, 0, 0);
+                        if (with == 1) cb.DrawRenderer(stop, m, 0, 0);
+                        cb.DrawRenderer(glass, m, 0, 1);
+                        Graphics.ExecuteCommandBuffer(cb); cb.Release();
+                        lit[with] = Read(mask).LongCount(c => c.r > 0.5f);
+                    }
+                    all += lit[0]; lost += lit[0] - lit[1]; if (lit[1] != lit[0]) bad++;
+                }
+                log.AppendLine($"FIGHT share {share}, {away * 1000} mm: {bad} of 40 frames with the glass covered by what is behind it, {lost} of {all} px");
+            }
+        Debug.Log(log.ToString());
     }
 
     static float Off(Color a, Color b) => Mathf.Max(Mathf.Abs(a.r - b.r), Mathf.Max(Mathf.Abs(a.g - b.g), Mathf.Abs(a.b - b.b)));
