@@ -19,7 +19,7 @@ internal static class ClipOnHeat
 
     private static int Id(string name) => Shader.PropertyToID(name);
     private static readonly int BodyId = Id("_ClipOnBody"), BeforeId = Id("_ClipOnBefore"), SensorId = Id("_ClipOnSensor"), LevelId = Id("_ClipOnLevel"), FieldId = Id("_ClipOnField"), MeterId = Id("_ClipOnMeter"),
-        NormalsId = Id("_ClipOnNormals"), GlowId = Id("_JustachaeClipGlow"), SpecularId = Id("_ClipOnSpecular"), ToWorldId = Id("_ClipOnToWorld"), EyeId = Id("_ClipOnEye"), AcrossId = Id("_ClipOnAcross"), UprightId = Id("_ClipOnUpright"), AlongId = Id("_ClipOnAlong"), NowId = Id("_JustachaeClipNow"),
+        NormalsId = Id("_ClipOnNormals"), PlainId = Id("_ClipOnPlain"), SceneId = Id("_ClipOnScene"), SpecularId = Id("_ClipOnSpecular"), ToWorldId = Id("_ClipOnToWorld"), EyeId = Id("_ClipOnEye"), AcrossId = Id("_ClipOnAcross"), UprightId = Id("_ClipOnUpright"), AlongId = Id("_ClipOnAlong"), NowId = Id("_JustachaeClipNow"),
         GainId = Id("_ClipOnGain"), GainById = Id("_ClipOnGainBy"), CountsId = Id("_ClipOnCounts"), RowsId = Id("_JustachaeClipRows"), NextId = Id("_JustachaeClipGain");
 
     private static float _readAt = -10f, _usedAt = -10f;
@@ -58,7 +58,7 @@ internal static class ClipOnHeat
 
     // ---- the heat ----
     // As the scope camera culls: what is kept of its surfaces right after they are drawn (before the game's own decals).
-    internal static void Attach(Camera camera, bool plain)
+    internal static void Attach(Camera camera)
     {
         _surfaces ??= new CommandBuffer { name = "Justachae clip-on surfaces" };
         if (!Il2.Same(_on, camera))
@@ -72,13 +72,6 @@ internal static class ClipOnHeat
         _surfaces.GetTemporaryRT(SpecularId, -1, -1, 0, FilterMode.Point, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
         _surfaces.Blit(BuiltinRenderTextureType.GBuffer2, NormalsId);
         _surfaces.Blit(BuiltinRenderTextureType.GBuffer1, SpecularId);
-        if (plain)
-        {
-            // (what glows by itself, before any light falls on the scene)
-            _surfaces.GetTemporaryRT(GlowId, -1, -1, 0, FilterMode.Point, RenderTextureFormat.ARGBHalf, RenderTextureReadWrite.Linear);
-            _surfaces.Blit(BuiltinRenderTextureType.CameraTarget, GlowId);
-            _surfaces.SetRenderTarget(BuiltinRenderTextureType.CameraTarget);
-        }
     }
 
     // The scope camera is a tube's.
@@ -104,11 +97,12 @@ internal static class ClipOnHeat
             return;
         renderer._noiseCb?.Clear();
         cb.Clear();
-        Write(cb, camera, false);
+        Write(cb, camera, null);
     }
 
-    // plain: the scene is drawn as for the naked eye, where what is bright is lit, not hot: only what glows by itself is.
-    internal static void Write(CommandBuffer cb, Camera camera, bool plain)
+    // solid: the scene without what is see-through, when it is drawn as for the naked eye. What is bright in it is lit, painted
+    // or a lamp, none of which shows hot with the game's thermal on; only what comes over it (fire, a flash) is.
+    internal static void Write(CommandBuffer cb, Camera camera, RenderTexture? solid)
     {
         Material? material = Effects.Of("Justachae/ClipOnThermal");
         if (material == null || !Il2.Same(_on, camera))
@@ -120,13 +114,10 @@ internal static class ClipOnHeat
         cb.SetRenderTarget(BodyId, BuiltinRenderTextureType.CameraTarget);
         cb.ClearRenderTarget(false, true, Color.clear);
         ThermalBodies.People(cb);
-        if (plain)
-        {
-            cb.Blit(GlowId, _heat, material, 0);
-            cb.ReleaseTemporaryRT(GlowId);
-        }
-        else
-            cb.Blit(BuiltinRenderTextureType.CameraTarget, _heat, material, 0);
+        cb.SetGlobalFloat(PlainId, solid != null ? 1f : 0f);
+        if (solid != null)
+            cb.SetGlobalTexture(SceneId, solid);
+        cb.Blit(BuiltinRenderTextureType.CameraTarget, _heat, material, 0);
         cb.ReleaseTemporaryRT(BodyId);
         cb.ReleaseTemporaryRT(NormalsId);
         cb.ReleaseTemporaryRT(SpecularId);

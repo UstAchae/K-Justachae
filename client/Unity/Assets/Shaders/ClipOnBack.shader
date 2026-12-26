@@ -168,5 +168,22 @@ Shader "Justachae/ClipOnBack"
             float4 frag(v2f_img i) : SV_Target { float l = dot(tex2D(_MainTex, i.uv).rgb, float3(0.22, 0.707, 0.071)); return float4((0.05 * l * l).xxx, 0); }
             ENDCG
         }
+        // 11: the glass's rim, left out of 1: black (what the G-buffer held before is anything)
+        Pass
+        {
+            Cull Off ZWrite Off ZTest LEqual
+            CGPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            float _ClipOnRim;
+            struct seen { float4 at : SV_POSITION; float3 of : TEXCOORD0; };
+            seen vert(float4 v : POSITION) { seen o; o.at = UnityObjectToClipPos(v); o.of = v.xyz; return o; }
+            void frag(seen i, out float4 a : SV_Target0, out float4 b : SV_Target1, out float4 n : SV_Target2, out float4 e : SV_Target3)
+            {
+                clip(length(i.of) - _ClipOnRim);
+                a = float4(0, 0, 0, 1); b = 0; n = float4(0.5, 0.5, 1, 1); e = float4(0, 0, 0, 1);
+            }
+            ENDCG
+        }
     }
 }

@@ -136,7 +136,14 @@ internal static class GamePatches
     {
         try
         {
-            if (__0 != null && (__0.TryCast<Weapon>() != null ? HasClipOn(__0, 0) : HasOurs(__0, 0)))
+            if (__0 == null)
+                return;
+            if (__0.TryCast<Weapon>() != null)
+            {
+                if (HasClipOn(__0, 0))
+                    __result ^= Pictures ^ ClipOnFit.PictureOf(__0);
+            }
+            else if (HasOurs(__0, 0))
                 __result ^= Pictures;
         }
         catch (Exception e)

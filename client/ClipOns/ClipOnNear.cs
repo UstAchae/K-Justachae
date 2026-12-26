@@ -27,7 +27,7 @@ internal static class ClipOnNear
     private const float DepthShare = 0.9f;
     private const float RimShows = 0.975f;      // of the glass's radius: the lining is a little narrower than the glass
     private const float Overlaps = 1.003f;      // how much farther the parts are drawn than where the camera starts: no seam
-    private const int Glass = 0, Marked = 1, Open = 4, Lit = 5, Inside = 6, Outside = 7, Black = 8, First = 9, MoreLight = 10;
+    private const int Glass = 0, Marked = 1, Open = 4, Lit = 5, Inside = 6, Outside = 7, Black = 8, First = 9, MoreLight = 10, Rim = 11;
     private const int ArrangeFrames = 120;
     private const CameraEvent FogAt = CameraEvent.BeforeImageEffectsOpaque;
 
@@ -47,6 +47,7 @@ internal static class ClipOnNear
     private static ClipOn? _toldOf;
     private static Vector2 _told;
     private static Sees _toldSees;
+    private static int _toldTimes;
 
     internal static Sees Look(ClipOn one, Transform eye, float field)
     {
@@ -64,7 +65,8 @@ internal static class ClipOnNear
             _toldOf = one;
             _told = off;
             _toldSees = sees;
-            Plugin.Log?.LogInfo($"{one.Profile.Name}: the scope looks {off.x * 1000f:F1} mm to the right of its eyepiece's middle and {off.y * 1000f:F1} mm above, from {away * 1000f:F0} mm behind, and sees {view * 2000f:F0} mm there; the eyepiece is {one.GlassRadius * 2000f:F0} mm across: "
+            if (_toldTimes++ < 30)
+                Plugin.Log?.LogInfo($"{one.Profile.Name}: the scope looks {off.x * 1000f:F1} mm to the right of its eyepiece's middle and {off.y * 1000f:F1} mm above, from {away * 1000f:F0} mm behind, and sees {view * 2000f:F0} mm there; the eyepiece is {one.GlassRadius * 2000f:F0} mm across: "
                 + (sees == Sees.Nothing ? "nothing of it seen, the scope's view left to the game." : sees == Sees.All ? "nothing seen but it." : "part of it seen, beside the gun's own parts."));
         }
         return sees;
@@ -207,6 +209,7 @@ internal static class ClipOnNear
         cb.SetGlobalTexture(MaskId, _mask);
         cb.SetGlobalTexture(MaskAtId, _mask);
         cb.SetRenderTarget(_gBuffer, target);
+        cb.DrawRenderer(one.Glass, material, 0, Rim);
         cb.DrawMesh(Quad, Matrix4x4.identity, material, 0, Open);
         cb.DrawMesh(Quad, Matrix4x4.identity, material, 0, Lit);
         cb.DrawMesh(Quad, Matrix4x4.identity, material, 0, First);
@@ -353,7 +356,7 @@ internal static class ClipOnNear
     {
         CommandBuffer cb = Ours[2]!;
         cb.Clear();
-        ClipOnHeat.Write(cb, camera, true);
+        ClipOnHeat.Write(cb, camera, _clear);
     }
 
     internal static void Leave()

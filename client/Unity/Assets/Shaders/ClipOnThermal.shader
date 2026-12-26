@@ -26,7 +26,9 @@ Shader "Justachae/ClipOnThermal"
             #pragma vertex vert_img
             #pragma fragment frag
             #pragma target 3.0
-            sampler2D _ClipOnBody, _ClipOnNormals, _ClipOnSpecular;
+            sampler2D _ClipOnBody, _ClipOnNormals, _ClipOnSpecular, _ClipOnScene;
+            float _ClipOnPlain;     // 1: the scene is drawn as for the naked eye, where what is bright is lit, painted or a lamp:
+                                    // only what comes over the solid scene (fire, a muzzle's flash) counts then
             sampler2D_float _CameraDepthTexture;
             float4x4 _ClipOnToWorld;
             float4 _ClipOnEye;
@@ -53,7 +55,7 @@ Shader "Justachae/ClipOnThermal"
                 t -= 0.7 * smoothstep(0.25, 0.7, max(spec.r, max(spec.g, spec.b)));
                 t += 0.30 * patches(world / 1.7) + 0.12 * patches(world / 0.45 + 17.0);
                 // (its walls and things lie under 0.3)
-                t += 25.0 * max(saturate(dot(max(tex2D(_MainTex, i.uv).rgb, 0), float3(0.2126, 0.7152, 0.0722))) - 0.4, 0.0);
+                t += 25.0 * max(saturate(dot(max(tex2D(_MainTex, i.uv).rgb - (_ClipOnPlain > 0.5 ? tex2D(_ClipOnScene, i.uv).rgb : 0), 0), float3(0.2126, 0.7152, 0.0722))) - 0.4, 0.0);
                 t = lerp(0.6, t, exp(-distance(world, _ClipOnEye.xyz) / 900.0));
                 return lerp(t, 19.0, saturate(tex2D(_ClipOnBody, i.uv).r));
             }

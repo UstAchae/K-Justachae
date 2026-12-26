@@ -157,14 +157,48 @@ internal static class ClipOnFit
         if (_apart == by)
             return;
         _apart = by;
+        _picturesAt = Time.unscaledTime + PicturesAfter;
         foreach (ClipOn one in ClipOn.All)
             if (one.Root != null)
                 Again(one);
     }
 
+    // ---- the inventory's pictures of the weapons with one ----
+    // The game keeps a picture by the item's number, and asks for it again when told that the item has changed: the distance
+    // is part of the number, and the items whose pictures were asked for are told, once the setting has come to rest.
+    private const float PicturesAfter = 0.4f;
+    private const int MostPictured = 64;
+    private static readonly List<EFT.InventoryLogic.Item> PicturedItems = new();
+    private static float _picturesAt = -1f;
+
+    internal static int PictureOf(EFT.InventoryLogic.Item weapon)
+    {
+        bool known = false;
+        foreach (EFT.InventoryLogic.Item one in PicturedItems)
+            known |= one.Pointer == weapon.Pointer;
+        if (!known)
+        {
+            if (PicturedItems.Count >= MostPictured)
+                PicturedItems.RemoveAt(0);
+            PicturedItems.Add(weapon);
+        }
+        return unchecked(Mathf.RoundToInt(_apart * 1000f) * (int)0x9E3779B1);
+    }
+
+    private static void PicturesAgain()
+    {
+        _picturesAt = -1f;
+        EFT.InventoryLogic.Item[] items = PicturedItems.ToArray();
+        foreach (EFT.InventoryLogic.Item item in items)
+            Il2.Safely("Asking for a weapon's picture again", () => item.RaiseRefreshEvent(true, false));
+        Il2.Once($"Clip-on sights: {items.Length} weapon picture(s) asked for again after the distance was set.");
+    }
+
     // At the end of the frame.
     internal static void Late()
     {
+        if (_picturesAt >= 0f && Time.unscaledTime >= _picturesAt)
+            PicturesAgain();
         if (Waiting.Count == 0)
             return;
         foreach (ClipOn one in Waiting)

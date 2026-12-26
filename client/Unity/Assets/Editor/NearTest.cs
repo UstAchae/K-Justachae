@@ -48,7 +48,8 @@ public static class NearTest
             if (body || r.name.Contains("LOD0")) r.sharedMaterials = r.sharedMaterials.Select(_ => Paint(new Color(0.09f, 0.09f, 0.09f), 0.4f)).ToArray();
             else if (r != glass) { r.sharedMaterials = r.sharedMaterials.Select(_ => black).ToArray(); }
         }
-        Shader.SetGlobalFloat("_ClipOnRim", 10f);
+        Shader.SetGlobalFloat("_ClipOnRim", 0.016539544f * 0.975f);
+        var dirt = new Material(ShaderUtil.CreateShaderAsset("Shader \"Hidden/NearTestDirt\" { SubShader { Pass { Cull Off ZWrite Off ZTest Always CGPROGRAM\n#pragma vertex v\n#pragma fragment f\nfloat4 v(float4 p : POSITION) : SV_POSITION { return float4(p.xy, 0.5, 1); }\nvoid f(out float4 a : SV_Target0, out float4 b : SV_Target1, out float4 n : SV_Target2) { a = float4(1,1,1,1); b = float4(0.6,0.6,0.6,0.5); n = float4(0.5,0.9,0.2,1); }\nENDCG } } }", false));
         GameObject rail = Box(Vector3.zero, new Vector3(0.022f, 0.012f, 0.60f), new Color(0.12f, 0.12f, 0.13f));
         var eye = new GameObject("eye").AddComponent<Camera>();
         eye.renderingPath = RenderingPath.DeferredShading; eye.allowHDR = true; eye.allowMSAA = false; eye.clearFlags = CameraClearFlags.SolidColor; eye.backgroundColor = new Color(0.05f, 0.08f, 0.12f); eye.fieldOfView = 31.25f; eye.farClipPlane = 100; eye.enabled = false; eye.useOcclusionCulling = false;
@@ -69,6 +70,7 @@ public static class NearTest
             // as the mod does
             eye.targetTexture = ours;
             var mask = new RenderTexture(N, N, 0, RenderTextureFormat.R8, RenderTextureReadWrite.Linear); mask.Create();
+            var quad = new Mesh { vertices = new[] { new Vector3(-1, -1, 0), new Vector3(-1, 1, 0), new Vector3(1, 1, 0), new Vector3(1, -1, 0) }, triangles = new[] { 0, 1, 2, 0, 2, 3 } };
             var cb = new CommandBuffer();
             var target = new RenderTargetIdentifier(BuiltinRenderTextureType.CameraTarget);
             var all = new RenderTargetIdentifier[] { BuiltinRenderTextureType.GBuffer0, BuiltinRenderTextureType.GBuffer1, BuiltinRenderTextureType.GBuffer2, BuiltinRenderTextureType.CameraTarget };
@@ -77,6 +79,7 @@ public static class NearTest
             close.m22 = Share * z + (Share - 1) * own.m32; close.m23 = Share * w;
             cb.SetRenderTarget(all, target);
             cb.SetViewProjectionMatrices(view, close);
+            cb.DrawMesh(quad, Matrix4x4.identity, dirt, 0, 0);
             cb.DrawRenderer(glass, m, 0, 0);
             foreach (Renderer r in gun) for (int i = 0; i < r.sharedMaterials.Length; i++) if (r.sharedMaterials[i] == black) cb.DrawRenderer(r, m, i, 8); else cb.DrawRenderer(r, r.sharedMaterials[i], i, r.sharedMaterials[i].FindPass("DEFERRED"));
             cb.SetRenderTarget(mask, target);
@@ -84,7 +87,7 @@ public static class NearTest
             cb.DrawRenderer(glass, m, 0, 1);
             cb.SetGlobalTexture("_ClipOnMask", mask); cb.SetGlobalTexture("_ClipOnMaskAt", mask);
             cb.SetRenderTarget(all, target);
-            var quad = new Mesh { vertices = new[] { new Vector3(-1, -1, 0), new Vector3(-1, 1, 0), new Vector3(1, 1, 0), new Vector3(1, -1, 0) }, triangles = new[] { 0, 1, 2, 0, 2, 3 } };
+            cb.DrawRenderer(glass, m, 0, 11);
             cb.DrawMesh(quad, Matrix4x4.identity, m, 0, 4);
             cb.DrawMesh(quad, Matrix4x4.identity, m, 0, 5);
             cb.DrawMesh(quad, Matrix4x4.identity, m, 0, 9);
@@ -101,15 +104,16 @@ public static class NearTest
             l.SetRenderTarget(inside); l.ClearRenderTarget(false, true, Color.blue); l.Blit(ours, inside, m, 6);
             Graphics.ExecuteCommandBuffer(l);
             Color[] d = Read(laid), e = Read(inside);
-            int outN = 0, outOff = 0, inN = 0, inOff = 0, maskOff = 0, laidOff = 0; double sum = 0;
+            int rimN = 0, rimLit = 0, outN = 0, outOff = 0, inN = 0, inOff = 0, maskOff = 0, laidOff = 0; double sum = 0;
             for (int i = 0; i < a.Length; i++)
             {
                 bool magenta = a[i].r > a[i].g * 3 + 0.005f && a[i].b > a[i].g * 3 + 0.005f, isIn = k[i].r > 0.5f;
+                if (magenta && !isIn) { rimN++; if (Off(b[i], Color.black) > 0.02f) rimLit++; continue; }
                 if (magenta != isIn) maskOff++;
                 if (isIn) { inN++; if (Off(b[i], c[i]) > 0.02f) inOff++; if (Off(d[i], Color.blue) > 0.02f || Off(e[i], b[i]) > 0.02f) laidOff++; }
                 else { outN++; float o = Off(a[i], b[i]); sum += o; if (o > 0.02f) outOff++; if (Off(d[i], b[i]) > 0.02f || Off(e[i], Color.blue) > 0.02f) laidOff++; }
             }
-            log.AppendLine($"NEAR scope {low} mm low: eyepiece {inN} px, not the scene past it {inOff}; the rest {outN} px, unlike the plain picture {outOff}, mean off {sum / outN:F5}; mask against the glass {maskOff}; laid wrongly {laidOff}");
+            log.AppendLine($"NEAR scope {low} mm low: eyepiece {inN} px, not the scene past it {inOff}; the rest {outN} px, unlike the plain picture {outOff}, mean off {sum / outN:F5}; mask against the glass {maskOff}; laid wrongly {laidOff}; rim {rimN} px, lit {rimLit}");
             Save(a, $"../_build/near_{low}_plain.png"); Save(b, $"../_build/near_{low}_ours.png"); Save(d, $"../_build/near_{low}_laid.png");
             Object.DestroyImmediate(riser);
         }

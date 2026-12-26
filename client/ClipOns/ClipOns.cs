@@ -309,7 +309,7 @@ internal static class ClipOns
             // (the game's thermal has every shader draw darker and redder: it stays off, the scope's view its own)
             if (heat is { On: true })
                 heat.SetImmediate(false);
-            ClipOnHeat.Attach(camera, true);
+            ClipOnHeat.Attach(camera);
             ClipOnNear.Heat(camera);
             return;
         }
@@ -321,7 +321,7 @@ internal static class ClipOns
             heat.ApplySettings(one.Heat.Cast<EFT.InventoryLogic.IThermalVisionComponentTemplate>());
             heat.SetImmediate(true);
         }
-        ClipOnHeat.Attach(camera, false);
+        ClipOnHeat.Attach(camera);
     }
 
     private static void Night(GameNightVision? night, bool on)
