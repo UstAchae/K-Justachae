@@ -94,17 +94,14 @@ internal static class EyepieceLink
         string why, file = Path.Combine(Path.GetDirectoryName(typeof(EyepieceLink).Assembly.Location) ?? "", ours + ".dll");
         if (!File.Exists(file))
         {
-            // (A version of it from before this lets the picture go over the screen.)
-            MethodInfo? dark = goggles?.GetProperty("FusionDark", BindingFlags.NonPublic | BindingFlags.Static)?.GetMethod;
-            if (dark != null)
+            // (Whether it has the game's night vision off the frame: the goggles are in its own eyepieces then.)
+            if (goggles?.GetProperty("FilterOff", BindingFlags.NonPublic | BindingFlags.Static)?.GetMethod is { } holds)
             {
-                Array.Resize(ref _dark, _dark.Length + 1);
-                _dark[^1] = dark.CreateDelegate<Func<bool>>();
+                Array.Resize(ref _without, _without.Length + 1);
+                _without[^1] = holds.CreateDelegate<Func<bool>>();
             }
-            Plugin.Log?.LogInfo($"{name} is here, but not Justachae's addon for it ({ours}.dll, a separate download): {(dark != null ? "the ENVG-B's and the F-PANO's eyepieces stay black" : "the thermal picture goes over the screen")}.");
-            _missing += (_missing.Length > 0 ? "\n" : "") + "Justachae" + Lang.Colon + string.Format(Lang.T(dark != null
-                ? "装了 {0}，但没装配套的 addon，ENVG-B 和 F-PANO 的目镜会是全黑的。请到 Justachae 的下载页下载这个 addon。"
-                : "装了 {0}，但没装配套的 addon，热像会盖在整个屏幕上。请到 Justachae 的下载页下载这个 addon。"), name);
+            Plugin.Log?.LogInfo($"{name} is here, but not Justachae's addon for it ({ours}.dll, a separate download): no thermal picture while its eyepieces are on.");
+            _missing += (_missing.Length > 0 ? "\n" : "") + "Justachae" + Lang.Colon + string.Format(Lang.T("装了 {0}，但没装配套的 addon：ENVG-B 和 F-PANO 的目镜会是全黑的，ECOTI 没有热像。请到 Justachae 的下载页下载这个 addon。"), name);
             return;
         }
         try
@@ -144,17 +141,18 @@ internal static class EyepieceLink
         return false;
     }
 
-    // The ENVG-B or the F-PANO worn with such a mod switched on and its addon missing: that mod shows the housing with black
-    // lenses, and nothing goes over the screen (the user's, 2026-12-27).
-    private static Func<bool>[] _dark = Array.Empty<Func<bool>>();
-    internal static bool Dark(ThermalDevice device)
+    // Such a mod's eyepieces before the eyes and its addon missing: no thermal picture, neither in them nor over the screen
+    // (the user's, 2026-12-27). The mod shows the ENVG-B and the F-PANO with black lenses, and an ECOTI's goggle as without it.
+    private static Func<bool>[] _without = Array.Empty<Func<bool>>();
+    internal static bool Withheld
     {
-        if (device.ClipOn)
+        get
+        {
+            foreach (Func<bool> holds in _without)
+                if (holds())
+                    return true;
             return false;
-        foreach (Func<bool> one in _dark)
-            if (one())
-                return true;
-        return false;
+        }
     }
 
     internal static void SetGain(ThermalDevice device, float gain)
