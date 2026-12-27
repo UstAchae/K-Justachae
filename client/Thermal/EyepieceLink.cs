@@ -77,12 +77,25 @@ internal static class EyepieceLink
             Plugin.Log?.LogInfo("No mod with eyepieces is here: the thermal picture goes over the screen.");
     }
 
+    // As the main menu comes up, once a start: which addon is missing, in the game's own notices.
+    private static string _missing = "";
+    internal static void SayMissing()
+    {
+        if (_missing.Length == 0)
+            return;
+        string text = _missing;
+        _missing = "";
+        EFT.Communications.NotificationManager.DisplayWarningNotification(text, EFT.Communications.ENotificationDurationType.Long);
+        Plugin.Log?.LogInfo("The missing addon was said in the main menu.");
+    }
+
     private static void Bind(string ours, string name)
     {
         string why, file = Path.Combine(Path.GetDirectoryName(typeof(EyepieceLink).Assembly.Location) ?? "", ours + ".dll");
         if (!File.Exists(file))
         {
             Plugin.Log?.LogInfo($"{name} is here, but not Justachae's addon for it ({ours}.dll, a separate download): the thermal picture goes over the screen.");
+            _missing += (_missing.Length > 0 ? "\n" : "") + "Justachae" + Lang.Colon + string.Format(Lang.T("装了 {0}，但没装配套的 addon，热像会盖在整个屏幕上。请到 Justachae 的下载页下载这个 addon。"), name);
             return;
         }
         try

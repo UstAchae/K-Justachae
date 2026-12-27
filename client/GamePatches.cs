@@ -32,6 +32,7 @@ internal static class GamePatches
         Patch(harmony, AccessTools.DeclaredMethod(typeof(ItemIconCreator), "PoseModelByPivot"), "ItemIconCreator.PoseModelByPivot", prefix: Mine(nameof(IconPosed)));
         Patch(harmony, AccessTools.DeclaredMethod(typeof(IconsHash), "GetItemHash"), "IconsHash.GetItemHash", postfix: Mine(nameof(IconHashed)));
         Patch(harmony, AccessTools.DeclaredMethod(typeof(Player), "SwitchHeadLights"), "Player.SwitchHeadLights", Mine(nameof(HeadLightsPrefix)), Mine(nameof(HeadLightsPostfix)));
+        Patch(harmony, AccessTools.DeclaredMethod(typeof(MenuScreen), "Show", new[] { typeof(MenuScreen.MainMenuBaseScreenController) }), "MenuScreen.Show", postfix: Mine(nameof(MenuShown)));
         // The thermal devices: their work goes in before the game (and K-3PS-C) write the image effects, over the screen after them all.
         HarmonyMethod last = Mine(nameof(EffectsWritten));
         last.priority = Priority.Last;
@@ -39,6 +40,8 @@ internal static class GamePatches
         ThermalScene.Hook(harmony);
         ClipOnPatches.Install(harmony);
     }
+
+    private static void MenuShown() => Il2.Safely("The missing addon's notice", EyepieceLink.SayMissing);
 
     internal static bool Patch(Harmony harmony, MethodBase? target, string name, HarmonyMethod? prefix = null, HarmonyMethod? postfix = null)
     {

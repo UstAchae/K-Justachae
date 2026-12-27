@@ -61,6 +61,7 @@ internal static class Lang
         ["白热融合"] = "White hot fusion",
         ["黑热融合"] = "Black hot fusion",
         ["夹式瞄具"] = "Clip-on sights",
+        ["装了 {0}，但没装配套的 addon，热像会盖在整个屏幕上。请到 Justachae 的下载页下载这个 addon。"] = "{0} is installed, but not the Justachae addon for it. The thermal picture will cover the whole screen. Get the addon from Justachae's download page.",
         ["与瞄具的距离"] = "Distance to the sight",
         ["夹式瞄具离它后面的瞄具多远（毫米）。0 是紧贴着；调大就沿导轨往前移，增高架跟着一起移，拖动时马上生效。后面没有瞄具时不起作用；前移太多会超出护木。"] = "How far the clip-on stands ahead of the sight behind it (millimetres). 0 is right up against it; more slides it forward along the rail, risers and all, at once as the slider moves. Without a sight behind it this does nothing; too far and it runs past the handguard.",
         ["像管增益"] = "Tube gain",
