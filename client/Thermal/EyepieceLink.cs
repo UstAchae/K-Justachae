@@ -18,10 +18,10 @@ namespace UstAchae.Justachae;
 internal static class EyepieceLink
 {
     private const string Entry = "UstAchae.Justachae.Eyepieces.Addon";
-    private static readonly (string Theirs, string Ours, string Name)[] Known =
+    private static readonly (string Theirs, string Ours, string Name, string Goggles)[] Known =
     {
-        ("JustachaeThirdPersonCamera", "UstAchae.Justachae.Eyepieces", "K-3PS-C"),
-        ("KNvgsVanilla", "UstAchae.Justachae.Vanilla", "K-3PS-C's NVGs for Vanilla"),
+        ("JustachaeThirdPersonCamera", "UstAchae.Justachae.Eyepieces", "K-3PS-C", "EFTNewCamera.NightVisionEyepieces"),
+        ("KNvgsVanilla", "UstAchae.Justachae.Vanilla", "K-3PS-C's NVGs for Vanilla", "KNvgsVanilla.VanillaGoggles"),
     };
 
     internal delegate bool ClaimCall(ThermalDevice device, Camera camera, out Vector4 field, out float shown);
@@ -67,11 +67,11 @@ internal static class EyepieceLink
     internal static void Bind()
     {
         bool any = false;
-        foreach (var (theirs, ours, name) in Known)
-            if (Array.Exists(AppDomain.CurrentDomain.GetAssemblies(), a => a.GetName().Name == theirs))
+        foreach (var (theirs, ours, name, goggles) in Known)
+            if (Array.Find(AppDomain.CurrentDomain.GetAssemblies(), a => a.GetName().Name == theirs) is { } mod)
             {
                 any = true;
-                Bind(ours, name);
+                Bind(ours, name, mod.GetType(goggles));
             }
         if (!any)
             Plugin.Log?.LogInfo("No mod with eyepieces is here: the thermal picture goes over the screen.");
@@ -89,13 +89,22 @@ internal static class EyepieceLink
         Plugin.Log?.LogInfo("The missing addon was said in the main menu.");
     }
 
-    private static void Bind(string ours, string name)
+    private static void Bind(string ours, string name, Type? goggles)
     {
         string why, file = Path.Combine(Path.GetDirectoryName(typeof(EyepieceLink).Assembly.Location) ?? "", ours + ".dll");
         if (!File.Exists(file))
         {
-            Plugin.Log?.LogInfo($"{name} is here, but not Justachae's addon for it ({ours}.dll, a separate download): the thermal picture goes over the screen.");
-            _missing += (_missing.Length > 0 ? "\n" : "") + "Justachae" + Lang.Colon + string.Format(Lang.T("装了 {0}，但没装配套的 addon，热像会盖在整个屏幕上。请到 Justachae 的下载页下载这个 addon。"), name);
+            // (A version of it from before this lets the picture go over the screen.)
+            MethodInfo? dark = goggles?.GetProperty("FusionDark", BindingFlags.NonPublic | BindingFlags.Static)?.GetMethod;
+            if (dark != null)
+            {
+                Array.Resize(ref _dark, _dark.Length + 1);
+                _dark[^1] = dark.CreateDelegate<Func<bool>>();
+            }
+            Plugin.Log?.LogInfo($"{name} is here, but not Justachae's addon for it ({ours}.dll, a separate download): {(dark != null ? "the ENVG-B's and the F-PANO's eyepieces stay black" : "the thermal picture goes over the screen")}.");
+            _missing += (_missing.Length > 0 ? "\n" : "") + "Justachae" + Lang.Colon + string.Format(Lang.T(dark != null
+                ? "装了 {0}，但没装配套的 addon，ENVG-B 和 F-PANO 的目镜会是全黑的。请到 Justachae 的下载页下载这个 addon。"
+                : "装了 {0}，但没装配套的 addon，热像会盖在整个屏幕上。请到 Justachae 的下载页下载这个 addon。"), name);
             return;
         }
         try
@@ -132,6 +141,19 @@ internal static class EyepieceLink
             Shown = shown;
             return true;
         }
+        return false;
+    }
+
+    // The ENVG-B or the F-PANO worn with such a mod switched on and its addon missing: that mod shows the housing with black
+    // lenses, and nothing goes over the screen (the user's, 2026-12-27).
+    private static Func<bool>[] _dark = Array.Empty<Func<bool>>();
+    internal static bool Dark(ThermalDevice device)
+    {
+        if (device.ClipOn)
+            return false;
+        foreach (Func<bool> one in _dark)
+            if (one())
+                return true;
         return false;
     }
 

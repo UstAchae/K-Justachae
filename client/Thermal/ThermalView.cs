@@ -172,7 +172,7 @@ internal static class ThermalView
             _nightEffects = effects.Pointer;
         }
         bool claimed = EyepieceLink.Claim(_device, camera);
-        if (_material == null || _device.Mode.Look == Look.None || ThermalDevice.Unpowered || claimed && EyepieceLink.Shown <= 0f || !claimed && NightVision is not { On: true })
+        if (_material == null || EyepieceLink.Dark(_device) || _device.Mode.Look == Look.None || ThermalDevice.Unpowered || claimed && EyepieceLink.Shown <= 0f || !claimed && NightVision is not { On: true })
         {
             if (_filled)
             {
@@ -780,7 +780,7 @@ internal static class ThermalView
     // ---- without the eyepieces: over the finished frame, at the end of the game's image effects ----
     internal static void Finish(GameEffects effects)
     {
-        if (effects.Pointer != _nightEffects || EyepieceLink.ClaimedNow)
+        if (effects.Pointer != _nightEffects || EyepieceLink.ClaimedNow || EyepieceLink.Dark(_device))
             return;
         // (the night vision turned down by the device's gain, also with no thermal picture over it)
         float gain = _device.HasGain && ThermalDevice.Down && !ThermalDevice.Unpowered && NightVision is { On: true } ? _device.Gain : 1f;
